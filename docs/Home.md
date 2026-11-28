@@ -6,7 +6,7 @@ Short overview: [[Summary]]
 
 ## Overview
 - [[Progression]]: leveling up your bending, mastering, and choosing a new style
-- Main bending styles: [[Water Bending]], [[Earth Bending]], [[Fire Bending]], [[Air Bending]]
+- Main bending styles: [[Water Bending]] ([[Water Abilities]]), [[Earth Bending]], [[Fire Bending]], [[Air Bending]]
 - [[Specials]]:
   - Lesser specials (after mastering one style):
     - Water: [[Healing]], [[Plant Bending]]

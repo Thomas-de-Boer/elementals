@@ -13,6 +13,16 @@ Status: **built, needs testing in game.** See [[Code Overview]].
 8. **[[Bending Basics]] book:** explains the controls, burning, chi and wrong sequences. Given once after choosing your first style. Built.
 
 ## Phase 2: Water bending
-The first bending style to build, because it is the user's favorite. See [[Water Bending]].
-- Add a water tutorial for the first few abilities to the [[Bending Basics]] book.
-- Remove the temporary Test Pulse ability.
+The first bending style to build, because it is the user's favorite. See [[Water Bending]] and [[Water Abilities]].
+Status: **planned.**
+
+0. **Test Phase 1 in game** and fix what's broken.
+1. **Docs:** write down all Phase 2 decisions. Done.
+2. **Remove the temporary Test Pulse ability.**
+3. **Learned abilities:** book abilities only show on the wheel after you learned them (see [[Skill Learning]]). Debug commands to learn and forget an ability.
+4. **Water sources and bent blocks:** world water, bucket and pouch, the range by level, and bent water/ice going away again (see [[Water Bending]]).
+5. **Starter abilities:** Push & Pull, Water Whip, Water Ball, Water Wall.
+6. **[[Water Pouch]]:** own inventory slot, 50 uses, refill, recipe.
+7. **[[Skill Books]]:** pages, random hint per copy, learn on the last page, vanilla loot, debug command.
+8. **Ice abilities:** Freeze, Ice Wall, Ice Spikes.
+9. **Water tutorial** for the starter abilities in the [[Bending Basics]] book.

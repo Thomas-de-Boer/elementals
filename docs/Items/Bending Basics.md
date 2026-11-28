@@ -24,4 +24,4 @@ A book that explains the basics of bending.
 The text lives in the English language datagen (`EnglishLanguageProvider`), so it can be edited there.
 
 ## Later
-- **Style tutorial:** once real abilities exist, the book gets a short tutorial for your first few abilities. It's different per bending style, using the style you chose. Starts in Phase 2 with [[Water Bending]].
+- **Style tutorial:** once real abilities exist, the book gets a short tutorial for your first few abilities. It's different per bending style, using the style you chose. Starts in Phase 2 with [[Water Bending]]: extra pages, only for waterbenders, with the 4 [[Water Abilities#Starter abilities|starter abilities]] and their full sequences.
