@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "elementals-test",
+	"version": "1.0.0",
+	"name": "Elementals Tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.elementals.test.ElementalsClientGameTest"
+		]
+	},
+	"depends": {
+		"elementals": "*"
+	}
+}

@@ -27,6 +27,15 @@ fabricApi {
 		client = true
 		modId = "elementals"
 	}
+
+	// Automated in-game checks: ./gradlew runClientGameTest (opens a test world, see src/gametest).
+	configureTests {
+		createSourceSet = true
+		modId = "elementals-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
 }
 
 dependencies {
