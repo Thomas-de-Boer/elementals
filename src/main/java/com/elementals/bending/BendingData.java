@@ -58,6 +58,13 @@ public record BendingData(Optional<BendingStyle> style, int level, Set<Identifie
 		return new BendingData(style, newLevel, learnedSkills, mastered, receivedGuide);
 	}
 
+	public BendingData withLearnedSkill(Identifier skill, boolean learned) {
+		Set<Identifier> skills = new HashSet<>(learnedSkills);
+		if (learned) skills.add(skill);
+		else skills.remove(skill);
+		return new BendingData(style, level, skills, mastered, receivedGuide);
+	}
+
 	public BendingData withReceivedGuide(boolean received) {
 		return new BendingData(style, level, learnedSkills, mastered, received);
 	}

@@ -1,6 +1,5 @@
 package com.elementals.client.datagen;
 
-import com.elementals.ability.Abilities;
 import com.elementals.bending.BendingStyle;
 import com.elementals.item.ModItems;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -52,6 +51,7 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add("message.elementals.wrong_sequence","Wrong sequence... nothing happened");
 		b.add("message.elementals.no_ability_selected", "No ability selected. Hold %s to choose one.");
 		b.add("commands.elementals.info", "%s: %s, level %s (%s), chi %s/%s");
+		b.add("commands.elementals.unknown_ability", "Unknown ability: %s");
 
 		// Bending Basics book (page count: ModItems.BENDING_BASICS_PAGES)
 		b.add(ModItems.BENDING_BASICS, "Bending Basics");
@@ -64,16 +64,5 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(page + 6, "Wrong Sequences\nA wrong sequence can go badly:\n20% Backfire\n10% Miss\n10% Random direction\n10% Element spills\n10% Fizzle (chi lost)\n10% Weak\n30% Nothing (no chi used)");
 		b.add(page + 7, "Chi\nAbilities use chi, the bar above your XP bar. It refills slowly over time.\n\nYour max chi grows with your level and is never lost, even when you switch styles.");
 		b.add(page + 8, "Resting\nMeditate: crouch and stand still to refill chi 3x faster.\n\nSleep through the night to refill it fully.\n\nEating gives a small boost: the more filling the food, the more chi.");
-
-		// Temporary test ability (remove in Phase 2)
-		String test = Abilities.TEST_PULSE.translationKey();
-		b.add(test, "Test Pulse");
-		b.add(test + ".success", "Test Pulse: success!");
-		b.add(test + ".backfire", "Test Pulse: backfire! You hit yourself.");
-		b.add(test + ".miss", "Test Pulse: you missed.");
-		b.add(test + ".random_direction", "Test Pulse: fired in a random direction (%s)");
-		b.add(test + ".spill", "Test Pulse: the element spills around you!");
-		b.add(test + ".fizzle", "Test Pulse: fizzled. Chi lost.");
-		b.add(test + ".weak", "Test Pulse: came out weak.");
 	}
 }

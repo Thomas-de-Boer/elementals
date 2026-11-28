@@ -1,5 +1,7 @@
 package com.elementals.command;
 
+import com.elementals.ability.Abilities;
+import com.elementals.ability.Ability;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.bending.BendingData;
 import com.elementals.bending.BendingLevels;
@@ -10,12 +12,15 @@ import com.elementals.network.ModNetworking;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,9 +41,14 @@ import static net.minecraft.commands.Commands.literal;
  * /elementals level &lt;1-50&gt; [players]
  * /elementals chi (fill|&lt;amount&gt;) [players]
  * /elementals guide [players]   (gives the Bending Basics book)
+ * /elementals learn &lt;ability&gt; [players]
+ * /elementals forget &lt;ability&gt; [players]
  * </pre>
  */
 public final class ElementalsCommands {
+	private static final DynamicCommandExceptionType UNKNOWN_ABILITY =
+			new DynamicCommandExceptionType(name -> Component.translatable("commands.elementals.unknown_ability", name));
+
 	private ElementalsCommands() {
 	}
 
@@ -61,6 +71,8 @@ public final class ElementalsCommands {
 								.executes(ctx -> info(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
 				.then(style)
 				.then(withTargets(literal("guide"), ModItems::giveBendingBasics))
+				.then(literal("learn").then(withTargets(abilityArgument(), (ctx, p) -> setLearned(p, ability(ctx), true))))
+				.then(literal("forget").then(withTargets(abilityArgument(), (ctx, p) -> setLearned(p, ability(ctx), false))))
 				.then(literal("level").then(withTargets(
 						argument("level", IntegerArgumentType.integer(BendingLevels.MIN_LEVEL, BendingLevels.MAX_LEVEL)),
 						(ctx, p) -> {
@@ -95,6 +107,23 @@ public final class ElementalsCommands {
 			info(ctx.getSource(), player);
 		}
 		return players.size();
+	}
+
+	/** An ability name such as {@code freeze}. Suggests the abilities that must be learned from a book. */
+	private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> abilityArgument() {
+		return argument("ability", StringArgumentType.word()).suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+				Abilities.all().stream().filter(Ability::requiresLearning).map(a -> a.id().getPath()), builder));
+	}
+
+	private static Ability ability(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		String name = StringArgumentType.getString(ctx, "ability");
+		Ability ability = Abilities.get(com.elementals.Elementals.id(name));
+		if (ability == null) throw UNKNOWN_ABILITY.create(name);
+		return ability;
+	}
+
+	private static void setLearned(ServerPlayer player, Ability ability, boolean learned) {
+		BendingAttachments.set(player, BendingAttachments.get(player).withLearnedSkill(ability.id(), learned));
 	}
 
 	private static void setStyle(ServerPlayer player, Optional<BendingStyle> style) {

@@ -14,9 +14,6 @@ import java.util.Map;
 public final class Abilities {
 	private static final Map<Identifier, Ability> ABILITIES = new LinkedHashMap<>();
 
-	/** Temporary Phase 1 ability. Remove in Phase 2 (see docs/Tech/Plan of Action.md). */
-	public static final Ability TEST_PULSE = register(new TestPulseAbility());
-
 	private Abilities() {
 	}
 

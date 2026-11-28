@@ -15,11 +15,11 @@ The game first looks for world water or a bucket in your hotbar (free), and uses
 ### Range
 How close the water has to be depends on your level (see [[Progression#Levels and mastery]]):
 
-| Level | Range |
-|---|---|
-| 1-20 | 5 blocks |
-| 21-40 | 8 blocks |
-| 41-50 | 12 blocks |
+| Level | Range     |
+| ----- | --------- |
+| 1-20  | 5 blocks  |
+| 21-40 | 7 blocks  |
+| 41-50 | 10 blocks |
 
 ## Bent water and ice
 - **Bent water** goes away quickly, just like vanilla water: the bent source block is removed after about **3 seconds**, and the flowing water then drains away.

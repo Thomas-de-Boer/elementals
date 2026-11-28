@@ -24,22 +24,30 @@ public final class AbilityHandler {
 		}
 		if (keys.isEmpty() || keys.size() > Ability.MAX_SEQUENCE_LENGTH) return;
 
+		// E.g. no water nearby: nothing happens and no chi is used. The ability tells the player why.
+		if (!ability.canFire(player)) return;
+
 		if (Chi.get(player) < ability.chiCost()) {
 			player.sendOverlayMessage(Component.translatable("message.elementals.not_enough_chi"));
 			return;
 		}
 
 		if (keys.equals(ability.sequence())) {
-			Chi.tryUse(player, ability.chiCost());
+			useChi(player, ability);
 			ability.onSuccess(player);
 			return;
 		}
 
 		FailureOutcome outcome = FailureOutcome.roll(player.getRandom());
-		if (outcome.usesChi) Chi.tryUse(player, ability.chiCost());
+		if (outcome.usesChi) useChi(player, ability);
 		ability.runFailure(player, outcome);
 		if (outcome == FailureOutcome.NOTHING) {
 			player.sendOverlayMessage(Component.translatable("message.elementals.wrong_sequence"));
 		}
+	}
+
+	private static void useChi(ServerPlayer player, Ability ability) {
+		Chi.tryUse(player, ability.chiCost());
+		ability.onChiUsed(player);
 	}
 }

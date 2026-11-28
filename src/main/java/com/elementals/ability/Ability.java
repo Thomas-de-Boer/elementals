@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Shared base for all bending abilities. Abilities run on the server only.
@@ -19,16 +18,18 @@ public abstract class Ability {
 	public static final int MAX_SEQUENCE_LENGTH = 5;
 
 	private final Identifier id;
-	private final Optional<BendingStyle> style;
+	private final BendingStyle style;
 	private final float chiCost;
 	private final List<BendKey> sequence;
+	private final boolean requiresLearning;
 
 	/**
-	 * @param style    the style this ability belongs to, or empty for any style (only for the test ability)
-	 * @param chiCost  chi used when the ability goes off
-	 * @param sequence the key sequence, 1 to 5 keys
+	 * @param style            the style this ability belongs to
+	 * @param chiCost          chi used when the ability goes off
+	 * @param sequence         the key sequence, 1 to 5 keys
+	 * @param requiresLearning false for starter abilities, true for abilities learned from a skill book
 	 */
-	protected Ability(Identifier id, Optional<BendingStyle> style, float chiCost, List<BendKey> sequence) {
+	protected Ability(Identifier id, BendingStyle style, float chiCost, List<BendKey> sequence, boolean requiresLearning) {
 		if (sequence.isEmpty() || sequence.size() > MAX_SEQUENCE_LENGTH) {
 			throw new IllegalArgumentException("Sequence for " + id + " must be 1-" + MAX_SEQUENCE_LENGTH + " keys");
 		}
@@ -36,13 +37,14 @@ public abstract class Ability {
 		this.style = style;
 		this.chiCost = chiCost;
 		this.sequence = List.copyOf(sequence);
+		this.requiresLearning = requiresLearning;
 	}
 
 	public Identifier id() {
 		return id;
 	}
 
-	public Optional<BendingStyle> style() {
+	public BendingStyle style() {
 		return style;
 	}
 
@@ -54,6 +56,11 @@ public abstract class Ability {
 		return sequence;
 	}
 
+	/** True if this ability must be learned from a skill book before it shows on the wheel. */
+	public boolean requiresLearning() {
+		return requiresLearning;
+	}
+
 	public String translationKey() {
 		return "ability." + id.getNamespace() + "." + id.getPath();
 	}
@@ -62,10 +69,22 @@ public abstract class Ability {
 		return Component.translatable(translationKey());
 	}
 
-	/** Whether this player can use the ability. Later this will also check learned skills. */
+	/** Whether this player can use the ability: it must be their style, and learned if it needs learning. */
 	public boolean isAvailableTo(BendingData data) {
-		if (data.style().isEmpty()) return false;
-		return style.isEmpty() || style.equals(data.style());
+		if (data.style().isEmpty() || data.style().get() != style) return false;
+		return !requiresLearning || data.learnedSkills().contains(id);
+	}
+
+	/**
+	 * Checked before any chi is used. Return false (and tell the player why) to stop the ability,
+	 * for example when there is no water nearby.
+	 */
+	protected boolean canFire(ServerPlayer player) {
+		return true;
+	}
+
+	/** Called right after chi is used for this ability, for extra costs such as water pouch uses. */
+	protected void onChiUsed(ServerPlayer player) {
 	}
 
 	/** Sequence done right: the ability does exactly what it should. */
