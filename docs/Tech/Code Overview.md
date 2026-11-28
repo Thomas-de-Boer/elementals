@@ -16,6 +16,7 @@ How the mod code is organized. Package root: `com.elementals`. See [[Mod Setup]]
 - `ClientBending`: client copy of the selected ability and typed keys (for the HUD), left-click firing, burning when a screen opens.
 - `ChiHud`: the chi bar and the selected ability display.
 - `screen/AbilityWheelScreen`, `screen/StylePickerScreen`.
+- `mixin/MinecraftAttackMixin`: while a sequence is typed, left click fires it instead of hitting or mining (also blocks holding to mine).
 - `datagen/EnglishLanguageProvider`: English text. Run the `runDatagen` Gradle task after changing it. The output goes to `src/main/generated`.
 
 ## Data on the player

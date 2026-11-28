@@ -33,12 +33,14 @@ public final class ClientBending {
 	private static Ability selected;
 	private static final List<BendKey> typed = new ArrayList<>();
 	private static int ticksSinceLastKey;
+	/** Left click is still held after firing: don't mine until it's released. */
+	private static boolean holdAfterFire;
 
 	private ClientBending() {
 	}
 
 	public static void init() {
-		ClientTickEvents.START_CLIENT_TICK.register(ClientBending::handleFire);
+		ClientTickEvents.START_CLIENT_TICK.register(ClientBending::releaseCheck);
 		ClientTickEvents.END_CLIENT_TICK.register(ClientBending::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			selected = null;
@@ -72,15 +74,26 @@ public final class ClientBending {
 		ClientPlayNetworking.send(new ModNetworking.SelectAbility(Optional.ofNullable(ability).map(Ability::id)));
 	}
 
-	/** Runs before vanilla handles the attack key, so a left click fires instead of hitting or mining. */
-	private static void handleFire(Minecraft client) {
-		if (client.player == null || client.gui.screen() != null || typed.isEmpty()) return;
-		boolean clicked = false;
-		while (client.options.keyAttack.consumeClick()) clicked = true;
-		if (clicked) {
-			typed.clear();
-			ClientPlayNetworking.send(ModNetworking.FireAbility.INSTANCE);
-		}
+	/**
+	 * Called by {@code MinecraftAttackMixin} when vanilla would start an attack (left click).
+	 * Returns true if the click fired the typed sequence, so vanilla must not hit or mine.
+	 */
+	public static boolean onAttackClick() {
+		if (typed.isEmpty()) return holdAfterFire;
+		typed.clear();
+		holdAfterFire = true;
+		ClientPlayNetworking.send(ModNetworking.FireAbility.INSTANCE);
+		return true;
+	}
+
+	/** True while a sequence is typed, or while left click is still held after firing. */
+	public static boolean blocksMining() {
+		return !typed.isEmpty() || holdAfterFire;
+	}
+
+	/** Clears the "still holding after firing" block once left click is released. */
+	private static void releaseCheck(Minecraft client) {
+		if (holdAfterFire && !client.options.keyAttack.isDown()) holdAfterFire = false;
 	}
 
 	private static void tick(Minecraft client) {

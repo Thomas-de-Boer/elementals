@@ -3,6 +3,7 @@
 	"package": "com.elementals.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"MinecraftAttackMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

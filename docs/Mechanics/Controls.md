@@ -16,7 +16,7 @@ A combination of an ability wheel and key sequences.
 
 ## 3. Fire it
 - **Left click** fires the typed sequence. This is when the server checks it and the [[Chi]] is used.
-- While a sequence is typed, left click only fires: it doesn't hit or mine. With nothing typed, left click works as normal.
+- While a sequence is typed, left click only fires: it doesn't hit or mine, also not when holding the button. After firing, mining stays off until you let go of the button. With nothing typed, left click works as normal.
 - So you can have an ability ready and fire it at the right moment.
 
 ## Burning the sequence
