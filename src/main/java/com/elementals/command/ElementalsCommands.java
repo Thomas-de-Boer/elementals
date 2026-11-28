@@ -1,0 +1,110 @@
+package com.elementals.command;
+
+import com.elementals.bending.BendingAttachments;
+import com.elementals.bending.BendingData;
+import com.elementals.bending.BendingLevels;
+import com.elementals.bending.BendingStyle;
+import com.elementals.chi.Chi;
+import com.elementals.network.ModNetworking;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * Debug commands for testing (needs cheats / op):
+ * <pre>
+ * /elementals info [player]
+ * /elementals style (water|earth|fire|air|none) [players]
+ * /elementals level &lt;1-50&gt; [players]
+ * /elementals chi (fill|&lt;amount&gt;) [players]
+ * </pre>
+ */
+public final class ElementalsCommands {
+	private ElementalsCommands() {
+	}
+
+	public static void init() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+	}
+
+	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+		LiteralArgumentBuilder<CommandSourceStack> style = literal("style");
+		for (BendingStyle s : BendingStyle.values()) {
+			style.then(withTargets(literal(s.getSerializedName()), p -> setStyle(p, Optional.of(s))));
+		}
+		style.then(withTargets(literal("none"), p -> setStyle(p, Optional.empty())));
+
+		dispatcher.register(literal("elementals")
+				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				.then(literal("info")
+						.executes(ctx -> info(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+						.then(argument("player", EntityArgument.player())
+								.executes(ctx -> info(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+				.then(style)
+				.then(literal("level").then(withTargets(
+						argument("level", IntegerArgumentType.integer(BendingLevels.MIN_LEVEL, BendingLevels.MAX_LEVEL)),
+						(ctx, p) -> {
+							BendingAttachments.set(p, BendingAttachments.get(p).withLevel(IntegerArgumentType.getInteger(ctx, "level")));
+							Chi.set(p, Chi.get(p)); // clamp to the new max
+						})))
+				.then(literal("chi")
+						.then(withTargets(literal("fill"), Chi::fill))
+						.then(withTargets(argument("amount", FloatArgumentType.floatArg(0)),
+								(ctx, p) -> Chi.set(p, FloatArgumentType.getFloat(ctx, "amount"))))));
+	}
+
+	private interface PlayerAction {
+		void apply(CommandContext<CommandSourceStack> ctx, ServerPlayer player) throws CommandSyntaxException;
+	}
+
+	private static <T extends com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, T>> T withTargets(T node, Consumer<ServerPlayer> action) {
+		return withTargets(node, (ctx, p) -> action.accept(p));
+	}
+
+	/** Adds "run on yourself" and "run on [players]" to a command node. */
+	private static <T extends com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, T>> T withTargets(T node, PlayerAction action) {
+		return node
+				.executes(ctx -> run(ctx, List.of(ctx.getSource().getPlayerOrException()), action))
+				.then(argument("players", EntityArgument.players())
+						.executes(ctx -> run(ctx, EntityArgument.getPlayers(ctx, "players"), action)));
+	}
+
+	private static int run(CommandContext<CommandSourceStack> ctx, Collection<ServerPlayer> players, PlayerAction action) throws CommandSyntaxException {
+		for (ServerPlayer player : players) {
+			action.apply(ctx, player);
+			info(ctx.getSource(), player);
+		}
+		return players.size();
+	}
+
+	private static void setStyle(ServerPlayer player, Optional<BendingStyle> style) {
+		BendingAttachments.set(player, BendingAttachments.get(player).withStyle(style));
+		if (style.isEmpty()) ModNetworking.openPickerIfNeeded(player);
+	}
+
+	private static int info(CommandSourceStack source, ServerPlayer player) {
+		BendingData data = BendingAttachments.get(player);
+		Component styleName = data.style().map(BendingStyle::displayName).orElse(Component.translatable("bending_style.elementals.none"));
+		source.sendSuccess(() -> Component.translatable("commands.elementals.info",
+				player.getDisplayName(), styleName, data.level(), BendingLevels.title(data.level()),
+				(int) Chi.get(player), Chi.max(player)), false);
+		return 1;
+	}
+}

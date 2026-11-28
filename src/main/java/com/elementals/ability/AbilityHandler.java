@@ -1,0 +1,45 @@
+package com.elementals.ability;
+
+import com.elementals.Elementals;
+import com.elementals.bending.BendingAttachments;
+import com.elementals.chi.Chi;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
+
+/** Server side: checks a key sequence the client sent and runs the ability. */
+public final class AbilityHandler {
+	private AbilityHandler() {
+	}
+
+	public static void perform(ServerPlayer player, Identifier abilityId, List<BendKey> keys) {
+		if (!player.isAlive() || player.isSpectator()) return;
+
+		Ability ability = Abilities.get(abilityId);
+		if (ability == null || !ability.isAvailableTo(BendingAttachments.get(player))) {
+			Elementals.LOGGER.debug("{} tried unavailable ability {}", player.getName().getString(), abilityId);
+			return;
+		}
+		if (keys.isEmpty() || keys.size() > Ability.MAX_SEQUENCE_LENGTH) return;
+
+		if (Chi.get(player) < ability.chiCost()) {
+			player.sendOverlayMessage(Component.translatable("message.elementals.not_enough_chi"));
+			return;
+		}
+
+		if (keys.equals(ability.sequence())) {
+			Chi.tryUse(player, ability.chiCost());
+			ability.onSuccess(player);
+			return;
+		}
+
+		FailureOutcome outcome = FailureOutcome.roll(player.getRandom());
+		if (outcome.usesChi) Chi.tryUse(player, ability.chiCost());
+		ability.runFailure(player, outcome);
+		if (outcome == FailureOutcome.NOTHING) {
+			player.sendOverlayMessage(Component.translatable("message.elementals.wrong_sequence"));
+		}
+	}
+}
