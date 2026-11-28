@@ -1,0 +1,5 @@
+# Sand Bending
+
+A lesser [[Specials|special]] from the series. Can be learned after mastering [[Earth Bending]].
+
+You lose it when you switch to another main style.
