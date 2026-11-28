@@ -32,3 +32,8 @@ If you do the sequence wrong, something can go wrong. The chances are always the
 These chances are a starting point to tune later.
 
 Related: [[Chi]], [[Progression]]
+
+## How it works in game
+- **Wheel:** hold R, point the mouse at an ability, then let go of R (or click) to select it. The selected ability and the keys you've pressed so far show to the right of the hotbar.
+- **Sequence:** once you've pressed as many bending keys as the selected ability's sequence has, it goes off. The server checks if the order was right.
+- **Not enough chi:** nothing happens and no chi is used.
