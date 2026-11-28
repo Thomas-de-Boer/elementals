@@ -1,5 +1,12 @@
 package com.elementals.ability;
 
+import com.elementals.ability.water.FreezeAbility;
+import com.elementals.ability.water.IceSpikesAbility;
+import com.elementals.ability.water.IceWallAbility;
+import com.elementals.ability.water.PushPullAbility;
+import com.elementals.ability.water.WaterBallAbility;
+import com.elementals.ability.water.WaterWallAbility;
+import com.elementals.ability.water.WaterWhipAbility;
 import com.elementals.bending.BendingData;
 import net.minecraft.resources.Identifier;
 
@@ -10,9 +17,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** All abilities, by id. Loaded on both client (for the wheel) and server. */
+/** All abilities, by id, in wheel order. Loaded on both client (for the wheel) and server. */
 public final class Abilities {
 	private static final Map<Identifier, Ability> ABILITIES = new LinkedHashMap<>();
+
+	// Water: starter abilities. See docs/Bending Styles/Water Abilities.md.
+	public static final Ability PUSH_PULL = register(new PushPullAbility());
+	public static final Ability WATER_WHIP = register(new WaterWhipAbility());
+	public static final Ability WATER_BALL = register(new WaterBallAbility());
+	public static final Ability WATER_WALL = register(new WaterWallAbility());
+	// Water: learned from skill books.
+	public static final Ability FREEZE = register(new FreezeAbility());
+	public static final Ability ICE_WALL = register(new IceWallAbility());
+	public static final Ability ICE_SPIKES = register(new IceSpikesAbility());
 
 	private Abilities() {
 	}

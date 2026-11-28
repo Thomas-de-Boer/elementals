@@ -25,13 +25,23 @@ Keys: 1, 2, 3 are the 3 bending keys (default Z, X, C, see [[Controls]]). Starte
 
 All numbers are a starting point to tune later. The book abilities may change after testing.
 
+## How they work in game
+- **Push & Pull:** the wave goes along the ground in the direction you look.
+- **Water Whip and Freeze** hit the first mob in your crosshair (Freeze reaches 10 blocks).
+- **Water Ball and Ice Spikes** are thrown projectiles. The ice shards spread a little.
+- **Water Wall and Ice Wall** appear 2 blocks in front of you, facing the way you look. They only fill empty space (air, grass and so on), never replacing blocks. The water wall is bent water, so it flows down and goes away after about 3 seconds (see [[Water Bending#Bent water and ice]]). Arrows and other projectiles that fly into bent water are stopped.
+- **Freeze on water** freezes only the top layer, so nothing gets trapped under the ice.
+- **Freeze on a mob** slows it so much it can't move, for 3 seconds.
+- The water flies from its source (the water block, or your hand for a bucket or pouch) to you, as particles.
+
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for water abilities:
-- **Backfire:** the effect hits you.
+- **Backfire:** the effect hits you: 1 heart of damage and a splash. A Freeze backfire freezes you instead.
 - **Miss:** a harmless splash.
 - **Random direction:** the ability fires off in the random direction.
 - **Element spills:** bent water appears around you (it goes away again, see [[Water Bending#Bent water and ice]]).
-- **Weak version:** half the effect.
+- **Weak version:** half the effect (half damage, a shorter wave, a 2-high wall).
+- **Fizzle:** a few drops of water fall from your hand.
 
 Pouch uses are taken whenever chi is used.
 

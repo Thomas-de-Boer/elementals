@@ -5,8 +5,12 @@ import com.elementals.ability.SequenceInput;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.chi.ChiRegen;
 import com.elementals.command.ElementalsCommands;
+import com.elementals.entity.ModEntities;
+import com.elementals.item.ModComponents;
 import com.elementals.item.ModItems;
 import com.elementals.network.ModNetworking;
+import com.elementals.water.BentBlocks;
+import com.elementals.water.WaterPouch;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -19,8 +23,12 @@ public class Elementals implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		BendingAttachments.init();
-		ModItems.init();
+		ModComponents.init();
 		Abilities.init();
+		ModItems.init();
+		ModEntities.init();
+		WaterPouch.init();
+		BentBlocks.init();
 		ModNetworking.init();
 		SequenceInput.init();
 		ChiRegen.init();

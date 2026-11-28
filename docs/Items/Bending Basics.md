@@ -21,7 +21,14 @@ A book that explains the basics of bending.
 7. [[Chi]]: the bar, refilling, growth
 8. Resting: meditating, sleeping, eating
 
+Waterbenders also get 3 water pages:
+9. Water sources: water close by, a bucket or the [[Water Pouch]]. World and bucket water are never used up.
+10. The 4 [[Water Abilities#Starter abilities|starter abilities]] and their sequences.
+11. More moves come from [[Skill Books]] (igloos, ocean ruins, shipwrecks). Bent water and ice go away again.
+
+The water pages are added when the book is opened, depending on your style, so an old copy also shows them.
+
 The text lives in the English language datagen (`EnglishLanguageProvider`), so it can be edited there.
 
 ## Later
-- **Style tutorial:** once real abilities exist, the book gets a short tutorial for your first few abilities. It's different per bending style, using the style you chose. Starts in Phase 2 with [[Water Bending]]: extra pages, only for waterbenders, with the 4 [[Water Abilities#Starter abilities|starter abilities]] and their full sequences.
+- **Style tutorial** for earth, fire and air, like the water pages above.

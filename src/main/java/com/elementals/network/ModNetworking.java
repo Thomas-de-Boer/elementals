@@ -1,7 +1,13 @@
 package com.elementals.network;
 
 import com.elementals.Elementals;
+import com.elementals.ability.Ability;
 import com.elementals.ability.BendKey;
+import com.elementals.item.SkillBookItem;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import com.elementals.ability.SequenceInput;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.bending.BendingData;
@@ -109,6 +115,17 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: the last page of a skill book was opened. See docs/Items/Skill Books.md. */
+	public record ReadSkillBook(Identifier ability) implements CustomPacketPayload {
+		public static final Type<ReadSkillBook> TYPE = new Type<>(Elementals.id("read_skill_book"));
+		public static final StreamCodec<ByteBuf, ReadSkillBook> CODEC = Identifier.STREAM_CODEC.map(ReadSkillBook::new, ReadSkillBook::ability);
+
+		@Override
+		public Type<ReadSkillBook> type() {
+			return TYPE;
+		}
+	}
+
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().register(OpenStylePicker.TYPE, OpenStylePicker.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SequenceBurned.TYPE, SequenceBurned.CODEC);
@@ -117,6 +134,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(PressBendKey.TYPE, PressBendKey.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(FireAbility.TYPE, FireAbility.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BurnSequence.TYPE, BurnSequence.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ReadSkillBook.TYPE, ReadSkillBook.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStyle.TYPE, (payload, context) -> chooseFirstStyle(context.player(), payload.style()));
 		ServerPlayNetworking.registerGlobalReceiver(SelectAbility.TYPE, (payload, context) -> SequenceInput.select(context.player(), payload.ability()));
@@ -124,6 +142,7 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(FireAbility.TYPE, (payload, context) -> SequenceInput.fire(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(BurnSequence.TYPE, (payload, context) ->
 				SequenceInput.burn(context.player(), SequenceInput.BurnReason.CLIENT));
+		ServerPlayNetworking.registerGlobalReceiver(ReadSkillBook.TYPE, (payload, context) -> learnFromBook(context.player(), payload.ability()));
 
 		// First join: a player without a style must choose one.
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> openPickerIfNeeded(handler.getPlayer()));
@@ -133,6 +152,31 @@ public final class ModNetworking {
 		if (BendingAttachments.get(player).style().isEmpty() && ServerPlayNetworking.canSend(player, OpenStylePicker.TYPE)) {
 			ServerPlayNetworking.send(player, OpenStylePicker.INSTANCE);
 		}
+	}
+
+	/**
+	 * The player opened the last page of a skill book. Only works while holding that book, and only for the
+	 * book's style. The book is not used up.
+	 */
+	private static void learnFromBook(ServerPlayer player, Identifier abilityId) {
+		Ability ability = null;
+		for (InteractionHand hand : InteractionHand.values()) {
+			if (player.getItemInHand(hand).getItem() instanceof SkillBookItem book && book.ability().id().equals(abilityId)) {
+				ability = book.ability();
+			}
+		}
+		if (ability == null) return;
+
+		BendingData data = BendingAttachments.get(player);
+		if (data.style().isEmpty() || data.style().get() != ability.style()) {
+			player.sendOverlayMessage(Component.translatable("message.elementals.book_wrong_style", ability.style().displayName()));
+			return;
+		}
+		if (data.learnedSkills().contains(ability.id())) return;
+		BendingAttachments.set(player, data.withLearnedSkill(ability.id(), true));
+		player.sendOverlayMessage(Component.translatable("message.elementals.learned", ability.displayName()));
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+				SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.2f);
 	}
 
 	/** Only for the first style. Switching styles after mastery is a later feature. */

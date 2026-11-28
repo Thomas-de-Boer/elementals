@@ -41,6 +41,7 @@ import static net.minecraft.commands.Commands.literal;
  * /elementals level &lt;1-50&gt; [players]
  * /elementals chi (fill|&lt;amount&gt;) [players]
  * /elementals guide [players]   (gives the Bending Basics book)
+ * /elementals books [players]   (gives every skill book)
  * /elementals learn &lt;ability&gt; [players]
  * /elementals forget &lt;ability&gt; [players]
  * </pre>
@@ -71,6 +72,7 @@ public final class ElementalsCommands {
 								.executes(ctx -> info(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
 				.then(style)
 				.then(withTargets(literal("guide"), ModItems::giveBendingBasics))
+				.then(withTargets(literal("books"), ModItems::giveSkillBooks))
 				.then(literal("learn").then(withTargets(abilityArgument(), (ctx, p) -> setLearned(p, ability(ctx), true))))
 				.then(literal("forget").then(withTargets(abilityArgument(), (ctx, p) -> setLearned(p, ability(ctx), false))))
 				.then(literal("level").then(withTargets(

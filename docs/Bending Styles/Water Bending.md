@@ -5,7 +5,7 @@ Main bending style. See [[Progression]]. Abilities: [[Water Abilities]].
 ## Water sources
 You can only water bend with water close to you. Sources:
 - Water close to you
-- A water bucket in your hotbar
+- A water bucket in your hotbar (or offhand)
 - A [[Water Pouch]] that you can wear
 
 World water and bucket water are **never used up**. The pouch has a limited number of uses.
@@ -25,6 +25,8 @@ How close the water has to be depends on your level (see [[Progression#Levels an
 - **Bent water** goes away quickly, just like vanilla water: the bent source block is removed after about **3 seconds**, and the flowing water then drains away.
 - **Bent ice** stays longer: after about **30 seconds** it melts into bent water, which then goes away the same way.
 - **Frozen world water** (from Freeze) melts back into normal water that stays, because world water is never used up.
+
+- Bent water doesn't count as a water source, and breaking bent ice doesn't leave water behind.
 
 These times are a starting point to tune later.
 

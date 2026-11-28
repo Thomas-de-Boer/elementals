@@ -1,0 +1,81 @@
+package com.elementals.ability.water;
+
+import com.elementals.ability.BendKey;
+import com.elementals.water.BentBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Freeze: aimed at a mob, it freezes in place for 3 seconds. Aimed at water, the water surface within about
+ * 3 blocks turns to ice. Learned from a skill book.
+ */
+public final class FreezeAbility extends WaterAbility {
+	private static final double RANGE = 10;
+	private static final double RADIUS = 3;
+	private static final int FREEZE_TICKS = 3 * 20;
+
+	public FreezeAbility() {
+		super("freeze", 40, 3, List.of(BendKey.SECOND, BendKey.FIRST, BendKey.THIRD, BendKey.FIRST), true);
+	}
+
+	@Override
+	protected void cast(ServerPlayer player, Vec3 direction, float strength) {
+		ServerLevel level = player.level();
+		Vec3 from = player.getEyePosition();
+		Optional<LivingEntity> target = WaterFx.firstEntity(player, from, direction, RANGE);
+		if (target.isPresent()) {
+			WaterFx.line(level, ParticleTypes.SNOWFLAKE, from, target.get().getBoundingBox().getCenter(), 3);
+			freezeEntity(level, target.get(), Math.round(FREEZE_TICKS * strength));
+			return;
+		}
+
+		BlockHitResult hit = level.clip(new ClipContext(from, from.add(direction.scale(RANGE)),
+				ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, player));
+		WaterFx.line(level, ParticleTypes.SNOWFLAKE, from, hit.getLocation(), 3);
+		if (hit.getType() != HitResult.Type.BLOCK || !level.getFluidState(hit.getBlockPos()).isSourceOfType(Fluids.WATER)) return;
+
+		BentBlocks bent = BentBlocks.get(level);
+		BlockPos center = hit.getBlockPos();
+		double radius = Math.max(1.5, RADIUS * strength);
+		int r = (int) Math.ceil(radius);
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
+			if (pos.distSqr(center) > radius * radius) continue;
+			// Only the surface, so nothing gets trapped under the ice.
+			if (level.getFluidState(pos.above()).isSourceOfType(Fluids.WATER)) continue;
+			bent.freeze(level, pos.immutable());
+		}
+		Vec3 c = Vec3.atCenterOf(center);
+		level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y + 0.6, c.z, 40, radius / 2, 0.2, radius / 2, 0.02);
+		level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 1f, 1.5f);
+	}
+
+	/** Backfire: you freeze yourself. */
+	@Override
+	protected void onBackfire(ServerPlayer player) {
+		freezeEntity(player.level(), player, FREEZE_TICKS);
+	}
+
+	private static void freezeEntity(ServerLevel level, LivingEntity entity, int ticks) {
+		entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 9, false, false), null);
+		entity.setDeltaMovement(Vec3.ZERO);
+		entity.needsSync = true;
+		Vec3 c = entity.getBoundingBox().getCenter();
+		level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y, c.z, 30, 0.4, 0.6, 0.4, 0.02);
+		level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 1f, 1f);
+	}
+}

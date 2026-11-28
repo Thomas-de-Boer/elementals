@@ -1,5 +1,6 @@
 package com.elementals.client.datagen;
 
+import com.elementals.ability.Abilities;
 import com.elementals.bending.BendingStyle;
 import com.elementals.item.ModItems;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -64,5 +65,40 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(page + 6, "Wrong Sequences\nA wrong sequence can go badly:\n20% Backfire\n10% Miss\n10% Random direction\n10% Element spills\n10% Fizzle (chi lost)\n10% Weak\n30% Nothing (no chi used)");
 		b.add(page + 7, "Chi\nAbilities use chi, the bar above your XP bar. It refills slowly over time.\n\nYour max chi grows with your level and is never lost, even when you switch styles.");
 		b.add(page + 8, "Resting\nMeditate: crouch and stand still to refill chi 3x faster.\n\nSleep through the night to refill it fully.\n\nEating gives a small boost: the more filling the food, the more chi.");
+
+		// Bending Basics: water tutorial, only for waterbenders (page count: ModItems.BENDING_BASICS_WATER_PAGES)
+		String water = "book.elementals.bending_basics.water.page.";
+		b.add(water + 1, "Water Bending\n\nYou need water close by (5 blocks at first, more at higher levels), a water bucket in your hotbar, or a worn Water Pouch.\n\nWorld and bucket water are never used up.");
+		b.add(water + 2, "Your First Moves\n\nPush & Pull: Z X\nA wave that pushes mobs back.\n\nWater Whip: Z Z X\nLash the target you look at.\n\nWater Ball: X C\nThrow a ball of water. Puts out fire.\n\nWater Wall: C C Z\nA wall that stops arrows.");
+		b.add(water + 3, "More Moves\n\nFreeze, Ice Wall and Ice Spikes are taught by skill books. Look in igloos, ocean ruins and shipwrecks.\n\nBent water and ice don't last: they go away again after a while.");
+
+		// Water abilities. See docs/Bending Styles/Water Abilities.md.
+		b.add(Abilities.PUSH_PULL.translationKey(), "Push & Pull");
+		b.add(Abilities.WATER_WHIP.translationKey(), "Water Whip");
+		b.add(Abilities.WATER_BALL.translationKey(), "Water Ball");
+		b.add(Abilities.WATER_WALL.translationKey(), "Water Wall");
+		b.add(Abilities.FREEZE.translationKey(), "Freeze");
+		b.add(Abilities.ICE_WALL.translationKey(), "Ice Wall");
+		b.add(Abilities.ICE_SPIKES.translationKey(), "Ice Spikes");
+		b.add("message.elementals.no_water", "No water nearby");
+
+		// Water Pouch
+		b.add(ModItems.WATER_POUCH, "Water Pouch");
+
+		// Skill books (text pages: SkillBookItem.TEXT_PAGES, then the hint page)
+		b.add(ModItems.FREEZE_BOOK, "Skill Book: Freeze");
+		b.add(ModItems.ICE_WALL_BOOK, "Skill Book: Ice Wall");
+		b.add(ModItems.ICE_SPIKES_BOOK, "Skill Book: Ice Spikes");
+		b.add(ModItems.FREEZE_BOOK.pageKey(1), "Freeze\n\nPull the warmth out of water and it turns to ice.\n\nAim at water and its surface freezes. Aim at a mob and it freezes in place for a few seconds.");
+		b.add(ModItems.FREEZE_BOOK.pageKey(2), "When to use it\n\nMake a path of ice over a lake or river.\n\nStop an enemy that is chasing you, so you can get away or strike first.");
+		b.add(ModItems.ICE_WALL_BOOK.pageKey(1), "Ice Wall\n\nRaise a wall of solid ice in front of you, 3 wide and 3 high.\n\nIt lasts much longer than a wall of water, but in the end it melts away.");
+		b.add(ModItems.ICE_WALL_BOOK.pageKey(2), "When to use it\n\nBlock a group of mobs, a doorway or a path.\n\nHide behind it when arrows fly.");
+		b.add(ModItems.ICE_SPIKES_BOOK.pageKey(1), "Ice Spikes\n\nShape water into sharp ice shards and shoot them forward, three at a time.");
+		b.add(ModItems.ICE_SPIKES_BOOK.pageKey(2), "When to use it\n\nStrike mobs from a distance before they reach you.\n\nThe shards spread a little, so aim for groups.");
+		b.add("book.elementals.hint.missing", "How to do it\n\nThe moves go something like this, but one is missing:\n\n%s\n\nKeep trying until it works.");
+		b.add("book.elementals.hint.order", "How to do it\n\nThese are the moves, but not in the right order:\n\n%s\n\nKeep trying until it works.");
+		b.add("book.elementals.hint.unknown", "How to do it\n\nThe page is blurry. Close the book and open it again.");
+		b.add("message.elementals.learned", "You learned %s!");
+		b.add("message.elementals.book_wrong_style", "You can only learn this with %s");
 	}
 }

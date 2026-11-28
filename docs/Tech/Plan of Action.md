@@ -20,9 +20,12 @@ Status: **being built.**
 1. **Docs:** write down all Phase 2 decisions. Done.
 2. **Remove the temporary Test Pulse ability.** Done.
 3. **Learned abilities:** book abilities only show on the wheel after you learned them (see [[Skill Learning]]). Debug commands to learn and forget an ability. Built.
-4. **Water sources and bent blocks:** world water, bucket and pouch, the range by level, and bent water/ice going away again (see [[Water Bending]]).
-5. **Starter abilities:** Push & Pull, Water Whip, Water Ball, Water Wall.
-6. **[[Water Pouch]]:** own inventory slot, 50 uses, refill, recipe.
-7. **[[Skill Books]]:** pages, random hint per copy, learn on the last page, vanilla loot, debug command.
-8. **Ice abilities:** Freeze, Ice Wall, Ice Spikes.
-9. **Water tutorial** for the starter abilities in the [[Bending Basics]] book.
+4. **Water sources and bent blocks:** world water, bucket and pouch, the range by level, and bent water/ice going away again (see [[Water Bending]]). Built.
+5. **Starter abilities:** Push & Pull, Water Whip, Water Ball, Water Wall. Built.
+6. **[[Water Pouch]]:** own inventory slot, 50 uses, refill, recipe. Built.
+7. **[[Skill Books]]:** pages, random hint per copy, learn on the last page, vanilla loot, debug command for all books. Built.
+8. **Ice abilities:** Freeze, Ice Wall, Ice Spikes. Built.
+9. **Water tutorial** for the starter abilities in the [[Bending Basics]] book. Built.
+10. **Automated test:** a test world checks the pouch slot, the Water Wall and learning from a book (see [[Code Overview#Tests (`src/gametest`)]]). It passes.
+
+Still to do: play-test everything by hand and tune the numbers.

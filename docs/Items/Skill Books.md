@@ -13,10 +13,11 @@ Books with instructions to learn a new skill. See [[Skill Learning]].
   1. what the ability is
   2. when to use it
   3. a vague explanation of how to do it
-- **The hint is vague on purpose:** it shows either 3 of the 4 keys, or all 4 keys in the wrong order. So you have to try a couple of times before you can actually do it (see [[Controls#Doing it wrong]]).
-- The hint is **random per copy**: two copies of the same book can give a different hint.
+- **The hint is vague on purpose:** it shows either 3 of the 4 keys (the missing one is a `?`), or all 4 keys in the wrong order. So you have to try a couple of times before you can actually do it (see [[Controls#Doing it wrong]]).
+- The hint is **random per copy**: two copies of the same book can give a different hint. It is rolled the first time the book is in someone's inventory.
 - You **learn the ability when you open the last page**. Then it shows on your ability wheel.
-- The book is not used up. It stays a physical book, so you can't lose it (see [[Progression#Switching styles]]).
+- You can only learn it with the book's bending style. Otherwise a message says which style it is for, and you can keep the book for later (see [[Progression#Switching styles]]).
+- The book is not used up. It stays a physical book, so you can't lose it.
 
 ## Phase 2 books
 Each teaches one of the [[Water Abilities#Book abilities|water book abilities]]:
@@ -24,4 +25,8 @@ Each teaches one of the [[Water Abilities#Book abilities|water book abilities]]:
 - Ice Wall
 - Ice Spikes
 
-Found in vanilla loot chests: each book has about a **10%** chance in igloo, cold ocean ruin and shipwreck supply chests. A starting point to tune later.
+Found in vanilla loot chests: each book has about a **10%** chance in igloo, ocean ruin (small and big, cold and warm use the same chests) and shipwreck supply chests. A starting point to tune later.
+
+Debug: `/elementals books [players]` gives every skill book (see [[Code Overview#Debug commands]]).
+
+They use the vanilla enchanted book look for now.
