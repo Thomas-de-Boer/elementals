@@ -13,6 +13,16 @@
 - Your [[Chi]] bar does not reset when you get a new bending type, so you will already be better at the next type you learn.
 
 ## Levels and mastery
+Your bending level goes from **1 to 50**. Each level range has a title:
+
+| Level | Title |
+|---|---|
+| 1-10 | Beginner |
+| 11-20 | Apprentice |
+| 21-30 | Skilled |
+| 31-39 | Expert |
+| 40-50 | Master |
+
 Mastery is a combination of:
 - Your level
 - Learning skills (from [[Skill Books]])

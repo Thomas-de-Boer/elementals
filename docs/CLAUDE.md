@@ -16,3 +16,5 @@ These apply whenever editing the docs or the actual mod.
    - Mark undecided things as "Not decided yet" in the note and list them in `Open Questions.md`.
 4. **Code: ask before extras.** When coding the mod, don't add features, items or mechanics that aren't in the docs without asking first.
 5. **Ask questions with the question tool.** Always ask questions with the multiple-choice question tool (AskUserQuestion, like in plan mode), never as plain text in a normal message.
+6. **Update docs as you go.** Every decision the user makes (in chat or through the question tool) and every piece of code you build goes into the matching note right away, in the same step. Don't save it up for the end.
+7. **Commit as you go.** Make small git commits throughout the work, one per finished, working step (for example: docs decisions, then each system once it compiles). Don't save one big commit for the end.

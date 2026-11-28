@@ -3,12 +3,12 @@
 A combination of an ability wheel and key sequences.
 
 ## 1. Choose an ability
-- Press a keybind and a wheel opens over your crosshair.
+- Hold the wheel key (default **R**) and a wheel opens over your crosshair.
 - Select an ability with the mouse.
 
 ## 2. Perform the ability
 - Press the right sequence of moves for the ability to actually activate.
-- The sequences use **custom bending keys**: a few new keys only used for bending.
+- The sequences use **3 custom bending keys**, only used for bending. Defaults: **Z, X, C**. You can change them in the Controls settings.
 - **No time limit:** only the order matters, not the speed.
 - **Length:** stronger abilities have longer sequences, but not too long: max 5 keys.
 - This makes it take a lot more skill to actually do something.
@@ -17,14 +17,18 @@ A combination of an ability wheel and key sequences.
 If you do the sequence correctly, you always do the thing you want to do.
 
 ## Doing it wrong
-If you do the sequence wrong, there is a chance that something goes wrong. The chance is always the same (it does not change with level).
+If you do the sequence wrong, something can go wrong. The chances are always the same (they do not change with level):
 
-Possible outcomes:
-- You hit yourself (backfire)
-- You completely miss
-- **Random direction:** the ability fires off in a random direction, possibly hitting friends or blocks
-- **Element spills:** the element goes wild around you: water floods the ground, fire sets the area on fire, earth pops up under you, a gust knocks things around
-- **Fizzle:** nothing happens, but you still lose the [[Chi]]
-- **Weak version:** the ability works, but much weaker than normal
+| Outcome                                                                                                                                                         | Chance |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| **Backfire:** you hit yourself                                                                                                                                  | 20%    |
+| **Miss:** you completely miss                                                                                                                                   | 10%    |
+| **Random direction:** the ability fires off in a random direction, possibly hitting friends or blocks                                                           | 10%    |
+| **Element spills:** the element goes wild around you: water floods the ground, fire sets the area on fire, earth pops up under you, a gust knocks things around | 10%    |
+| **Fizzle:** nothing happens, but you still lose the [[Chi]]                                                                                                     | 10%    |
+| **Weak version:** the ability works, but much weaker than normal                                                                                                | 10%    |
+| **Nothing happens** (no chi used)                                                                                                                               | 30%    |
+
+These chances are a starting point to tune later.
 
 Related: [[Chi]], [[Progression]]
