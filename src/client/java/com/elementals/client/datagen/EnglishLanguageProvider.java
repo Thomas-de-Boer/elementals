@@ -42,11 +42,13 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add("screen.elementals.style_picker.hint", "You can learn another style once you master this one.");
 		b.add("screen.elementals.ability_wheel", "Ability Wheel");
 		b.add("screen.elementals.ability_wheel.empty", "No abilities yet");
-		b.add("screen.elementals.ability_wheel.cost", "%s chi, %s keys");
+		b.add("screen.elementals.ability_wheel.cost", "%s chi");
+		b.add("hud.elementals.sequence_ready", "  (left click, %ss)");
 
 		// Messages
 		b.add("message.elementals.not_enough_chi", "Not enough chi");
-		b.add("message.elementals.wrong_sequence", "Wrong sequence... nothing happened");
+		b.add("message.elementals.sequence_burned", "Sequence lost");
+		b.add("message.elementals.wrong_sequence","Wrong sequence... nothing happened");
 		b.add("message.elementals.no_ability_selected", "No ability selected. Hold %s to choose one.");
 		b.add("commands.elementals.info", "%s: %s, level %s (%s), chi %s/%s");
 

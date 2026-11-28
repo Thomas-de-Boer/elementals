@@ -1,8 +1,8 @@
 package com.elementals.network;
 
 import com.elementals.Elementals;
-import com.elementals.ability.AbilityHandler;
 import com.elementals.ability.BendKey;
+import com.elementals.ability.SequenceInput;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.bending.BendingData;
 import com.elementals.bending.BendingStyle;
@@ -11,14 +11,12 @@ import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.util.List;
 import java.util.Optional;
 
 /** Client <-> server messages. All game logic stays on the server. */
@@ -38,6 +36,19 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Server -> client: the typed sequence was burned (timeout, damage, death). */
+	public record SequenceBurned(SequenceInput.BurnReason reason) implements CustomPacketPayload {
+		public static final Type<SequenceBurned> TYPE = new Type<>(Elementals.id("sequence_burned"));
+		public static final StreamCodec<ByteBuf, SequenceBurned> CODEC = ByteBufCodecs
+				.idMapper(i -> SequenceInput.BurnReason.values()[i], SequenceInput.BurnReason::ordinal)
+				.map(SequenceBurned::new, SequenceBurned::reason);
+
+		@Override
+		public Type<SequenceBurned> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: the style chosen on the first-join screen. */
 	public record ChooseStyle(BendingStyle style) implements CustomPacketPayload {
 		public static final Type<ChooseStyle> TYPE = new Type<>(Elementals.id("choose_style"));
@@ -50,28 +61,68 @@ public final class ModNetworking {
 		}
 	}
 
-	/** Client -> server: the selected ability and the key sequence that was entered. */
-	public record PerformAbility(Identifier ability, List<BendKey> keys) implements CustomPacketPayload {
-		public static final Type<PerformAbility> TYPE = new Type<>(Elementals.id("perform_ability"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, PerformAbility> CODEC = StreamCodec.composite(
-				Identifier.STREAM_CODEC, PerformAbility::ability,
-				BendKey.STREAM_CODEC.apply(ByteBufCodecs.list(com.elementals.ability.Ability.MAX_SEQUENCE_LENGTH)), PerformAbility::keys,
-				PerformAbility::new);
+	/** Client -> server: ability picked on the wheel (empty = none). */
+	public record SelectAbility(Optional<Identifier> ability) implements CustomPacketPayload {
+		public static final Type<SelectAbility> TYPE = new Type<>(Elementals.id("select_ability"));
+		public static final StreamCodec<ByteBuf, SelectAbility> CODEC =
+				ByteBufCodecs.optional(Identifier.STREAM_CODEC).map(SelectAbility::new, SelectAbility::ability);
 
 		@Override
-		public Type<PerformAbility> type() {
+		public Type<SelectAbility> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: a bending key was pressed. */
+	public record PressBendKey(BendKey key) implements CustomPacketPayload {
+		public static final Type<PressBendKey> TYPE = new Type<>(Elementals.id("press_bend_key"));
+		public static final StreamCodec<ByteBuf, PressBendKey> CODEC = BendKey.STREAM_CODEC.map(PressBendKey::new, PressBendKey::key);
+
+		@Override
+		public Type<PressBendKey> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: left click, fire the typed sequence. */
+	public record FireAbility() implements CustomPacketPayload {
+		public static final FireAbility INSTANCE = new FireAbility();
+		public static final Type<FireAbility> TYPE = new Type<>(Elementals.id("fire_ability"));
+		public static final StreamCodec<ByteBuf, FireAbility> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<FireAbility> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: the client burned the sequence (a screen was opened, e.g. Escape). */
+	public record BurnSequence() implements CustomPacketPayload {
+		public static final BurnSequence INSTANCE = new BurnSequence();
+		public static final Type<BurnSequence> TYPE = new Type<>(Elementals.id("burn_sequence"));
+		public static final StreamCodec<ByteBuf, BurnSequence> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<BurnSequence> type() {
 			return TYPE;
 		}
 	}
 
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().register(OpenStylePicker.TYPE, OpenStylePicker.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SequenceBurned.TYPE, SequenceBurned.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStyle.TYPE, ChooseStyle.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(PerformAbility.TYPE, PerformAbility.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SelectAbility.TYPE, SelectAbility.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PressBendKey.TYPE, PressBendKey.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(FireAbility.TYPE, FireAbility.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(BurnSequence.TYPE, BurnSequence.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStyle.TYPE, (payload, context) -> chooseFirstStyle(context.player(), payload.style()));
-		ServerPlayNetworking.registerGlobalReceiver(PerformAbility.TYPE, (payload, context) ->
-				AbilityHandler.perform(context.player(), payload.ability(), payload.keys()));
+		ServerPlayNetworking.registerGlobalReceiver(SelectAbility.TYPE, (payload, context) -> SequenceInput.select(context.player(), payload.ability()));
+		ServerPlayNetworking.registerGlobalReceiver(PressBendKey.TYPE, (payload, context) -> SequenceInput.press(context.player(), payload.key()));
+		ServerPlayNetworking.registerGlobalReceiver(FireAbility.TYPE, (payload, context) -> SequenceInput.fire(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(BurnSequence.TYPE, (payload, context) ->
+				SequenceInput.burn(context.player(), SequenceInput.BurnReason.CLIENT));
 
 		// First join: a player without a style must choose one.
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> openPickerIfNeeded(handler.getPlayer()));

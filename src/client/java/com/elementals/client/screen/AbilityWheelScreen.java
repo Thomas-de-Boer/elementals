@@ -81,7 +81,7 @@ public class AbilityWheelScreen extends Screen {
 
 		if (hovered >= 0) {
 			Ability ability = abilities.get(hovered);
-			Component cost = Component.translatable("screen.elementals.ability_wheel.cost", (int) ability.chiCost(), ability.sequence().size());
+			Component cost = Component.translatable("screen.elementals.ability_wheel.cost", (int) ability.chiCost());
 			graphics.centeredText(font, cost, cx, cy + RADIUS + 20, 0xFFA0E8F0);
 		}
 	}

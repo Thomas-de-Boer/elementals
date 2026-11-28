@@ -69,14 +69,18 @@ public final class ChiHud {
 		Ability selected = ClientBending.selected();
 		if (selected == null) return;
 
-		MutableComponent keys = Component.empty();
-		var entered = ClientBending.entered();
-		for (int i = 0; i < selected.sequence().size(); i++) {
-			if (i > 0) keys.append(" ");
-			keys.append(i < entered.size() ? keyName(entered.get(i)) : Component.literal("_"));
-		}
 		int y = graphics.guiHeight() - 20;
 		graphics.text(client.font, selected.displayName(), x, y, 0xFFFFFFFF, true);
+
+		// Only the typed keys: the length doesn't show, so you can't spot a typo by it.
+		var typed = ClientBending.typed();
+		if (typed.isEmpty()) return;
+		MutableComponent keys = Component.empty();
+		for (int i = 0; i < typed.size(); i++) {
+			if (i > 0) keys.append(" ");
+			keys.append(keyName(typed.get(i)));
+		}
+		keys.append(Component.translatable("hud.elementals.sequence_ready", ClientBending.secondsLeft()));
 		graphics.text(client.font, keys, x, y + client.font.lineHeight + 1, 0xFFA0E8F0, true);
 	}
 

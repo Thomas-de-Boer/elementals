@@ -6,12 +6,28 @@ A combination of an ability wheel and key sequences.
 - Hold the wheel key (default **R**) and a wheel opens over your crosshair.
 - Select an ability with the mouse.
 
-## 2. Perform the ability
-- Press the right sequence of moves for the ability to actually activate.
+## 2. Type the sequence
+- Type the sequence of moves for the ability.
 - The sequences use **3 custom bending keys**, only used for bending. Defaults: **Z, X, C**. You can change them in the Controls settings.
-- **No time limit:** only the order matters, not the speed.
+- **Speed doesn't matter:** only the order counts.
 - **Length:** stronger abilities have longer sequences, but not too long: max 5 keys.
+- You can type up to 5 keys, even when the ability needs fewer. Extra keys make the sequence wrong. The HUD doesn't show how long the sequence should be, so you can't spot a typo by the length.
 - This makes it take a lot more skill to actually do something.
+
+## 3. Fire it
+- **Left click** fires the typed sequence. This is when the server checks it and the [[Chi]] is used.
+- While a sequence is typed, left click only fires: it doesn't hit or mine. With nothing typed, left click works as normal.
+- So you can have an ability ready and fire it at the right moment.
+
+## Burning the sequence
+A typed sequence that hasn't been fired yet is lost ("burned") when:
+- **15 seconds** pass without a new key press (the HUD shows a countdown)
+- you open any screen: Escape, inventory, chests, chat and so on
+- you switch to a different ability on the wheel
+- you take damage
+- you die
+
+Burning costs no chi. The selected ability stays selected.
 
 ## Doing it right
 If you do the sequence correctly, you always do the thing you want to do.
@@ -34,6 +50,6 @@ These chances are a starting point to tune later.
 Related: [[Chi]], [[Progression]]
 
 ## How it works in game
-- **Wheel:** hold R, point the mouse at an ability, then let go of R (or click) to select it. The selected ability and the keys you've pressed so far show to the right of the hotbar.
-- **Sequence:** once you've pressed as many bending keys as the selected ability's sequence has, it goes off. The server checks if the order was right.
-- **Not enough chi:** nothing happens and no chi is used.
+- **Wheel:** hold R, point the mouse at an ability, then let go of R (or click) to select it. Opening the wheel and keeping the same ability doesn't burn the sequence. The selected ability, the typed keys and the countdown show to the right of the hotbar.
+- **Server side:** every key press goes to the server, which keeps the sequence, the 15-second timer and the burns, so this works the same in multiplayer.
+- **Not enough chi when firing:** nothing happens and no chi is used.
