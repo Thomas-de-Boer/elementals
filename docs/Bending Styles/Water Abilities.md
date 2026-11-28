@@ -2,6 +2,21 @@
 
 The abilities of [[Water Bending]]. Every ability needs a water source (see [[Water Bending#Water sources]]).
 
+## Cheat sheet: the correct sequences
+With the default keys. Type the keys in this order, then **left click** to fire (see [[Controls]]).
+
+| Ability | Keys | Learned from |
+|---|---|---|
+| Push & Pull | **Z X** | known from the start |
+| Water Whip | **Z Z X** | known from the start |
+| Water Ball | **X C** | known from the start |
+| Water Wall | **C C Z** | known from the start |
+| Freeze | **X Z C Z** | Freeze book |
+| Ice Wall | **C Z C X** | Ice Wall book |
+| Ice Spikes | **Z C X C** | Ice Spikes book |
+
+If you changed the bending keys in Options > Controls: Z is bending key 1, X is key 2, C is key 3. The sequences are set in the code, in the ability classes under `ability/water/` (see [[Code Overview]]). Keep this table in sync when they change.
+
 ## Starter abilities
 Every waterbender knows these from the start, no book needed.
 
