@@ -5,6 +5,7 @@ import com.elementals.bending.BendingData;
 import com.elementals.bending.BendingLevels;
 import com.elementals.bending.BendingStyle;
 import com.elementals.chi.Chi;
+import com.elementals.item.ModItems;
 import com.elementals.network.ModNetworking;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
@@ -34,6 +35,7 @@ import static net.minecraft.commands.Commands.literal;
  * /elementals style (water|earth|fire|air|none) [players]
  * /elementals level &lt;1-50&gt; [players]
  * /elementals chi (fill|&lt;amount&gt;) [players]
+ * /elementals guide [players]   (gives the Bending Basics book)
  * </pre>
  */
 public final class ElementalsCommands {
@@ -58,6 +60,7 @@ public final class ElementalsCommands {
 						.then(argument("player", EntityArgument.player())
 								.executes(ctx -> info(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
 				.then(style)
+				.then(withTargets(literal("guide"), ModItems::giveBendingBasics))
 				.then(literal("level").then(withTargets(
 						argument("level", IntegerArgumentType.integer(BendingLevels.MIN_LEVEL, BendingLevels.MAX_LEVEL)),
 						(ctx, p) -> {

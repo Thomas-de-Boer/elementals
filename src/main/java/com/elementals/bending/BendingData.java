@@ -20,9 +20,11 @@ import java.util.Set;
  * @param level         bending level, 1-50
  * @param learnedSkills skills learned (from skill books, later phases)
  * @param mastered      styles the player has mastered
+ * @param receivedGuide whether the player already got the Bending Basics book in this world
  */
-public record BendingData(Optional<BendingStyle> style, int level, Set<Identifier> learnedSkills, Set<BendingStyle> mastered) {
-	public static final BendingData DEFAULT = new BendingData(Optional.empty(), BendingLevels.MIN_LEVEL, Set.of(), Set.of());
+public record BendingData(Optional<BendingStyle> style, int level, Set<Identifier> learnedSkills, Set<BendingStyle> mastered,
+						  boolean receivedGuide) {
+	public static final BendingData DEFAULT = new BendingData(Optional.empty(), BendingLevels.MIN_LEVEL, Set.of(), Set.of(), false);
 
 	public static final Codec<BendingData> CODEC = RecordCodecBuilder.create(i -> i.group(
 			BendingStyle.CODEC.optionalFieldOf("style").forGetter(BendingData::style),
@@ -30,7 +32,8 @@ public record BendingData(Optional<BendingStyle> style, int level, Set<Identifie
 			Identifier.CODEC.listOf().<Set<Identifier>>xmap(Set::copyOf, List::copyOf)
 					.optionalFieldOf("learned_skills", Set.of()).forGetter(BendingData::learnedSkills),
 			BendingStyle.CODEC.listOf().<Set<BendingStyle>>xmap(Set::copyOf, List::copyOf)
-					.optionalFieldOf("mastered", Set.of()).forGetter(BendingData::mastered)
+					.optionalFieldOf("mastered", Set.of()).forGetter(BendingData::mastered),
+			Codec.BOOL.optionalFieldOf("received_guide", false).forGetter(BendingData::receivedGuide)
 	).apply(i, BendingData::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, BendingData> STREAM_CODEC = StreamCodec.composite(
@@ -38,6 +41,7 @@ public record BendingData(Optional<BendingStyle> style, int level, Set<Identifie
 			ByteBufCodecs.VAR_INT, BendingData::level,
 			ByteBufCodecs.<RegistryFriendlyByteBuf, Identifier, Set<Identifier>>collection(HashSet::new, Identifier.STREAM_CODEC), BendingData::learnedSkills,
 			ByteBufCodecs.<RegistryFriendlyByteBuf, BendingStyle, Set<BendingStyle>>collection(HashSet::new, BendingStyle.STREAM_CODEC), BendingData::mastered,
+			ByteBufCodecs.BOOL, BendingData::receivedGuide,
 			BendingData::new);
 
 	public BendingData {
@@ -47,10 +51,14 @@ public record BendingData(Optional<BendingStyle> style, int level, Set<Identifie
 	}
 
 	public BendingData withStyle(Optional<BendingStyle> newStyle) {
-		return new BendingData(newStyle, level, learnedSkills, mastered);
+		return new BendingData(newStyle, level, learnedSkills, mastered, receivedGuide);
 	}
 
 	public BendingData withLevel(int newLevel) {
-		return new BendingData(style, newLevel, learnedSkills, mastered);
+		return new BendingData(style, newLevel, learnedSkills, mastered, receivedGuide);
+	}
+
+	public BendingData withReceivedGuide(boolean received) {
+		return new BendingData(style, level, learnedSkills, mastered, received);
 	}
 }

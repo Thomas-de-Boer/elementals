@@ -5,6 +5,7 @@ import com.elementals.ability.SequenceInput;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.chi.ChiRegen;
 import com.elementals.command.ElementalsCommands;
+import com.elementals.item.ModItems;
 import com.elementals.network.ModNetworking;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -18,6 +19,7 @@ public class Elementals implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		BendingAttachments.init();
+		ModItems.init();
 		Abilities.init();
 		ModNetworking.init();
 		SequenceInput.init();

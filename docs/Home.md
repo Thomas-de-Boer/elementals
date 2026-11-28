@@ -37,6 +37,7 @@ Short overview: [[Summary]]
 ## Items
 - [[Water Pouch]]
 - [[Skill Books]]
+- [[Bending Basics]]
 
 ## Tech
 - [[Mod Setup]]

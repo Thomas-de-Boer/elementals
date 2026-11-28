@@ -2,6 +2,7 @@ package com.elementals.client.datagen;
 
 import com.elementals.ability.Abilities;
 import com.elementals.bending.BendingStyle;
+import com.elementals.item.ModItems;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
 import net.minecraft.core.HolderLookup;
@@ -51,6 +52,18 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add("message.elementals.wrong_sequence","Wrong sequence... nothing happened");
 		b.add("message.elementals.no_ability_selected", "No ability selected. Hold %s to choose one.");
 		b.add("commands.elementals.info", "%s: %s, level %s (%s), chi %s/%s");
+
+		// Bending Basics book (page count: ModItems.BENDING_BASICS_PAGES)
+		b.add(ModItems.BENDING_BASICS, "Bending Basics");
+		String page = "book.elementals.bending_basics.page.";
+		b.add(page + 1, "Bending Basics\n\nThis book explains how bending works.\n\nAbilities are chosen on a wheel, typed as a key sequence, then fired. They use chi.");
+		b.add(page + 2, "1. Choose\nHold R to open the ability wheel. Point at an ability and let go of R (or click).\n\n2. Type\nType its sequence with the bending keys Z, X and C. Only the order matters, not the speed.");
+		b.add(page + 3, "3. Fire\nLeft click to fire. While a sequence is typed, left click only fires: it won't hit or mine.\n\nYou can type a sequence early and hold it ready for the right moment.");
+		b.add(page + 4, "Burning\nA ready sequence is lost when:\n- 15 seconds pass without a key press\n- you open any screen\n- you switch ability\n- you take damage\n- you die\n\nBurning costs no chi.");
+		b.add(page + 5, "Typos\nYou can type up to 5 keys. Extra keys make the sequence wrong, and nothing tells you how long it should be.\n\nKeys can be changed in Options > Controls.");
+		b.add(page + 6, "Wrong Sequences\nA wrong sequence can go badly:\n20% Backfire\n10% Miss\n10% Random direction\n10% Element spills\n10% Fizzle (chi lost)\n10% Weak\n30% Nothing (no chi used)");
+		b.add(page + 7, "Chi\nAbilities use chi, the bar above your XP bar. It refills slowly over time.\n\nYour max chi grows with your level and is never lost, even when you switch styles.");
+		b.add(page + 8, "Resting\nMeditate: crouch and stand still to refill chi 3x faster.\n\nSleep through the night to refill it fully.\n\nEating gives a small boost: the more filling the food, the more chi.");
 
 		// Temporary test ability (remove in Phase 2)
 		String test = Abilities.TEST_PULSE.translationKey();

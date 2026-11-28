@@ -7,6 +7,7 @@ import com.elementals.bending.BendingAttachments;
 import com.elementals.bending.BendingData;
 import com.elementals.bending.BendingStyle;
 import com.elementals.chi.Chi;
+import com.elementals.item.ModItems;
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -140,5 +141,6 @@ public final class ModNetworking {
 		if (data.style().isPresent()) return;
 		BendingAttachments.set(player, data.withStyle(Optional.of(style)));
 		Chi.fill(player);
+		ModItems.giveBendingBasicsOnce(player);
 	}
 }
