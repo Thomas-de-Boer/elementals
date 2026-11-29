@@ -4,11 +4,10 @@ import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.WaterBallEntity;
 import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.SpillFlow;
+import com.elementals.water.WallShape;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -106,171 +105,34 @@ public final class WaterRenderer {
 		VOXELS.sphere(p.x, p.y, p.z, WaterBallEntity.RADIUS * grow, W, now);
 	}
 
+	/** Works out wall shapes on the client thread (the server has its own). */
+	private static final WallShape WALL_SHAPE = new WallShape();
+
 	/**
-	 * The held wall: a rounded panel facing its owner, following their view. The edges are a superellipse that
-	 * runs a bit past the 3-block mark, so there are no hard cut-offs; it thins out towards the edges and ripples.
-	 * Where it hits blocks (floor, ceiling, sides) it is cut off and squishes: the water that would be inside or
-	 * behind the block spreads out as a thin layer along the block's surface.
+	 * The held wall: a rounded panel facing its owner, following their view, squished where it hits blocks
+	 * (see {@link WallShape}). While dropping, the panel falls apart with its ripples frozen as they were.
 	 */
 	private static void wall(WaterWallEntity wall, float partial, double now) {
 		WaterWallEntity.Pose pose = wall.clientPose(partial);
 		double halfHeight = wall.wallHeight() / 2.0;
 		float dropAge = wall.clientDropAge(partial);
-		boolean dropping = dropAge >= 0;
-		double rise = dropping ? 1 : ease((wall.tickCount + partial) / WaterWallEntity.RISE_TICKS);
+		if (dropAge < 0) {
+			double rise = ease((wall.tickCount + partial) / WaterWallEntity.RISE_TICKS);
+			WALL_SHAPE.squished(pose, halfHeight, rise, now, W, VOXELS::solidCell, VOXELS::addCell);
+			return;
+		}
 		// While dropping, the ripples freeze as they were when the drop started.
-		double tt = dropping ? now - dropAge / 20.0 : now;
-		double dT = dropping ? dropAge / 20.0 : 0;
-
-		double hw = (WaterWallEntity.HALF_WIDTH + WaterWallEntity.EDGE) * rise;
-		double hh = (halfHeight + 0.3) * rise;
-		if (hw < S || hh < S) return;
-		var box = pose.bounds(hw + 0.2, hh + 0.4, WaterWallEntity.HALF_DEPTH + 0.1);
-		int x0 = WaterVoxels.cell(box.minX), x1 = WaterVoxels.cell(box.maxX);
-		int y0 = WaterVoxels.cell(box.minY), y1 = WaterVoxels.cell(box.maxY);
-		int z0 = WaterVoxels.cell(box.minZ), z1 = WaterVoxels.cell(box.maxZ);
-		Vec3 c = pose.center(), sd = pose.side(), up = pose.up(), fw = pose.forward();
-		SHAPE.clear();
-		for (int ix = x0; ix <= x1; ix++) {
-			double rx = WaterVoxels.center(ix) - c.x;
-			for (int iy = y0; iy <= y1; iy++) {
-				double ry = WaterVoxels.center(iy) - c.y;
-				for (int iz = z0; iz <= z1; iz++) {
-					double rz = WaterVoxels.center(iz) - c.z;
-					double a = rx * sd.x + ry * sd.y + rz * sd.z;
-					double v = rx * up.x + ry * up.y + rz * up.z;
-					double b = rx * fw.x + ry * fw.y + rz * fw.z;
-					// Wavy top edge, plus a gentle ripple all around.
-					double top = v > 0 ? 0.25 * W * Math.sin(1.7 * a + 3.1 * tt) : 0;
-					double ripple = 0.08 * W * Math.sin(2.3 * a + 3.1 * tt) * Math.cos(1.9 * v + 2.3 * tt);
-					double ea = Math.abs(a) / hw, ev = Math.abs(v) / (hh + top);
-					double shape = ea * ea * ea * ea + ev * ev * ev * ev;
-					if (shape > 1 + ripple) continue;
-					double halfDepth = Math.max(0.12, WaterWallEntity.HALF_DEPTH * (1 - 0.6 * shape));
-					double carve = 0.12 * W * (0.5 + 0.5 * Math.sin(2.1 * v + 1.7 * a + 4 * tt));
-					if (Math.abs(b) > halfDepth - carve) continue;
-					if (!dropping) {
-						SHAPE.add(key(ix, iy, iz));
-						continue;
-					}
-					double delay = 0.08 * hash((int) Math.floor(a * N), 0, 0, 1);
-					double fall = 0.5 * 30 * Math.pow(Math.max(0, dT - delay), 2);
-					VOXELS.addCell(ix, WaterVoxels.cell(WaterVoxels.center(iy) - fall), iz);
-				}
-			}
-		}
-		if (!dropping) squish(pose, tt);
-	}
-
-	/** Cells of the held wall's shape this frame, and the ones reachable from its middle without crossing a block. */
-	private static final LongOpenHashSet SHAPE = new LongOpenHashSet();
-	private static final LongOpenHashSet REACHED = new LongOpenHashSet();
-	private static final LongArrayFIFOQueue QUEUE = new LongArrayFIFOQueue();
-	private static final int[][] DIRS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-
-	private static long key(int x, int y, int z) {
-		return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
-	}
-
-	private static int kx(long k) {
-		return (int) (k >> 42) << 11 >> 11;
-	}
-
-	private static int ky(long k) {
-		return (int) ((k >> 21) & 0x1FFFFF) << 11 >> 11;
-	}
-
-	private static int kz(long k) {
-		return (int) (k & 0x1FFFFF) << 11 >> 11;
-	}
-
-	/**
-	 * Keeps only the part of the wall reachable from its middle without passing through a block (so nothing comes
-	 * out on the other side of a floor, ceiling or side block), and spreads the cut-off water along the surfaces
-	 * it pushes against.
-	 */
-	private static void squish(WaterWallEntity.Pose pose, double t) {
-		REACHED.clear();
-		QUEUE.clear();
-		// Start in the middle, or the first free spot from the middle back towards the owner.
-		Vec3 c = pose.center(), back = pose.forward().scale(-S);
-		for (int i = 0; i <= 2 * N && QUEUE.isEmpty(); i++) {
-			Vec3 p = c.add(back.scale(i));
-			long k = key(WaterVoxels.cell(p.x), WaterVoxels.cell(p.y), WaterVoxels.cell(p.z));
-			if (SHAPE.contains(k) && !VOXELS.solidCell(kx(k), ky(k), kz(k))) {
-				REACHED.add(k);
-				QUEUE.enqueue(k);
-			}
-		}
-		if (QUEUE.isEmpty()) {
-			// The middle is blocked: start from the free wall cell closest to it instead, so the wall never vanishes.
-			int mx = WaterVoxels.cell(c.x), my = WaterVoxels.cell(c.y), mz = WaterVoxels.cell(c.z);
-			long best = 0;
-			long bestDist = Long.MAX_VALUE;
-			for (long k : SHAPE) {
-				int x = kx(k), y = ky(k), z = kz(k);
-				long d = (long) (x - mx) * (x - mx) + (long) (y - my) * (y - my) + (long) (z - mz) * (z - mz);
-				if (d < bestDist && !VOXELS.solidCell(x, y, z)) {
-					best = k;
-					bestDist = d;
-				}
-			}
-			if (bestDist == Long.MAX_VALUE) return;
-			REACHED.add(best);
-			QUEUE.enqueue(best);
-		}
-		while (!QUEUE.isEmpty()) {
-			long k = QUEUE.dequeueLong();
-			int x = kx(k), y = ky(k), z = kz(k);
-			VOXELS.addCell(x, y, z);
-			for (int[] d : DIRS) {
-				long nk = key(x + d[0], y + d[1], z + d[2]);
-				if (!SHAPE.contains(nk) || REACHED.contains(nk) || VOXELS.solidCell(x + d[0], y + d[1], z + d[2])) continue;
-				REACHED.add(nk);
-				QUEUE.enqueue(nk);
-			}
-		}
-		// Where reached water touches a block that the wall reaches into, the cut-off water spreads out.
-		for (long k : REACHED) {
-			int x = kx(k), y = ky(k), z = kz(k);
-			for (int[] d : DIRS) {
-				int sx = x + d[0], sy = y + d[1], sz = z + d[2];
-				if (!SHAPE.contains(key(sx, sy, sz)) || !VOXELS.solidCell(sx, sy, sz)) continue;
-				// How much of the wall is cut off beyond this point.
-				int n = 0;
-				while (n < 3 * N && SHAPE.contains(key(sx + d[0] * n, sy + d[1] * n, sz + d[2] * n))) n++;
-				spreadAlong(x, y, z, d, n, t);
-			}
-		}
-	}
-
-	/** A thin layer of water on the surface of the block in direction {@code d}, wider when more is pushed in. */
-	private static void spreadAlong(int x, int y, int z, int[] d, int n, double t) {
-		int reach = Math.min(5, 1 + n / 3);
-		// The two axes along the surface.
-		int[] p = d[0] != 0 ? new int[]{0, 1, 0} : new int[]{1, 0, 0};
-		int[] q = d[2] != 0 ? new int[]{0, 1, 0} : new int[]{0, 0, 1};
-		if (d[1] != 0) {
-			p = new int[]{1, 0, 0};
-			q = new int[]{0, 0, 1};
-		}
-		for (int i = -reach; i <= reach; i++) {
-			for (int j = -reach; j <= reach; j++) {
-				double dist = Math.sqrt(i * i + j * j) / reach;
-				if (dist > 1 + 0.15 * W * Math.sin(i * 1.3 + j * 0.9 + t * 4)) continue;
-				int cx = x + p[0] * i + q[0] * j, cy = y + p[1] * i + q[1] * j, cz = z + p[2] * i + q[2] * j;
-				// Only against the surface: no layer hanging in the air past an edge.
-				if (!VOXELS.solidCell(cx + d[0], cy + d[1], cz + d[2])) continue;
-				VOXELS.addCell(cx, cy, cz);
-				if (n > 6 && dist < 0.5) VOXELS.addCell(cx - d[0], cy - d[1], cz - d[2]);
-			}
-		}
+		double dT = dropAge / 20.0;
+		WallShape.panel(pose, halfHeight, 1, now - dT, W, (ix, iy, iz, a, v, b) -> {
+			double delay = 0.08 * hash((int) Math.floor(a * N), 0, 0, 1);
+			double fall = 0.5 * 30 * Math.pow(Math.max(0, dT - delay), 2);
+			VOXELS.addCell(ix, WaterVoxels.cell(WaterVoxels.center(iy) - fall), iz);
+		});
 	}
 
 	/**
 	 * The spill wave: a ring whose front moves along each ray of its SpillFlow (faster downhill), getting thinner
-	 * as it spreads; curtains where it pours over an edge, splashes where it lands or hits a block, and puddles
-	 * where it got stuck.
+	 * as it spreads; curtains where it pours over an edge, and splashes where it lands or hits a block.
 	 */
 	private static void wave(SpillWaveEntity wave, float partial) {
 		double age = wave.tickCount + partial;
