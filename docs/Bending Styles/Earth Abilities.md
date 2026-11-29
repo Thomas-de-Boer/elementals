@@ -8,9 +8,9 @@ Every earthbender knows these from the start, no book needed.
 | Ability | Effect |
 |---|---|
 | **[[Rock Throw]]** | Lift a chunk of rock from the ground and throw it at the crosshair |
-| **[[Earth Wall]]** | Raise a wall from the ground to block attacks |
+| **[[Earth Wall]]** | Raise a wall from the ground that stays a few seconds, then crumbles |
 | **[[Earth Pillar]]** | A column shoots up under a target (or under you, to launch yourself) |
-| **[[Shockwave]]** | Stomp to send rock out from you that knocks mobs back |
+| **[[Shockwave]]** | Stomp to send rock forward in a cone that knocks mobs back |
 
 ## Book abilities
 Each one is learned from its own [[Skill Books|skill book]].
@@ -27,4 +27,6 @@ Not decided yet: the key sequences, chi costs, damage and other numbers. Starter
 - The earth looks like small voxel pieces scraped loose from the ground around you, which gather into the attack. The terrain doesn't change (see [[Earth Bending#Bent earth]]).
 
 ## Wrong sequences
-Not decided yet: what the [[Controls#Doing it wrong|failure outcomes]] look like for earth.
+The [[Controls#Doing it wrong|failure outcomes]] for earth abilities:
+- **Element spills:** a **rubble burst**: loose rock pieces burst up around you and fall down. Anyone close takes a little damage, **you too**.
+- Not decided yet: backfire, miss, random direction, weak version and fizzle.

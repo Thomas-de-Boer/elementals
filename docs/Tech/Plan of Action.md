@@ -36,7 +36,7 @@ Status: **being planned.**
 
 0. **Finish Phase 2:** play-test water and tune the numbers.
 1. **Docs:** write down all Phase 3 decisions. In progress.
-2. **Earth blocks and range:** which blocks count as earth (decided), and how close they must be (not decided yet).
+2. **Earth blocks and range:** which blocks count as earth (decided), and how close they must be (same as water: 5 / 7 / 10 blocks).
 3. **Earth look:** small voxel pieces scraped off the ground that gather into the attack, without changing the terrain (see [[Earth Bending#Bent earth]]).
 4. **Starter abilities:** [[Rock Throw]], [[Earth Wall]], [[Earth Pillar]], [[Shockwave]].
 5. **Book abilities:** [[Earth Armor]], [[Earth Trap]], [[Tunnel]], each with its own [[Skill Books|skill book]].

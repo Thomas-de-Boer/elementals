@@ -10,7 +10,14 @@ You can only bend earth blocks. These count as earth:
 
 **Sand and sandstone don't count.** In the series sand is its own skill, so it stays for [[Sand Bending]].
 
-Not decided yet: how close the earth has to be (range by level, like [[Water Bending#Range]]), and whether you have to stand on earth.
+### Range
+The same as water (see [[Water Bending#Range]]): the earth has to be close to you, depending on your level.
+
+| Level | Range     |
+| ----- | --------- |
+| 1-20  | 5 blocks  |
+| 21-40 | 7 blocks  |
+| 41-50 | 10 blocks |
 
 ## Bent earth
 - Most abilities **don't change the terrain**. It only looks like you scrape loose bits and pieces off the ground around you: small voxel-style pieces of rock fly up from the ground and gather into the attack. The ground stays exactly the same.
