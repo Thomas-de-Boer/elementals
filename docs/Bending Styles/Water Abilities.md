@@ -60,10 +60,12 @@ The [[Controls#Doing it wrong|failure outcomes]] for water abilities:
 - **Miss:** a harmless splash.
 - **Random direction:** the ability fires off in the random direction.
 - **Element spills:** a **wave of water cubes** spreads out from you along the ground.
-  - It moves at about **3.5 blocks per second**, up to **5 blocks** away, then falls apart.
-  - It follows the ground: it **flows down** slopes and steps, but **never up**. Where it hits a step up or a wall, that part stops.
+  - It moves at about **3.5 blocks per second** on flat ground and reaches up to **15 blocks** away, then falls apart. Going downhill it speeds up, so it is not a perfect circle.
+  - It gets **thinner as it spreads**: about half a block high near you, much lower far out, with a wavy top.
+  - It follows the ground: it **flows down** slopes and steps, but **never up**.
+  - **Going down a step:** the water pours over the edge as a short falling curtain and splashes where it lands.
+  - **Hitting a block** (a step up or a wall): that part of the wave stops and **splashes up and back** against the block as loose cubes.
   - Water that flowed down into a dip and got stuck there **pools** for a moment as a small puddle (about 1.4 blocks wide), then disappears. Standing in the puddle slows you too.
-  - It is about half a block high, with a wavy top.
   - Everyone touching the cubes is slowed (**Slowness II**), but only while they touch them. **You can be caught too.**
   - Nothing else happens, and no water blocks are placed.
   - All numbers are a starting point to tune.
