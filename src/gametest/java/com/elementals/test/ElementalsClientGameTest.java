@@ -192,6 +192,20 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			}
 		});
 		ctx.getInput().lookAt(0, 15);
+
+		// A quick click (no holding): the wall rises when the water arrives and falls right away.
+		server.runCommand("elementals chi fill @a");
+		sp.getConnection().waitForClientboundPackets();
+		ctx.getInput().pressKey(ModKeys.BEND_3);
+		ctx.getInput().pressKey(ModKeys.BEND_3);
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		ctx.waitTick();
+		ctx.getInput().pressKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(30);
+		server.runOnServer(s -> {
+			if (!walls(player(s)).isEmpty()) throw new AssertionError("Wall stayed up after a quick click");
+		});
 	}
 
 	/** The held wall must sit where the player is looking. */
@@ -236,6 +250,24 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			if (cow.getHealth() >= cow.getMaxHealth()) throw new AssertionError("Whip never hit the cow");
 			cow.discard();
 		});
+		ctx.waitTicks(20);
+
+		// Whip again and move while the water is on its way: the stream should follow the player.
+		server.runCommand("elementals chi fill @a");
+		sp.getConnection().waitForClientboundPackets();
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		ctx.getInput().pressKey(ModKeys.BEND_2);
+		ctx.waitTick();
+		ctx.getInput().pressKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.getX() - 2, p.getY(), p.getZ());
+		});
+		sp.getConnection().waitForClientboundPackets();
+		ctx.waitTick();
+		ctx.takeScreenshot("elementals_water_follows_player");
 		ctx.waitTicks(20);
 	}
 
