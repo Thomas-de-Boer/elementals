@@ -3,8 +3,6 @@ package com.elementals.entity;
 import com.elementals.ability.water.WaterFx;
 import com.elementals.chi.Chi;
 import com.elementals.water.BentBlocks;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -25,10 +23,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The held Water Wall: 3 wide, 1 thick, 3 high (2 when weak), standing on its position (the middle of the bottom).
- * It stays while the owner keeps holding left click, costs chi every tick, and drops after 10 seconds at the latest.
- * When it drops it falls and splashes; no water blocks are placed. Stops projectiles that fly in.
- * The client draws it as water cubes. See docs/Bending Styles/Water Abilities/Water Wall.md.
+ * The held Water Wall: about 3 wide, 3 high (2 when weak) and 1 thick, held {@link #DISTANCE} blocks in front of
+ * the owner's eyes and facing them. It turns and tilts with where the owner looks, every tick.
+ * It stays while the owner keeps holding left click, costs chi every tick (no regen meanwhile, see ChiRegen),
+ * and drops after 10 seconds at the latest. When it drops it stops following, falls and splashes; no water blocks
+ * are placed. Stops projectiles that fly in. The client draws it as water cubes.
+ * See docs/Bending Styles/Water Abilities/Water Wall.md.
  */
 public class WaterWallEntity extends Entity {
 	public static final int MAX_HOLD_TICKS = 10 * 20;
@@ -36,10 +36,14 @@ public class WaterWallEntity extends Entity {
 	/** How long the wall takes to rise, and to fall after it drops. */
 	public static final int RISE_TICKS = 4;
 	public static final int DROP_TICKS = 10;
+	/** Distance from the owner's eyes to the middle of the wall. */
+	public static final double DISTANCE = 2.5;
 	public static final double HALF_WIDTH = 1.5;
 	public static final double HALF_DEPTH = 0.5;
+	/** How far the soft edges run past the 3-block mark. */
+	public static final double EDGE = 0.4;
 
-	private static final EntityDataAccessor<Integer> DATA_FACING = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_OWNER = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_HEIGHT = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_DROPPING = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -48,28 +52,68 @@ public class WaterWallEntity extends Entity {
 
 	private UUID owner;
 	private int dropTicks;
+	/** The current pose (server: updated every tick; client: frozen when the drop starts). */
+	private Pose pose;
 	/** Client side: the tick count when the drop started, -1 while held. */
 	private int clientDropStart = -1;
+
+	/**
+	 * Where the wall is: its middle and its axes. {@code forward} points away from the owner, {@code side} to the
+	 * owner's right (always level), {@code up} along the wall's height (tilts with the owner's view).
+	 */
+	public record Pose(Vec3 center, Vec3 forward, Vec3 side, Vec3 up) {
+		/** The wall's pose for someone with these eyes, view and yaw. */
+		public static Pose fromView(Vec3 eye, Vec3 look, float yRot) {
+			Vec3 side = new Vec3(-look.z, 0, look.x);
+			if (side.lengthSqr() < 1.0E-4) {
+				// Looking straight up or down: use the yaw.
+				double yaw = Math.toRadians(yRot);
+				side = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
+			}
+			side = side.normalize();
+			Vec3 up = side.cross(look).normalize();
+			return new Pose(eye.add(look.scale(DISTANCE)), look, side, up);
+		}
+
+		/** Position relative to the wall: x along the width, y along the height, z through the wall. */
+		public Vec3 local(Vec3 world) {
+			Vec3 rel = world.subtract(center);
+			return new Vec3(rel.dot(side), rel.dot(up), rel.dot(forward));
+		}
+
+		/** A box around the whole wall with these half sizes (width, height, depth). */
+		public AABB bounds(double halfWidth, double halfHeight, double halfDepth) {
+			AABB box = new AABB(center, center);
+			for (int i = 0; i < 8; i++) {
+				Vec3 corner = center.add(side.scale((i & 1) == 0 ? -halfWidth : halfWidth))
+						.add(up.scale((i & 2) == 0 ? -halfHeight : halfHeight))
+						.add(forward.scale((i & 4) == 0 ? -halfDepth : halfDepth));
+				box = box.minmax(new AABB(corner, corner));
+			}
+			return box;
+		}
+	}
 
 	public WaterWallEntity(EntityType<? extends WaterWallEntity> type, Level level) {
 		super(type, level);
 		this.noPhysics = true;
 	}
 
+	/** The pose a wall would have for this player right now. */
+	public static Pose poseFor(Entity player, float partialTick) {
+		return Pose.fromView(player.getEyePosition(partialTick), player.getViewVector(partialTick), player.getViewYRot(partialTick));
+	}
+
 	/** Raises a wall for {@code player}. A wall the player was still holding drops. */
-	public static void raise(ServerPlayer player, Direction facing, BlockPos base, int height) {
+	public static void raise(ServerPlayer player, int height) {
 		release(player);
 		WaterWallEntity wall = new WaterWallEntity(ModEntities.WATER_WALL, player.level());
-		wall.setPos(base.getX() + 0.5, base.getY(), base.getZ() + 0.5);
-		wall.entityData.set(DATA_FACING, facing.get2DDataValue());
+		wall.pose = poseFor(player, 1);
+		wall.setPos(wall.pose.center());
+		wall.entityData.set(DATA_OWNER, player.getId());
 		wall.entityData.set(DATA_HEIGHT, height);
 		wall.owner = player.getUUID();
 		if (player.level().addFreshEntity(wall)) HELD.put(wall.owner, wall);
-	}
-
-	/** True while the player is holding up a wall (chi doesn't regenerate then). */
-	public static boolean isHolding(ServerPlayer player) {
-		return HELD.containsKey(player.getUUID());
 	}
 
 	/** The player let go of left click: their wall drops. */
@@ -78,12 +122,22 @@ public class WaterWallEntity extends Entity {
 		if (wall != null) wall.drop();
 	}
 
-	public Direction facing() {
-		return Direction.from2DDataValue(entityData.get(DATA_FACING));
+	/** True while the player is holding up a wall (chi doesn't regenerate then). */
+	public static boolean isHolding(ServerPlayer player) {
+		return HELD.containsKey(player.getUUID());
 	}
 
 	public int wallHeight() {
 		return entityData.get(DATA_HEIGHT);
+	}
+
+	public boolean isDropping() {
+		return entityData.get(DATA_DROPPING);
+	}
+
+	/** Server side: the current pose. */
+	public Pose pose() {
+		return pose;
 	}
 
 	/** Client side: ticks since the drop started (with partial ticks), or -1 while held. */
@@ -91,19 +145,23 @@ public class WaterWallEntity extends Entity {
 		return clientDropStart < 0 ? -1 : tickCount - clientDropStart + partialTick;
 	}
 
-	/** The space the wall fills. */
-	public AABB wallBox() {
-		Direction f = facing(), side = f.getClockWise();
-		double hx = Math.abs(side.getStepX()) * HALF_WIDTH + Math.abs(f.getStepX()) * HALF_DEPTH;
-		double hz = Math.abs(side.getStepZ()) * HALF_WIDTH + Math.abs(f.getStepZ()) * HALF_DEPTH;
-		return new AABB(getX() - hx, getY(), getZ() - hz, getX() + hx, getY() + wallHeight(), getZ() + hz);
+	/**
+	 * Client side: the pose to draw. While held it follows the owner's smooth (interpolated) view; once dropping
+	 * it stays where it was.
+	 */
+	public Pose clientPose(float partialTick) {
+		if (isDropping() && pose != null) return pose;
+		Entity ownerEntity = level().getEntity(entityData.get(DATA_OWNER));
+		if (ownerEntity != null) pose = poseFor(ownerEntity, partialTick);
+		if (pose == null) pose = new Pose(position(), new Vec3(0, 0, 1), new Vec3(-1, 0, 0), new Vec3(0, 1, 0));
+		return pose;
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
 		if (!(level() instanceof ServerLevel level)) return;
-		if (entityData.get(DATA_DROPPING)) {
+		if (isDropping()) {
 			if (++dropTicks >= DROP_TICKS) discard();
 			return;
 		}
@@ -113,24 +171,34 @@ public class WaterWallEntity extends Entity {
 			drop();
 			return;
 		}
-		BentBlocks.stopProjectiles(level, wallBox());
+		pose = poseFor(player, 1);
+		setPos(pose.center());
+		double halfHeight = wallHeight() / 2.0;
+		Pose p = pose;
+		BentBlocks.stopProjectiles(level, p.bounds(HALF_WIDTH + 0.2, halfHeight + 0.2, HALF_DEPTH + 0.1), at -> {
+			Vec3 l = p.local(at);
+			return Math.abs(l.x) <= HALF_WIDTH + 0.2 && Math.abs(l.y) <= halfHeight + 0.2 && Math.abs(l.z) <= HALF_DEPTH + 0.1;
+		});
 	}
 
-	/** Starts the fall. The entity is removed once the fall is done. */
+	/** Starts the fall: the wall stops following and is removed once the fall is done. */
 	public void drop() {
-		if (entityData.get(DATA_DROPPING)) return;
+		if (isDropping()) return;
 		entityData.set(DATA_DROPPING, true);
 		if (owner != null) HELD.remove(owner, this);
 		if (level() instanceof ServerLevel level) {
-			WaterFx.splash(level, new Vec3(getX(), getY() + 0.3, getZ()), 40);
+			WaterFx.splash(level, position(), 40);
 		}
 	}
 
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
 		super.onSyncedDataUpdated(accessor);
-		if (accessor.equals(DATA_DROPPING) && level().isClientSide() && entityData.get(DATA_DROPPING) && clientDropStart < 0) {
+		if (accessor.equals(DATA_DROPPING) && level().isClientSide() && isDropping() && clientDropStart < 0) {
 			clientDropStart = tickCount;
+			// Freeze the pose where it is now.
+			Entity ownerEntity = level().getEntity(entityData.get(DATA_OWNER));
+			if (ownerEntity != null) pose = poseFor(ownerEntity, 1);
 		}
 	}
 
@@ -142,7 +210,7 @@ public class WaterWallEntity extends Entity {
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		builder.define(DATA_FACING, Direction.SOUTH.get2DDataValue());
+		builder.define(DATA_OWNER, -1);
 		builder.define(DATA_HEIGHT, 3);
 		builder.define(DATA_DROPPING, false);
 	}

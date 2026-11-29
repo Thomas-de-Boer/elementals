@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.function.Predicate;
 import java.util.List;
 import java.util.Map;
 
@@ -173,8 +174,13 @@ public final class BentBlocks extends SavedData {
 
 	/** Bent water (bent water blocks, the Water Wall) stops arrows and other projectiles that fly into it. */
 	public static void stopProjectiles(ServerLevel level, AABB box) {
+		stopProjectiles(level, box, at -> true);
+	}
+
+	/** Stops projectiles in {@code box} whose position passes {@code inside} (for shapes that aren't boxes, like the turning Water Wall). */
+	public static void stopProjectiles(ServerLevel level, AABB box, Predicate<Vec3> inside) {
 		for (Projectile p : level.getEntitiesOfClass(Projectile.class, box)) {
-			if (p instanceof BendingProjectile) continue;
+			if (p instanceof BendingProjectile || !inside.test(p.position())) continue;
 			p.setDeltaMovement(new Vec3(0, -0.05, 0));
 			p.needsSync = true;
 		}

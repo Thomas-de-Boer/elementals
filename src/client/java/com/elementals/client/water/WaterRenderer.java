@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LightLayer;
@@ -104,41 +103,53 @@ public final class WaterRenderer {
 		VOXELS.sphere(p.x, p.y, p.z, WaterBallEntity.RADIUS * grow, W, now);
 	}
 
+	/**
+	 * The held wall: a rounded panel facing its owner, following their view. The edges are a superellipse that
+	 * runs a bit past the 3-block mark, so there are no hard cut-offs; it thins out towards the edges and ripples.
+	 */
 	private static void wall(WaterWallEntity wall, float partial, double now) {
-		Direction facing = wall.facing(), side = facing.getClockWise();
-		double fx = facing.getStepX(), fz = facing.getStepZ(), sx = side.getStepX(), sz = side.getStepZ();
-		int height = wall.wallHeight();
+		WaterWallEntity.Pose pose = wall.clientPose(partial);
+		double halfHeight = wall.wallHeight() / 2.0;
 		float dropAge = wall.clientDropAge(partial);
 		boolean dropping = dropAge >= 0;
-		float age = wall.tickCount + partial;
-		double rise = dropping ? 1 : ease(age / WaterWallEntity.RISE_TICKS);
-		// While dropping, the shape freezes as it was when the drop started.
+		double rise = dropping ? 1 : ease((wall.tickCount + partial) / WaterWallEntity.RISE_TICKS);
+		// While dropping, the ripples freeze as they were when the drop started.
 		double tt = dropping ? now - dropAge / 20.0 : now;
 		double dT = dropping ? dropAge / 20.0 : 0;
-		double amp = 0.375 * W;
-		Vec3 base = wall.position();
 
-		var box = wall.wallBox();
-		int x0 = WaterVoxels.cell(box.minX), x1 = WaterVoxels.cell(box.maxX - 1e-6);
-		int z0 = WaterVoxels.cell(box.minZ), z1 = WaterVoxels.cell(box.maxZ - 1e-6);
-		int y0 = WaterVoxels.cell(base.y);
+		double hw = (WaterWallEntity.HALF_WIDTH + WaterWallEntity.EDGE) * rise;
+		double hh = (halfHeight + 0.3) * rise;
+		if (hw < S || hh < S) return;
+		var box = pose.bounds(hw + 0.2, hh + 0.4, WaterWallEntity.HALF_DEPTH + 0.1);
+		int x0 = WaterVoxels.cell(box.minX), x1 = WaterVoxels.cell(box.maxX);
+		int y0 = WaterVoxels.cell(box.minY), y1 = WaterVoxels.cell(box.maxY);
+		int z0 = WaterVoxels.cell(box.minZ), z1 = WaterVoxels.cell(box.maxZ);
+		Vec3 c = pose.center(), sd = pose.side(), up = pose.up(), fw = pose.forward();
 		for (int ix = x0; ix <= x1; ix++) {
-			for (int iz = z0; iz <= z1; iz++) {
-				double rx = WaterVoxels.center(ix) - base.x, rz = WaterVoxels.center(iz) - base.z;
-				double a = rx * sx + rz * sz; // along the wall
-				double b = rx * fx + rz * fz; // through the wall
-				if (Math.abs(a) > WaterWallEntity.HALF_WIDTH || Math.abs(b) > WaterWallEntity.HALF_DEPTH) continue;
-				double top = height * rise - amp * (0.5 + 0.5 * Math.sin(1.7 * a + 3.1 * tt) * Math.cos(2.6 * b + 2.3 * tt));
-				double edge = WaterWallEntity.HALF_DEPTH - Math.abs(b);
-				double delay = 0.08 * hash(ix, iz, 0, 1);
-				double fall = dropping ? 0.5 * 30 * Math.pow(Math.max(0, dT - delay), 2) : 0;
-				for (int iy = 0; (iy + 0.5) * S < top; iy++) {
-					double cy = (iy + 0.5) * S;
-					double carve = 0.22 * W * (0.5 + 0.5 * Math.sin(2.1 * cy + 1.7 * a + 4 * tt));
-					if (edge < carve) continue;
-					double y = cy - fall;
-					if (y < 0) continue;
-					VOXELS.addCell(ix, y0 + (int) Math.floor(y / S), iz);
+			double rx = WaterVoxels.center(ix) - c.x;
+			for (int iy = y0; iy <= y1; iy++) {
+				double ry = WaterVoxels.center(iy) - c.y;
+				for (int iz = z0; iz <= z1; iz++) {
+					double rz = WaterVoxels.center(iz) - c.z;
+					double a = rx * sd.x + ry * sd.y + rz * sd.z;
+					double v = rx * up.x + ry * up.y + rz * up.z;
+					double b = rx * fw.x + ry * fw.y + rz * fw.z;
+					// Wavy top edge, plus a gentle ripple all around.
+					double top = v > 0 ? 0.25 * W * Math.sin(1.7 * a + 3.1 * tt) : 0;
+					double ripple = 0.08 * W * Math.sin(2.3 * a + 3.1 * tt) * Math.cos(1.9 * v + 2.3 * tt);
+					double ea = Math.abs(a) / hw, ev = Math.abs(v) / (hh + top);
+					double shape = ea * ea * ea * ea + ev * ev * ev * ev;
+					if (shape > 1 + ripple) continue;
+					double halfDepth = Math.max(0.12, WaterWallEntity.HALF_DEPTH * (1 - 0.6 * shape));
+					double carve = 0.12 * W * (0.5 + 0.5 * Math.sin(2.1 * v + 1.7 * a + 4 * tt));
+					if (Math.abs(b) > halfDepth - carve) continue;
+					if (!dropping) {
+						VOXELS.addCell(ix, iy, iz);
+						continue;
+					}
+					double delay = 0.08 * hash((int) Math.floor(a * N), 0, 0, 1);
+					double fall = 0.5 * 30 * Math.pow(Math.max(0, dT - delay), 2);
+					VOXELS.addCell(ix, WaterVoxels.cell(WaterVoxels.center(iy) - fall), iz);
 				}
 			}
 		}
