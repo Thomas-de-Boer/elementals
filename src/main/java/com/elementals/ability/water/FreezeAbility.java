@@ -66,7 +66,7 @@ public final class FreezeAbility extends WaterAbility {
 
 	/** Backfire: you freeze yourself. */
 	@Override
-	protected void onBackfire(ServerPlayer player) {
+	protected void backfire(ServerPlayer player) {
 		freezeEntity(player.level(), player, FREEZE_TICKS);
 	}
 

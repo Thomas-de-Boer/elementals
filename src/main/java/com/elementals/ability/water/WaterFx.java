@@ -37,9 +37,9 @@ public final class WaterFx {
 		}
 	}
 
-	/** Water pulled from a source to the hand, as one solid tube. */
-	static void stream(ServerLevel level, Vec3 from, Vec3 to) {
-		play(level, WaterFxKind.STREAM, from, to, 0);
+	/** Water pulled from a source to where it is used, as one solid tube that arrives after {@code seconds}. */
+	static void stream(ServerLevel level, Vec3 from, Vec3 to, float seconds) {
+		play(level, WaterFxKind.STREAM, from, to, seconds);
 	}
 
 	/** The Water Whip lashing from the hand to where it hits. */

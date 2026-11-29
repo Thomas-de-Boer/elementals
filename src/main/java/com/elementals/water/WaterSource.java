@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
@@ -41,6 +42,17 @@ public final class WaterSource {
 		if (hasWaterBucket(player)) return Optional.of(new Found(Kind.BUCKET, handPosition(player)));
 		if (WaterPouch.uses(player) >= pouchUses) return Optional.of(new Found(Kind.POUCH, player.position().add(0, 0.9, 0)));
 		return Optional.empty();
+	}
+
+	/**
+	 * Where water gathers and where the whip and ball start: a bit below your eyes, in front of you and slightly to
+	 * the right, so it doesn't block your view. See docs/Bending Styles/Water Abilities.md "Shared look".
+	 */
+	public static Vec3 bendingPoint(Player player) {
+		double yaw = Math.toRadians(player.getYRot());
+		double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+		double rx = -fz, rz = fx; // to the right of the look direction
+		return player.getEyePosition().add(fx * 0.7 + rx * 0.25, -0.65, fz * 0.7 + rz * 0.25);
 	}
 
 	public static Vec3 handPosition(ServerPlayer player) {

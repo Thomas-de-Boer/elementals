@@ -5,7 +5,7 @@ package com.elementals.water;
  * See docs/Tech/Water Rendering.md.
  */
 public enum WaterFxKind {
-	/** Water pulled from a source to the hand: {@code from} = source, {@code to} = hand. */
+	/** Water pulled from a source: {@code from} = source, {@code to} = where it goes, {@code extra} = travel time in seconds. */
 	STREAM,
 	/** Water Whip lash: {@code from} = hand, {@code to} = where it hits. */
 	WHIP,

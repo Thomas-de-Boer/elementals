@@ -29,7 +29,7 @@ public final class WaterWhipAbility extends WaterAbility {
 		Vec3 end = target.map(e -> e.getBoundingBox().getCenter())
 				.orElseGet(() -> WaterFx.blockHit(player, from, from.add(direction.scale(RANGE))));
 
-		Vec3 hand = WaterSource.handPosition(player);
+		Vec3 hand = WaterSource.bendingPoint(player);
 		WaterFx.whip(level, hand, end);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 0.6f, 1.4f);
 

@@ -46,7 +46,7 @@ public final class WaterEffects {
 
 	private static void play(ModNetworking.PlayWaterFx fx, double now) {
 		switch (fx.kind()) {
-			case STREAM -> EFFECTS.add(new Stream(now, fx.from(), fx.to()));
+			case STREAM -> EFFECTS.add(new Stream(now, fx.from(), fx.to(), fx.extra()));
 			case WHIP -> EFFECTS.add(new Whip(now, fx.from(), fx.to()));
 			case SURGE -> EFFECTS.add(new Surge(now, fx.from(), fx.to(), fx.extra()));
 			case SPLASH -> splash(fx.from(), Math.max(1, (int) fx.extra()), 2.2);
@@ -100,26 +100,32 @@ public final class WaterEffects {
 		abstract boolean draw(WaterVoxels v, double tau);
 	}
 
-	/** Water pulled from a source to the hand: a solid tube, then a small ball gathering at the hand. */
+	/**
+	 * Water pulled from a source: a solid tube whose head reaches the target after the travel time (when the
+	 * attack happens), with the tail following. A small ball shows at the target for a moment.
+	 */
 	private static final class Stream extends Effect {
 		private final double[] a, b, c;
+		private final double travel;
 		private final boolean longEnough;
-		private boolean dripped;
 
-		Stream(double start, Vec3 from, Vec3 to) {
+		Stream(double start, Vec3 from, Vec3 to, double travel) {
 			super(start);
+			this.travel = travel > 0 ? travel : 0.45;
 			a = new double[]{from.x, from.y, from.z};
 			b = new double[]{to.x, to.y, to.z};
-			c = new double[]{(from.x + to.x) / 2, Math.max(from.y, to.y) + Math.min(2.2, from.distanceTo(to) * 0.4), (from.z + to.z) / 2};
-			longEnough = from.distanceTo(to) > 0.6;
+			double d = from.distanceTo(to);
+			// A low arc, so the stream stays out of your view.
+			c = new double[]{(from.x + to.x) / 2, Math.max(from.y, to.y) + Math.min(1.2, d * 0.25), (from.z + to.z) / 2};
+			longEnough = d > 0.6;
 		}
 
 		@Override
 		boolean draw(WaterVoxels v, double tau) {
-			if (tau > 1.5) return false;
 			double t = start + tau;
+			if (tau > travel * 1.65 + 0.3) return false;
 			if (longEnough) {
-				double head = ease(tau / 0.45), tail = ease((tau - 0.3) / 0.45);
+				double head = ease(tau / travel), tail = ease((tau - 0.65 * travel) / travel);
 				double r = WaterLook.PULL_TUBE_RADIUS;
 				v.tube(u -> {
 					double[] q = bezier(a, c, b, u);
@@ -127,19 +133,15 @@ public final class WaterEffects {
 					return new double[]{q[0] + e * Math.cos(7 * u - 6 * t), q[1] + e * Math.sin(9 * u - 7 * t), q[2] + e * Math.sin(6 * u - 5 * t)};
 				}, tail, head, u -> r * (1 + 0.3 * W * Math.sin(12 * u - 10 * t)) * (0.55 + 0.45 * clamp01((head - u) / 0.12 + 0.35)));
 			}
-			if (tau > 0.55 && tau < 1.45) {
-				double grow = ease((tau - 0.55) / 0.3), fade = tau > 1.2 ? 1 - ease((tau - 1.2) / 0.25) : 1;
-				v.sphere(b[0], b[1] + 0.12, b[2], 0.3 * grow * fade, W, t);
-			}
-			if (tau >= 1.45 && !dripped) {
-				dripped = true;
-				splash(new Vec3(b[0], b[1], b[2]), 6, 0.6);
+			if (tau > travel * 0.8 && tau < travel + 0.3) {
+				double grow = ease((tau - travel * 0.8) / (travel * 0.2)), fade = tau > travel ? 1 - ease((tau - travel) / 0.3) : 1;
+				v.sphere(b[0], b[1], b[2], 0.28 * grow * fade, W, t);
 			}
 			return true;
 		}
 	}
 
-	/** Water Whip: lashes out along a curve, hits, pulls back. Thinner towards the tip. */
+	/** Water Whip: lashes out from the bending point along a low curve, hits, pulls back. Thinner towards the tip. */
 	private static final class Whip extends Effect {
 		private final double[] a, b, side;
 		private boolean hit;
@@ -165,7 +167,8 @@ public final class WaterEffects {
 			}
 			double t = start + tau;
 			double lash = tau < 0.3 ? 1.6 * (1 - head) + 0.3 : -0.5;
-			double[] c = {(a[0] + b[0]) / 2 + side[0] * lash, Math.max(a[1], b[1]) + 1.0, (a[2] + b[2]) / 2 + side[2] * lash};
+			// Sags sideways and a little down, so the whip stays below your view.
+			double[] c = {(a[0] + b[0]) / 2 + side[0] * lash, (a[1] + b[1]) / 2 - 0.35, (a[2] + b[2]) / 2 + side[2] * lash};
 			double r = WaterLook.BENT_TUBE_RADIUS * 0.9;
 			v.tube(u -> {
 				double[] q = bezier(a, c, b, u);

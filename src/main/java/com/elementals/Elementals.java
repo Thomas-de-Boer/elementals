@@ -1,6 +1,7 @@
 package com.elementals;
 
 import com.elementals.ability.Abilities;
+import com.elementals.ability.PendingCasts;
 import com.elementals.ability.SequenceInput;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.chi.ChiRegen;
@@ -32,6 +33,7 @@ public class Elementals implements ModInitializer {
 		ModNetworking.init();
 		SequenceInput.init();
 		ChiRegen.init();
+		PendingCasts.init();
 		ElementalsCommands.init();
 	}
 
