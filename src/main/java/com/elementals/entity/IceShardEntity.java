@@ -19,6 +19,12 @@ public class IceShardEntity extends BendingProjectile {
 		super(type, level);
 	}
 
+	/** Ice is hard: it breaks through a Water Wall, at half damage. */
+	@Override
+	public WallReaction wallReaction() {
+		return WallReaction.PIERCE;
+	}
+
 	public IceShardEntity(LivingEntity owner, Level level, float damage) {
 		super(ModEntities.ICE_SHARD, owner, level, damage);
 		setItem(new ItemStack(Items.ICE));

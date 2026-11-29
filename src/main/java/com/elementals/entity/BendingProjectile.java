@@ -1,5 +1,6 @@
 package com.elementals.entity;
 
+import com.elementals.ability.water.WaterFx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -9,14 +10,26 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Base for thrown bending projectiles (Water Ball, Ice Shard). They are not saved with the world.
- * Bent water doesn't stop them (see {@code BentBlocks}).
+ * A Water Wall stops them from the front or lets them through, see {@link #wallReaction()}.
  */
 public abstract class BendingProjectile extends ThrowableItemProjectile {
 	/** Projectiles that fly this long without hitting anything disappear. */
 	private static final int MAX_AGE = 5 * 20;
+
+	/** What a Water Wall does to a bending projectile flying into its front. See docs/Bending Styles/Water Abilities/Water Wall.md. */
+	public enum WallReaction {
+		/** Stopped at the wall. */
+		BLOCKED,
+		/** Breaks through, but does less damage ({@link #PIERCE_DAMAGE}). */
+		PIERCE
+	}
+
+	/** Damage left after breaking through a Water Wall. */
+	public static final float PIERCE_DAMAGE = 0.5f;
 
 	private float damage;
 
@@ -33,6 +46,22 @@ public abstract class BendingProjectile extends ThrowableItemProjectile {
 	public void tick() {
 		super.tick();
 		if (!level().isClientSide() && tickCount > MAX_AGE) discard();
+	}
+
+	/** How a Water Wall treats this projectile. Water is stopped; hard things like ice break through. */
+	public WallReaction wallReaction() {
+		return WallReaction.BLOCKED;
+	}
+
+	/** Stopped by a Water Wall at {@code at}: splashes into it. */
+	public void hitWall(ServerLevel level, Vec3 at) {
+		WaterFx.splash(level, at, 8);
+		discard();
+	}
+
+	/** Broke through a Water Wall: it hits softer. */
+	public void pierceWall() {
+		damage *= PIERCE_DAMAGE;
 	}
 
 	/** Effect on the entity that was hit, after the damage. */

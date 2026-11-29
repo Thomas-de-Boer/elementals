@@ -1,6 +1,7 @@
 package com.elementals.ability.water;
 
 import com.elementals.ability.BendKey;
+import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.BentBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -46,6 +47,12 @@ public final class FreezeAbility extends WaterAbility {
 
 		BlockHitResult hit = level.clip(new ClipContext(from, from.add(direction.scale(RANGE)),
 				ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, player));
+		Optional<Vec3> wall = WaterWallEntity.frontHit(level, from, hit.getLocation());
+		if (wall.isPresent()) {
+			// Stopped by the front of a Water Wall.
+			WaterFx.line(level, ParticleTypes.SNOWFLAKE, from, wall.get(), 3);
+			return;
+		}
 		WaterFx.line(level, ParticleTypes.SNOWFLAKE, from, hit.getLocation(), 3);
 		if (hit.getType() != HitResult.Type.BLOCK || !level.getFluidState(hit.getBlockPos()).isSourceOfType(Fluids.WATER)) return;
 

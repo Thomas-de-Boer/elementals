@@ -2,7 +2,7 @@ package com.elementals.entity;
 
 import com.elementals.ability.water.WaterFx;
 import com.elementals.chi.Chi;
-import com.elementals.water.BentBlocks;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -203,12 +204,59 @@ public class WaterWallEntity extends Entity {
 		}
 		pose = poseFor(player, 1);
 		setPos(pose.center());
-		double halfHeight = wallHeight() / 2.0;
+		stopFromFront(level);
+	}
+
+	/** Server side: projectiles that already broke through this wall (each only once). */
+	private final Set<Integer> pierced = new HashSet<>();
+
+	/**
+	 * One-sided: projectiles flying into the front (from outside, towards the owner) are stopped, or break through
+	 * weaker if they are hard (see {@link BendingProjectile#wallReaction()}). From behind, everything passes.
+	 */
+	private void stopFromFront(ServerLevel level) {
 		Pose p = pose;
-		BentBlocks.stopProjectiles(level, p.bounds(HALF_WIDTH + 0.2, halfHeight + 0.2, HALF_DEPTH + 0.1), at -> {
-			Vec3 l = p.local(at);
-			return Math.abs(l.x) <= HALF_WIDTH + 0.2 && Math.abs(l.y) <= halfHeight + 0.2 && Math.abs(l.z) <= HALF_DEPTH + 0.1;
-		});
+		double halfHeight = wallHeight() / 2.0;
+		for (Projectile proj : level.getEntitiesOfClass(Projectile.class, p.bounds(HALF_WIDTH + 3, halfHeight + 3, HALF_DEPTH + 3))) {
+			Vec3 v = proj.getDeltaMovement(), at = proj.position();
+			// Check the path from last tick to next tick, so fast projectiles can't skip over the wall.
+			Vec3 hit = crossesFront(at.subtract(v), at.add(v));
+			if (hit == null) continue;
+			if (proj instanceof BendingProjectile bp) {
+				if (bp.wallReaction() == BendingProjectile.WallReaction.BLOCKED) bp.hitWall(level, hit);
+				else if (pierced.add(bp.getId())) bp.pierceWall();
+			} else {
+				proj.setPos(hit.add(p.forward().scale(0.05)));
+				proj.setDeltaMovement(new Vec3(0, -0.05, 0));
+				proj.needsSync = true;
+			}
+		}
+	}
+
+	/** Where the path from {@code from} to {@code to} goes into this wall's front (from outside), or null. */
+	public Vec3 crossesFront(Vec3 from, Vec3 to) {
+		if (pose == null || isDropping()) return null;
+		Vec3 lf = pose.local(from), lt = pose.local(to);
+		double face = HALF_DEPTH;
+		// Must start in front of the wall and end behind its front face: coming from outside, towards the owner.
+		if (lf.z < face || lt.z >= face) return null;
+		double t = (lf.z - face) / (lf.z - lt.z);
+		double a = lf.x + (lt.x - lf.x) * t, v = lf.y + (lt.y - lf.y) * t;
+		if (Math.abs(a) > HALF_WIDTH + 0.2 || Math.abs(v) > wallHeight() / 2.0 + 0.2) return null;
+		return from.add(to.subtract(from).scale(t));
+	}
+
+	/**
+	 * Where a straight attack from {@code from} to {@code to} (a whip, Freeze) hits the front of a held wall, if it
+	 * does. Attacks from behind a wall pass. Server side.
+	 */
+	public static Optional<Vec3> frontHit(Level level, Vec3 from, Vec3 to) {
+		Vec3 best = null;
+		for (WaterWallEntity wall : level.getEntitiesOfClass(WaterWallEntity.class, new AABB(from, to).inflate(4))) {
+			Vec3 hit = wall.crossesFront(from, to);
+			if (hit != null && (best == null || hit.distanceToSqr(from) < best.distanceToSqr(from))) best = hit;
+		}
+		return Optional.ofNullable(best);
 	}
 
 	/** Starts the fall: the wall stops following and is removed once the fall is done. */

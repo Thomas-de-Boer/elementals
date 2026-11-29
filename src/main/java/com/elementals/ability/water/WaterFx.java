@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import com.elementals.network.ModNetworking;
 import com.elementals.water.WaterFxKind;
+import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.WaterFxAnchor;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -49,7 +50,7 @@ public final class WaterFx {
 	}
 
 	/** The Water Whip lashing from the bender's bending point (it follows them) to where it hits. */
-	static void whip(ServerLevel level, Vec3 hand, Vec3 end, Entity bender) {
+	public static void whip(ServerLevel level, Vec3 hand, Vec3 end, Entity bender) {
 		play(level, WaterFxKind.WHIP, hand, end, 0, bender.getId(), WaterFxAnchor.BENDING_POINT);
 	}
 
@@ -100,13 +101,15 @@ public final class WaterFx {
 	}
 
 	/** Where a ray from {@code from} hits the first block, or its end point. */
-	static Vec3 blockHit(Entity source, Vec3 from, Vec3 to) {
+	public static Vec3 blockHit(Entity source, Vec3 from, Vec3 to) {
 		HitResult hit = source.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source));
-		return hit.getType() == HitResult.Type.MISS ? to : hit.getLocation();
+		Vec3 end = hit.getType() == HitResult.Type.MISS ? to : hit.getLocation();
+		// The front of someone's Water Wall stops it too (from behind it passes).
+		return WaterWallEntity.frontHit(source.level(), from, end).orElse(end);
 	}
 
 	/** The first living entity (not {@code source}) along the ray, stopping at blocks. */
-	static Optional<LivingEntity> firstEntity(Entity source, Vec3 from, Vec3 direction, double range) {
+	public static Optional<LivingEntity> firstEntity(Entity source, Vec3 from, Vec3 direction, double range) {
 		Vec3 to = blockHit(source, from, from.add(direction.scale(range)));
 		AABB area = new AABB(from, to).inflate(1);
 		LivingEntity best = null;
