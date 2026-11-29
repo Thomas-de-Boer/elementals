@@ -1,5 +1,6 @@
 package com.elementals.chi;
 
+import com.elementals.entity.WaterWallEntity;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
@@ -11,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Refills chi over time, 3x faster while meditating (crouching and standing still).
+ * Refills chi over time, 3x faster while meditating (crouching and standing still). No regen while holding a Water Wall.
  * Runs every {@link #INTERVAL} ticks so the client isn't sent an update every tick.
  */
 public final class ChiRegen {
@@ -36,7 +37,7 @@ public final class ChiRegen {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Vec3 pos = player.position();
 			Vec3 last = LAST_POSITION.put(player.getUUID(), pos);
-			if (!player.isAlive()) continue;
+			if (!player.isAlive() || WaterWallEntity.isHolding(player)) continue; // no regen while holding a Water Wall
 
 			int max = Chi.max(player);
 			if (Chi.get(player) >= max) continue;

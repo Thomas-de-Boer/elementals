@@ -11,7 +11,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 - **You hold it up.** Fire it with left click as usual and keep the button held. The wall stays as long as you hold.
 - It drops when:
   - you let go of left click,
-  - you run out of chi (holding costs **5 chi per second**),
+  - you run out of chi (holding costs **5 chi per second**, and chi does **not regenerate while you hold** it),
   - you have held it for **10 seconds** (hard limit).
 - When it drops, the water falls down, splashes and is gone. **No real water is left behind and nothing flows.**
 - Arrows and other projectiles that fly into the wall are stopped.

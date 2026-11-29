@@ -140,8 +140,8 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			float used = chiBefore[0] - Chi.get(p);
-			// Chi also regenerates (about 4 per second at level 1), so only check a range.
-			if (used < Abilities.WATER_WALL.chiCost() - 4f || used > Abilities.WATER_WALL.chiCost() + 6f) {
+			// 30 to raise plus about 0.6 s of holding at 5 per second (no regen while holding).
+			if (used < Abilities.WATER_WALL.chiCost() + 1f || used > Abilities.WATER_WALL.chiCost() + 6f) {
 				throw new AssertionError("Water Wall used " + used + " chi after holding about half a second");
 			}
 			if (walls(p).isEmpty()) throw new AssertionError("No held Water Wall entity");
@@ -154,8 +154,8 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			ServerPlayer p = player(s);
 			if (walls(p).isEmpty()) throw new AssertionError("Wall dropped while still holding");
 			float drained = chiHeld[0] - Chi.get(p);
-			// 5 per second drained minus the normal regen.
-			if (drained < 0.3f || drained > 7f) throw new AssertionError("Holding for 1 s drained " + drained + " chi");
+			// 5 per second, no regen while holding.
+			if (drained < 4f || drained > 6f) throw new AssertionError("Holding for 1 s drained " + drained + " chi, expected 5");
 		});
 
 		// Let go: the wall falls and is gone, with no water left behind.

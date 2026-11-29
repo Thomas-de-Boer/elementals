@@ -67,6 +67,11 @@ public class WaterWallEntity extends Entity {
 		if (player.level().addFreshEntity(wall)) HELD.put(wall.owner, wall);
 	}
 
+	/** True while the player is holding up a wall (chi doesn't regenerate then). */
+	public static boolean isHolding(ServerPlayer player) {
+		return HELD.containsKey(player.getUUID());
+	}
+
 	/** The player let go of left click: their wall drops. */
 	public static void release(ServerPlayer player) {
 		WaterWallEntity wall = HELD.get(player.getUUID());

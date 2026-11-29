@@ -10,6 +10,7 @@ Bending abilities use a chi/energy bar.
 
 ## Refilling
 - Refills over time, slowly: about **2 minutes** from empty to full at the base rate.
+- No refilling while you hold up a [[Water Wall]].
 - **Resting:**
   - **Meditating** (crouch and stand still) refills **3x faster**.
   - **Sleeping** in a bed refills chi to full.
