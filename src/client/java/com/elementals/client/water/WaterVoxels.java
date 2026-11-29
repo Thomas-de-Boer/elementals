@@ -70,6 +70,11 @@ public final class WaterVoxels {
 		order.add(k);
 	}
 
+	/** True if the cell with absolute cell coordinates (x, y, z) is inside a solid block. */
+	public boolean solidCell(int x, int y, int z) {
+		return solid(Math.floorDiv(x, N), Math.floorDiv(y, N), Math.floorDiv(z, N));
+	}
+
 	private boolean solid(int bx, int by, int bz) {
 		long key = BlockPos.asLong(bx, by, bz);
 		if (solidCache.containsKey(key)) return solidCache.get(key);

@@ -10,6 +10,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 - The water flies straight from its source to where the wall rises. The wall appears when the water arrives.
 - A wall of water 3 wide and 3 high, **2.5 blocks in front of your eyes**, facing you. It only fills empty space (air, grass and so on), never replacing blocks.
 - **It follows where you look:** it turns left and right and tilts up and down with your view, also while you walk. Look down to hold it in front of your feet, or up to hold it above you.
+- Pushed into the ground, the wall doesn't vanish into the blocks: that water spreads out as a thin puddle over the ground, wider the deeper you push it.
 - **You hold it up.** Fire it with left click as usual and keep the button held. The wall stays as long as you hold.
 - If you let go before the water has arrived, the wall rises and falls right away.
 - It drops when:

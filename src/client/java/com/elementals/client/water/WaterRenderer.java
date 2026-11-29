@@ -145,7 +145,14 @@ public final class WaterRenderer {
 					double carve = 0.12 * W * (0.5 + 0.5 * Math.sin(2.1 * v + 1.7 * a + 4 * tt));
 					if (Math.abs(b) > halfDepth - carve) continue;
 					if (!dropping) {
-						VOXELS.addCell(ix, iy, iz);
+						if (VOXELS.solidCell(ix, iy, iz)) {
+							// Pushed into the ground: remember it, it spreads out over the ground below.
+							long col = column(ix, iz);
+							BURIED.addTo(col, 1);
+							if (!BURIED_TOP.containsKey(col) || BURIED_TOP.get(col) < iy) BURIED_TOP.put(col, iy);
+						} else {
+							VOXELS.addCell(ix, iy, iz);
+						}
 						continue;
 					}
 					double delay = 0.08 * hash((int) Math.floor(a * N), 0, 0, 1);
@@ -154,6 +161,45 @@ public final class WaterRenderer {
 				}
 			}
 		}
+		spreadBuried(tt);
+	}
+
+	/** Per column (cell x, z): how many wall cells ended up inside blocks, and the highest of them. */
+	private static final Long2IntOpenHashMap BURIED = new Long2IntOpenHashMap();
+	private static final Long2IntOpenHashMap BURIED_TOP = new Long2IntOpenHashMap();
+
+	private static long column(int x, int z) {
+		return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+	}
+
+	/**
+	 * Water of the wall that is pushed into the ground spreads out as a thin puddle on top of it, wider where
+	 * more is pushed in, instead of disappearing into the blocks.
+	 */
+	private static void spreadBuried(double t) {
+		for (var entry : BURIED.long2IntEntrySet()) {
+			long col = entry.getLongKey();
+			int n = entry.getIntValue();
+			int cx = (int) (col >> 32), cz = (int) col;
+			// Find the ground surface above the buried cells (at most 3 blocks up).
+			int y = BURIED_TOP.get(col) + 1;
+			for (int k = 0; k < 3 * N && VOXELS.solidCell(cx, y, cz); k++) y++;
+			if (VOXELS.solidCell(cx, y, cz)) continue;
+			int reach = Math.min(5, 1 + n / 3);
+			for (int dx = -reach; dx <= reach; dx++) {
+				for (int dz = -reach; dz <= reach; dz++) {
+					double d = Math.sqrt(dx * dx + dz * dz) / reach;
+					if (d > 1 + 0.15 * W * Math.sin(dx * 1.3 + dz * 0.9 + t * 4)) continue;
+					int x = cx + dx, z = cz + dz;
+					// Only on ground: no puddles floating over an edge.
+					if (!VOXELS.solidCell(x, y - 1, z)) continue;
+					VOXELS.addCell(x, y, z);
+					if (n > 6 && d < 0.5) VOXELS.addCell(x, y + 1, z);
+				}
+			}
+		}
+		BURIED.clear();
+		BURIED_TOP.clear();
 	}
 
 	/** The spill wave: a ring that follows the ground (see SpillFlow), plus puddles where water got stuck. */
