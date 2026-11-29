@@ -22,7 +22,7 @@ Books with instructions to learn a new skill. See [[Skill Learning]].
 ## Phase 2 books
 Each teaches one of the [[Water Abilities#Book abilities|water book abilities]]:
 - Freeze
-- Ice Wall
+- Ice Wall (no key hint and not on the wheel: the book explains how to freeze your Water Wall with right click, see [[Ice Wall]])
 - Ice Spikes
 
 Found in vanilla loot chests: each book has about a **10%** chance in igloo, ocean ruin (small and big, cold and warm use the same chests) and shipwreck supply chests. A starting point to tune later.

@@ -12,7 +12,7 @@ With the default keys. Type the keys in this order, then **left click** to fire 
 | [[Water Ball]] | **X C** | known from the start |
 | [[Water Wall]] | **C C Z** | known from the start |
 | [[Freeze]] | **X Z C Z** | Freeze book |
-| [[Ice Wall]] | **C Z C X** | Ice Wall book |
+| [[Ice Wall]] | **right click** while holding a [[Water Wall]] | Ice Wall book |
 | [[Ice Spikes]] | **Z C X C** | Ice Spikes book |
 
 If you changed the bending keys in Options > Controls: Z is bending key 1, X is key 2, C is key 3. The sequences are set in the code, in the ability classes under `ability/water/` (see [[Code Overview]]). Keep this table in sync when they change.
@@ -33,10 +33,10 @@ Each one is learned from its own [[Skill Books|skill book]].
 | Ability | Sequence | Chi | Pouch uses | Effect |
 |---|---|---|---|---|
 | **[[Freeze]]** | 2, 1, 3, 1 | 40 | 3 | Aimed at water: the water within about 3 blocks turns to ice. Aimed at a mob: it freezes in place for 3 seconds |
-| **[[Ice Wall]]** | 3, 1, 3, 2 | 50 | 5 | A wall of ice, 3 wide and 3 high |
+| **[[Ice Wall]]** | right click while holding a Water Wall | free | none | Freezes your Water Wall in place. It stays when you let go, blocks from both sides, is solid, breaks after 3 big hits, melts after 30 s. Right click again to call it back |
 | **[[Ice Spikes]]** | 1, 3, 2, 3 | 35 | 2 | Shoots 3 ice shards, 2 hearts each |
 
-Keys: 1, 2, 3 are the 3 bending keys (default Z, X, C, see [[Controls]]). Starter abilities have 2-3 keys. Book abilities have 4 keys, so the book's vague hint works (see [[Skill Books]]).
+Keys: 1, 2, 3 are the 3 bending keys (default Z, X, C, see [[Controls]]). Starter abilities have 2-3 keys. Book abilities have 4 keys, so the book's vague hint works (see [[Skill Books]]). The exception is [[Ice Wall]], which has no sequence: you right click to freeze your Water Wall.
 
 All numbers are a starting point to tune later. The book abilities may change after testing.
 
@@ -52,7 +52,7 @@ All numbers are a starting point to tune later. The book abilities may change af
 - **The water sticks to you:** while it is on its way, the stream's end and the gathered water move with you (or with your wall). The whip starts from you too, also when you move.
 - **Below your view:** water gathers at a point a bit below your eyes and in front of you, slightly to the right (the *bending point*). The whip and the ball start there, so they don't block your view.
 - **Splashes** are loose water cubes that fall and disappear.
-- **Ice** ([[Freeze]], [[Ice Wall]], [[Ice Spikes]]) keeps its current look for now. It gets its new look after the water look is done.
+- **Ice:** the [[Ice Wall]] is drawn as ice cubes on the same grid (see [[Water Rendering]]). [[Freeze]] and [[Ice Spikes]] keep their current look for now.
 
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for water abilities:

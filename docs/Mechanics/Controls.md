@@ -19,6 +19,7 @@ A combination of an ability wheel and key sequences.
 - While a sequence is typed, left click only fires: it doesn't hit or mine, also not when holding the button. After firing, mining stays off until you let go of the button. With nothing typed, left click works as normal.
 - So you can have an ability ready and fire it at the right moment.
 - **Held abilities** (for now only the [[Water Wall]]): keep holding left click after firing to keep the ability going. Letting go ends it.
+- **Right click with a wall:** while you have a [[Water Wall]] up (held or frozen) and know [[Ice Wall]], right click freezes it or calls it back. It doesn't place blocks or use items then. Otherwise right click works as normal.
 
 ## Burning the sequence
 A typed sequence that hasn't been fired yet is lost ("burned") when:

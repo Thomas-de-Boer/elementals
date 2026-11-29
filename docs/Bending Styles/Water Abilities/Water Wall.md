@@ -18,6 +18,8 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
   - you run out of chi (holding costs **5 chi per second**, and chi does **not regenerate while you hold** it),
   - you have held it for **10 seconds** (hard limit).
 - When it drops, the water falls down, splashes and is gone. **No real water is left behind and nothing flows.**
+- **Freezing:** with the [[Ice Wall]] book, right click while holding it to turn it to ice. It then stays where it is, even when you let go. Right click again to call it back. See [[Ice Wall]].
+- **One wall per player:** raising a new Water Wall melts your ice wall if it still stands.
 - **It is one-sided.** Attacks coming at the front (from outside) are blocked; attacks from behind it, yours or a teammate's, go through.
 - What it stops from the front, per attack:
   - **Arrows and other thrown things:** stopped.
