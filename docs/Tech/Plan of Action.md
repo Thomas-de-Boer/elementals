@@ -36,13 +36,15 @@ Status: **being built.**
 
 0. **Finish Phase 2:** play-test water and tune the numbers.
 1. **Docs:** write down all Phase 3 decisions. Done (the numbers are suggested starting values).
-2. **Earth blocks and range:** which blocks count as earth, and how close they must be (same as water: 5 / 7 / 10 blocks).
-3. **Earth look:** small voxel pieces scraped off the ground that gather into the attack, without changing the terrain (see [[Earth Bending#Bent earth]]).
-4. **Starter abilities:** [[Rock Throw]], [[Earth Wall]], [[Earth Pillar]], [[Shockwave]].
-5. **Book abilities:** [[Earth Armor]], [[Earth Trap]], [[Tunnel]], each with its own [[Skill Books|skill book]].
-6. **Wrong sequences:** the failure outcomes for earth.
-7. **Water Wall vs earth:** which earth attacks the [[Water Wall]] stops.
-8. **Earth tutorial** for the starter abilities in the [[Bending Basics]] book.
-9. **Automated tests** for the new parts.
+2. **Earth blocks and range:** which blocks count as earth, and how close they must be (same as water: 5 / 7 / 10 blocks). Built.
+3. **Earth look:** small voxel pieces scraped off the ground that gather into the attack, without changing the terrain (see [[Earth Bending#Bent earth]]). Built.
+4. **Starter abilities:** [[Rock Throw]], [[Earth Wall]], [[Earth Pillar]], [[Shockwave]]. Built.
+5. **Book abilities:** [[Earth Armor]], [[Earth Trap]], [[Tunnel]], each with its own [[Skill Books|skill book]]. Built.
+6. **Wrong sequences:** the failure outcomes for earth. Built.
+7. **Water Wall vs earth:** which earth attacks the [[Water Wall]] stops. Built (see [[Earth Abilities#Earth and walls]]).
+8. **Earth tutorial** for the starter abilities in the [[Bending Basics]] book. Built.
+9. **Automated tests** for the new parts. Built, they pass.
+
+Still to do: play-test earth by hand and tune the numbers.
 
 Not in Phase 3: [[Lava Bending]] and the earth lesser specials ([[Metal Bending]], [[Sand Bending]], [[Seismic Sense]]) come in a later phase.

@@ -12,6 +12,11 @@ How bent water and ice look in the game. Applies to all [[Water Abilities]].
 - Streams (pulling water, [[Water Whip]], [[Push & Pull]]) are **one solid, unbroken tube**.
 - **Ice** ([[Ice Wall]], ice chips) uses the same 1/8 cubes and the same grid, with the **vanilla ice texture**, connected across cubes the same way. No biome tint, no wobble, flat faces. A frozen wall keeps exactly the shape the water had at that moment (not snapped to blocks).
 
+## Earth
+- [[Earth Abilities]] use the same renderer and grid: one set of cubes per block type, drawn with that block's texture (its particle texture, so grass shows as dirt), not see-through, without tint.
+- Rocks, walls, pillars, traps and armor plates are entities; flying pieces, bursts and the shockwave rows are short effects (`PlayEarthFx`).
+- Walls, pillars and traps are columns of cubes worked out the same way on server and client, so the drawn rock is exactly what is solid.
+
 ## Look preview
 - A 3D preview page was made to try the look before building it: an interactive page that shows the stream, the water ball, the held wall, the whip and the spill wave. It has sliders for cube size, how see-through the water is, wobble and stream thickness.
 - The values chosen there are in [[#Look settings]] below. Preview: https://claude.ai/artifact/SpunHcp4uiiTonpNQ1Rgrj (private to the owner).
