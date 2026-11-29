@@ -15,6 +15,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,6 +42,8 @@ public class WaterWallEntity extends Entity {
 	public static final int DROP_TICKS = 10;
 	/** Distance from the owner's eyes to the middle of the wall. */
 	public static final double DISTANCE = 2.5;
+	/** The closest the wall comes when a block is right in front of you. */
+	public static final double MIN_DISTANCE = 0.8;
 	public static final double HALF_WIDTH = 1.5;
 	public static final double HALF_DEPTH = 0.5;
 	/** How far the soft edges run past the 3-block mark. */
@@ -67,7 +71,7 @@ public class WaterWallEntity extends Entity {
 	 */
 	public record Pose(Vec3 center, Vec3 forward, Vec3 side, Vec3 up) {
 		/** The wall's pose for someone with these eyes, view and yaw. */
-		public static Pose fromView(Vec3 eye, Vec3 look, float yRot) {
+		public static Pose fromView(Vec3 eye, Vec3 look, float yRot, double distance) {
 			Vec3 side = new Vec3(-look.z, 0, look.x);
 			if (side.lengthSqr() < 1.0E-4) {
 				// Looking straight up or down: use the yaw.
@@ -76,7 +80,7 @@ public class WaterWallEntity extends Entity {
 			}
 			side = side.normalize();
 			Vec3 up = side.cross(look).normalize();
-			return new Pose(eye.add(look.scale(DISTANCE)), look, side, up);
+			return new Pose(eye.add(look.scale(distance)), look, side, up);
 		}
 
 		/** Position relative to the wall: x along the width, y along the height, z through the wall. */
@@ -103,9 +107,17 @@ public class WaterWallEntity extends Entity {
 		this.noPhysics = true;
 	}
 
-	/** The pose a wall would have for this player right now. */
+	/**
+	 * The pose a wall would have for this player right now: {@link #DISTANCE} in front of their eyes, or closer when
+	 * a block is in the way, so the wall presses flat against the block instead of ending up inside it.
+	 */
 	public static Pose poseFor(Entity player, float partialTick) {
-		return Pose.fromView(player.getEyePosition(partialTick), player.getViewVector(partialTick), player.getViewYRot(partialTick));
+		Vec3 eye = player.getEyePosition(partialTick), look = player.getViewVector(partialTick);
+		double distance = DISTANCE;
+		HitResult hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(DISTANCE + HALF_DEPTH)),
+				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+		if (hit.getType() != HitResult.Type.MISS) distance = Math.max(MIN_DISTANCE, eye.distanceTo(hit.getLocation()) - HALF_DEPTH - 0.05);
+		return Pose.fromView(eye, look, player.getViewYRot(partialTick), distance);
 	}
 
 	/** Raises a wall for {@code player}. A wall the player was still holding drops. */

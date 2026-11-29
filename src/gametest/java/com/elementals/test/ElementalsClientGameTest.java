@@ -199,6 +199,33 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			}
 		});
 
+		// Looking straight at a block close by: the wall presses against it instead of vanishing inside it.
+		BlockPos[] facing = new BlockPos[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			facing[0] = BlockPos.containing(p.getX() - 2, p.getEyeY(), p.getZ());
+			for (int y = -1; y <= 1; y++) {
+				for (int z = -2; z <= 2; z++) {
+					p.level().setBlock(facing[0].offset(0, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+		});
+		ctx.getInput().lookAt(90, 0);
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("elementals_water_wall_at_block");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			WaterWallEntity wall = walls(p).getFirst();
+			if (!p.level().getBlockState(BlockPos.containing(wall.position())).isAir()) {
+				throw new AssertionError("Wall middle is inside a block at " + wall.position());
+			}
+			for (int y = -1; y <= 1; y++) {
+				for (int z = -2; z <= 2; z++) {
+					p.level().setBlock(facing[0].offset(0, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+		});
+
 		// Let go: the wall falls and is gone, with no water left behind.
 		ctx.getInput().releaseKey(options -> options.keyAttack);
 		sp.getConnection().waitForServerboundPackets();
@@ -273,6 +300,16 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			cow.discard();
 		});
 		ctx.waitTicks(20);
+
+		// The debug command runs a failure outcome on purpose: a backfire hurts you once the water arrives.
+		float[] health = new float[1];
+		server.runOnServer(s -> health[0] = player(s).getHealth());
+		server.runCommand("elementals fail water_whip backfire @a");
+		ctx.waitTicks(15);
+		server.runOnServer(s -> {
+			if (player(s).getHealth() >= health[0]) throw new AssertionError("/elementals fail water_whip backfire did nothing");
+			player(s).setHealth(player(s).getMaxHealth());
+		});
 
 		// Whip again and move while the water is on its way: the stream should follow the player.
 		server.runCommand("elementals chi fill @a");

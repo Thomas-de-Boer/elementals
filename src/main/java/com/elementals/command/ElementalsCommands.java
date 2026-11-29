@@ -33,6 +33,11 @@ import java.util.function.Consumer;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
+import com.elementals.ability.AbilityHandler;
+import com.elementals.ability.FailureOutcome;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import java.util.Locale;
+
 /**
  * Debug commands for testing (needs cheats / op):
  * <pre>
@@ -64,6 +69,14 @@ public final class ElementalsCommands {
 		}
 		style.then(withTargets(literal("none"), p -> setStyle(p, Optional.empty())));
 
+		// /elementals fail <ability> <outcome> [players]: run a wrong-sequence outcome on purpose.
+		RequiredArgumentBuilder<CommandSourceStack, String> fail = argument("ability", StringArgumentType.word())
+				.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Abilities.all().stream().map(a -> a.id().getPath()), builder));
+		for (FailureOutcome outcome : FailureOutcome.values()) {
+			fail.then(withTargets(literal(outcome.name().toLowerCase(Locale.ROOT)),
+					(ctx, p) -> AbilityHandler.forceOutcome(p, ability(ctx), outcome)));
+		}
+
 		dispatcher.register(literal("elementals")
 				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.then(literal("info")
@@ -71,6 +84,7 @@ public final class ElementalsCommands {
 						.then(argument("player", EntityArgument.player())
 								.executes(ctx -> info(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
 				.then(style)
+				.then(literal("fail").then(fail))
 				.then(withTargets(literal("guide"), ModItems::giveBendingBasics))
 				.then(withTargets(literal("books"), ModItems::giveSkillBooks))
 				.then(literal("learn").then(withTargets(abilityArgument(), (ctx, p) -> setLearned(p, ability(ctx), true))))

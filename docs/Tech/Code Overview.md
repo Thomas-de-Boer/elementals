@@ -46,3 +46,4 @@ Needs cheats/op. `[players]` is optional and defaults to yourself.
 - `/elementals books [players]`: give every [[Skill Books|skill book]].
 - `/elementals learn <ability> [players]`: learn a book ability without the book (e.g. `freeze`).
 - `/elementals forget <ability> [players]`: forget a learned book ability again.
+- `/elementals fail <ability> <backfire|miss|random_direction|spill|fizzle|weak|nothing> [players]`: run that wrong-sequence outcome on purpose (e.g. `/elementals fail water_whip spill`). It still needs water and uses chi like a real failure, but works without enough chi.

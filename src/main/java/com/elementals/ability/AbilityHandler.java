@@ -46,6 +46,18 @@ public final class AbilityHandler {
 		}
 	}
 
+	/**
+	 * Debug (/elementals fail): runs one wrong-sequence outcome of an ability, as if it had been rolled. Still needs
+	 * what the ability needs (like water) and uses chi when the outcome does, but doesn't require enough chi.
+	 * Returns false if the ability can't fire here (it tells the player why).
+	 */
+	public static boolean forceOutcome(ServerPlayer player, Ability ability, FailureOutcome outcome) {
+		if (!player.isAlive() || player.isSpectator() || !ability.canFire(player)) return false;
+		if (outcome.usesChi) useChi(player, ability);
+		ability.runFailure(player, outcome);
+		return true;
+	}
+
 	private static void useChi(ServerPlayer player, Ability ability) {
 		Chi.tryUse(player, ability.chiCost());
 		ability.onChiUsed(player);

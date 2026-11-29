@@ -76,3 +76,4 @@ Pouch uses are taken whenever chi is used.
 
 ## Later
 - **Water Spout:** ride a column of water. A later book.
+- **Ring attack (name not decided yet):** an attack made from the spill wave: the same ring of water spreading out from you, but a lot higher. It pushes people away and does a little damage. Unlike the spill, you do it on purpose and it doesn't hit you. Not decided yet: its name, sequence, chi cost, height, range, damage and push strength, and whether it is a starter or a book ability.

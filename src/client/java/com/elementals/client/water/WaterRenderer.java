@@ -202,6 +202,23 @@ public final class WaterRenderer {
 				QUEUE.enqueue(k);
 			}
 		}
+		if (QUEUE.isEmpty()) {
+			// The middle is blocked: start from the free wall cell closest to it instead, so the wall never vanishes.
+			int mx = WaterVoxels.cell(c.x), my = WaterVoxels.cell(c.y), mz = WaterVoxels.cell(c.z);
+			long best = 0;
+			long bestDist = Long.MAX_VALUE;
+			for (long k : SHAPE) {
+				int x = kx(k), y = ky(k), z = kz(k);
+				long d = (long) (x - mx) * (x - mx) + (long) (y - my) * (y - my) + (long) (z - mz) * (z - mz);
+				if (d < bestDist && !VOXELS.solidCell(x, y, z)) {
+					best = k;
+					bestDist = d;
+				}
+			}
+			if (bestDist == Long.MAX_VALUE) return;
+			REACHED.add(best);
+			QUEUE.enqueue(best);
+		}
 		while (!QUEUE.isEmpty()) {
 			long k = QUEUE.dequeueLong();
 			int x = kx(k), y = ky(k), z = kz(k);
