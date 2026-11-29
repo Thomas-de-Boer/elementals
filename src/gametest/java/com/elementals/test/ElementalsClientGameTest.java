@@ -393,6 +393,28 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 					e -> e.entityTags().contains("elementals_dummy")).isEmpty()) throw new AssertionError("Dummies not removed");
 		});
 
+		// Turret shots really hit (knockback, no bouncing off) but do no damage.
+		for (String shot : new String[] {"arrow", "water_ball"}) {
+			double[] start = new double[2];
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.setHealth(p.getMaxHealth());
+				start[0] = p.getX();
+				start[1] = p.getZ();
+			});
+			server.runCommand("elementals dummy turret " + shot + " @a");
+			ctx.waitTicks(75);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				if (p.getHealth() < p.getMaxHealth()) throw new AssertionError("The turret's " + shot + " did damage");
+				double moved = Math.hypot(p.getX() - start[0], p.getZ() - start[1]);
+				if (moved < 0.3) throw new AssertionError("The turret's " + shot + " did not knock the player back (moved " + moved + ")");
+				p.teleportTo(start[0], p.getY(), start[1]);
+			});
+			server.runCommand("elementals dummy remove @a");
+			ctx.waitTicks(2);
+		}
+
 		// Whip again and move while the water is on its way: the stream should follow the player.
 		server.runCommand("elementals chi fill @a");
 		sp.getConnection().waitForClientboundPackets();

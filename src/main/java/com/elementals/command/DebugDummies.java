@@ -11,11 +11,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,6 +36,10 @@ import java.util.UUID;
  */
 public final class DebugDummies {
 	public static final String TAG = "elementals_dummy";
+	/** Tag on turret projectiles: their hit is real (so knockback and effects happen), but the health comes back right away. */
+	private static final String SHOT_TAG = "elementals_turret_shot";
+	/** A hit for 0 damage counts as a miss (arrows bounce off, no knockback), so turret shots hit for this and heal it back. */
+	private static final float SHOT_DAMAGE = 1;
 	private static final int TURRET_INTERVAL = 3 * 20;
 	private static final double TURRET_RANGE = 48;
 
@@ -66,6 +72,10 @@ public final class DebugDummies {
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(DebugDummies::tick);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damage, blocked) -> {
+			if (isTurretShot(source)) {
+				entity.heal(damage);
+				return;
+			}
 			if (!entity.entityTags().contains(TAG)) return;
 			float total = TOTALS.merge(entity.getUUID(), damage, Float::sum);
 			entity.setCustomName(Component.literal(String.format(Locale.ROOT, "Last hit: %.1f ♥  (%.1f ♥ total)", damage / 2, total / 2)));
@@ -73,6 +83,10 @@ public final class DebugDummies {
 		});
 		// Dummies never die.
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, damage) -> {
+			if (isTurretShot(source)) {
+				entity.setHealth(1);
+				return false;
+			}
 			if (!entity.entityTags().contains(TAG)) return true;
 			entity.setHealth(entity.getMaxHealth());
 			return false;
@@ -122,6 +136,11 @@ public final class DebugDummies {
 		return dummy;
 	}
 
+	private static boolean isTurretShot(DamageSource source) {
+		Entity direct = source.getDirectEntity();
+		return direct != null && direct.entityTags().contains(SHOT_TAG);
+	}
+
 	private static void tick(MinecraftServer server) {
 		Iterator<Turret> it = TURRETS.iterator();
 		while (it.hasNext()) {
@@ -150,18 +169,22 @@ public final class DebugDummies {
 		switch (shot) {
 			case ARROW -> {
 				Arrow arrow = new Arrow(level, dummy, new ItemStack(Items.ARROW), null);
-				arrow.setBaseDamage(0);
+				arrow.setBaseDamage(SHOT_DAMAGE / 1.6);
+				arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+				arrow.addTag(SHOT_TAG);
 				arrow.shoot(dir.x, dir.y, dir.z, 1.6f, 0);
 				level.addFreshEntity(arrow);
 			}
 			case WATER_BALL -> {
-				WaterBallEntity ball = new WaterBallEntity(dummy, level, 0);
+				WaterBallEntity ball = new WaterBallEntity(dummy, level, SHOT_DAMAGE);
+				ball.addTag(SHOT_TAG);
 				ball.setPos(from.x, from.y - 0.2, from.z);
 				ball.shoot(dir.x, dir.y, dir.z, 1.5f, 0);
 				level.addFreshEntity(ball);
 			}
 			case ICE_SHARD -> {
-				IceShardEntity shard = new IceShardEntity(dummy, level, 0);
+				IceShardEntity shard = new IceShardEntity(dummy, level, SHOT_DAMAGE);
+				shard.addTag(SHOT_TAG);
 				shard.setPos(from.x, from.y - 0.2, from.z);
 				shard.shoot(dir.x, dir.y, dir.z, 2f, 0);
 				level.addFreshEntity(shard);

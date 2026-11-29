@@ -50,6 +50,6 @@ Needs cheats/op. `[players]` is optional and defaults to yourself.
 - `/elementals chi infinite [players]`: turn free chi on or off (chi isn't used up). Not saved; it ends when the server restarts.
 - `/elementals water [players]`: fill the worn [[Water Pouch]] (and put one on if none is worn), so abilities always have water.
 - `/elementals dummy [players]`: spawn a target dummy 3 blocks in front of you. It stands still, shows the last hit and the total damage above its head, and never dies.
-- `/elementals dummy turret <arrow|water_ball|ice_shard|whip> [players]`: spawn a turret dummy 8 blocks in front of you that fires that attack at you every 3 seconds, to test the [[Water Wall]]. Its attacks do no damage, only knockback and their other effects.
+- `/elementals dummy turret <arrow|water_ball|ice_shard|whip> [players]`: spawn a turret dummy 8 blocks in front of you that fires that attack at you every 3 seconds, to test the [[Water Wall]]. Its attacks really hit you (knockback and their other effects, no bouncing off), but do no damage: the tiny hit is healed back right away and can never kill you.
 - `/elementals dummy remove`: remove all dummies near you.
 - `/elementals fail <ability> <backfire|miss|random_direction|spill|fizzle|weak|nothing> [players]`: run that wrong-sequence outcome on purpose (e.g. `/elementals fail water_whip spill`). It still needs water and uses chi like a real failure, but works without enough chi.
