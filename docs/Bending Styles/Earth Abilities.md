@@ -21,7 +21,22 @@ Each one is learned from its own [[Skill Books|skill book]].
 | **[[Earth Trap]]** | Trap a mob's feet in rock so it can't move for a few seconds |
 | **[[Tunnel]]** | Dig a tunnel in front of you that closes again 3 blocks behind you |
 
-Not decided yet: the key sequences, chi costs, damage and other numbers. Starters get 2-3 keys, books get 4 keys (see [[Controls]]).
+## Cheat sheet: the correct sequences
+With the default keys. Type the keys in this order, then **left click** to fire (see [[Controls]]). None are the same as the water sequences.
+
+| Ability | Keys | Learned from |
+|---|---|---|
+| [[Rock Throw]] | **Z C** | known from the start |
+| [[Earth Wall]] | **C C X** | known from the start |
+| [[Earth Pillar]] | **X X Z** | known from the start |
+| [[Shockwave]] | **C X** | known from the start |
+| [[Earth Armor]] | **X X C Z** | Earth Armor book |
+| [[Earth Trap]] | **Z X Z C** | Earth Trap book |
+| [[Tunnel]] | **C X Z X** | Tunnel book |
+
+Z is bending key 1, X is key 2, C is key 3. Keep this table in sync with the code once it is built.
+
+Not decided yet: chi costs, damage and other numbers.
 
 ## Shared look
 - The earth looks like small voxel pieces scraped loose from the ground around you, which gather into the attack. The terrain doesn't change (see [[Earth Bending#Bent earth]]).

@@ -4,7 +4,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
 | Keys | Chi | Learned from |
 |---|---|---|
-| Not decided yet | Not decided yet | known from the start |
+| 2, 2, 1 (**X X Z**) | Not decided yet | known from the start |
 
 ## What it does
 - A column of earth shoots up under a target, or under you.
@@ -18,4 +18,4 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 See [[Earth Abilities#Wrong sequences]].
 
 ## Open points
-- Keys, chi, damage and other numbers: not decided yet.
+- Chi, damage and other numbers: not decided yet.

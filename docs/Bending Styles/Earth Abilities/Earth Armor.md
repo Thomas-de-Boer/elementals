@@ -4,7 +4,7 @@ A book ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
 | Keys | Chi | Learned from |
 |---|---|---|
-| Not decided yet | Not decided yet | Earth Armor book |
+| 2, 2, 3, 1 (**X X C Z**) | Not decided yet | Earth Armor book |
 
 ## What it does
 - Cover yourself in rock: you take less damage but move slower.
@@ -16,4 +16,4 @@ A book ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 See [[Earth Abilities#Wrong sequences]].
 
 ## Open points
-- Keys, chi, damage and other numbers: not decided yet.
+- Chi, damage and other numbers: not decided yet.

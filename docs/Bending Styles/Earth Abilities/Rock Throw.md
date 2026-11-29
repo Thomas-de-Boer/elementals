@@ -4,7 +4,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
 | Keys | Chi | Learned from |
 |---|---|---|
-| Not decided yet | Not decided yet | known from the start |
+| 1, 3 (**Z C**) | Not decided yet | known from the start |
 
 ## What it does
 - Lift a chunk of rock from the ground and throw it at the target in your crosshair.
@@ -16,4 +16,4 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 See [[Earth Abilities#Wrong sequences]].
 
 ## Open points
-- Keys, chi, damage and other numbers: not decided yet.
+- Chi, damage and other numbers: not decided yet.

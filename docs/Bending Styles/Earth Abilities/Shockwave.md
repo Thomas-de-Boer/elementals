@@ -4,7 +4,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
 | Keys | Chi | Learned from |
 |---|---|---|
-| Not decided yet | Not decided yet | known from the start |
+| 3, 2 (**C X**) | Not decided yet | known from the start |
 
 ## What it does
 - Stomp to send rock out from you that knocks mobs back.
@@ -17,4 +17,4 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 See [[Earth Abilities#Wrong sequences]].
 
 ## Open points
-- Keys, chi, damage and other numbers: not decided yet.
+- Chi, damage and other numbers: not decided yet.
