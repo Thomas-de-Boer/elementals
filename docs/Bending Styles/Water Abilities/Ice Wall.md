@@ -11,7 +11,7 @@ You don't cast it on its own: you freeze your [[Water Wall]].
 - **Freeze:** while holding a Water Wall, **right click**. The water turns to ice right where it is.
 - **It stays put:** the ice wall doesn't follow you. You can **let go of left click** and fire other abilities while it stands.
 - **Free:** it costs no chi while frozen, and your chi refills again.
-- **Melts after 30 seconds** if you don't call it back. It then falls as water, like a dropped Water Wall.
+- **Melts after 30 seconds** if you don't call it back (see How it looks: it melts away over 2 seconds).
 - **Call it back:** **right click again**. The ice turns back to water and flies to you.
   - If you are **holding left click** when it arrives, you hold it again as a normal Water Wall (with its chi drain and 10-second limit).
   - If not, it drops.
@@ -33,6 +33,7 @@ You don't cast it on its own: you freeze your [[Water Wall]].
 - **Not snapped to blocks:** it freezes exactly where the water was and keeps its shape at that moment: the tilt, the rounded edges, the ripples and how it was squished against the ground or a ceiling.
 - When it freezes, the ice spreads from the middle out over a few ticks.
 - When called back it is water again while it flies.
+- **Melting** (suggested, 2 seconds): the ice melts from the top and the edges inwards. Melting cubes turn to water for a moment and then are gone, water drips off and falls to the ground. Once it starts melting it no longer blocks or is solid. The same when a new Water Wall melts the old one.
 
 ## Failures
 Freezing has no sequence, so it can't go wrong. The Water Wall you freeze can (see [[Water Wall]]).

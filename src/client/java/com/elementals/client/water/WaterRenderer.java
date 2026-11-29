@@ -257,6 +257,7 @@ public final class WaterRenderer {
 			}
 			case RETURNING -> WALL_SHAPE.squished(pose, halfHeight, 1, now, W, VOXELS::solidCell, VOXELS::addCell);
 			case FROZEN -> frozenWall(wall, pose, halfHeight, age);
+			case MELTING -> meltingWall(wall, pose, halfHeight, age);
 			case DROPPING -> {
 				// While dropping, the ripples freeze as they were when the drop started.
 				double dT = age / 20.0;
@@ -282,6 +283,33 @@ public final class WaterRenderer {
 				});
 			}
 		}
+	}
+
+	/**
+	 * The ice melting away (suggested 2 seconds): from the top and the edges inwards. Each cube is ice until its turn,
+	 * then water for a moment (dripping now and then), then gone.
+	 */
+	private static void meltingWall(WaterWallEntity wall, WaterWallEntity.Pose pose, double halfHeight, float age) {
+		var hits = wall.hits();
+		double k = age / WaterWallEntity.MELT_TICKS;
+		Vec3 c = pose.center(), sd = pose.side(), up = pose.up(), fw = pose.forward();
+		double hw = WaterWallEntity.HALF_WIDTH + WaterWallEntity.EDGE, hh = halfHeight + 0.3;
+		WALL_SHAPE.squished(pose, halfHeight, 1, wall.frozenTime(), W, ICE::solidCell, (x, y, z) -> {
+			double rx = WaterVoxels.center(x) - c.x, ry = WaterVoxels.center(y) - c.y, rz = WaterVoxels.center(z) - c.z;
+			double a = rx * sd.x + ry * sd.y + rz * sd.z, v = rx * up.x + ry * up.y + rz * up.z, b = rx * fw.x + ry * fw.y + rz * fw.z;
+			for (var h : hits) {
+				if (b * Math.signum(h.z()) > -0.15 && Math.hypot(a - h.x(), v - h.y()) < Math.abs(h.z()) * (0.75 + 0.5 * hash(x, y, z, 11))) return;
+			}
+			// 1 at the top and the edges, 0 in the lower middle: the outside melts first.
+			double outside = Math.max(WaterVoxels.clamp01((v + hh) / (2 * hh)), Math.abs(a) / hw);
+			double turn = 0.05 + 0.7 * (1 - outside) + 0.2 * hash(x, y, z, 17);
+			if (k < turn) {
+				ICE.addCell(x, y, z);
+			} else if (k < turn + 0.12) {
+				VOXELS.addCell(x, y, z);
+				if (Math.random() < 0.003) WaterEffects.dripAt(new Vec3(WaterVoxels.center(x), WaterVoxels.center(y), WaterVoxels.center(z)));
+			}
+		});
 	}
 
 	/** The frozen wall: ice in the shape the water had, cracked where it was hit. */

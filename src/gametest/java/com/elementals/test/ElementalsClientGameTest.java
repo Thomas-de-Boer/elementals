@@ -10,6 +10,7 @@ import com.elementals.item.ModComponents;
 import com.elementals.item.ModItems;
 import com.elementals.item.SkillBookItem;
 import com.elementals.water.WaterPouch;
+import com.elementals.water.BentBlocks;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -497,6 +498,62 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 
+	/**
+	 * Frozen water melts from the outside in: it cracks first, then each block melts on its own, and it is all water
+	 * again in the end. The melt times are moved up (by reflection) so the test doesn't wait 30 seconds.
+	 */
+	private static void checkFreezeMelting(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		BlockPos[] pool = new BlockPos[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			pool[0] = p.blockPosition().offset(-2, -1, 3);
+			BentBlocks bent = BentBlocks.get(level);
+			for (int x = 0; x < 5; x++) {
+				for (int z = 0; z < 5; z++) {
+					BlockPos pos = pool[0].offset(x, 0, z);
+					level.setBlock(pos, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+					double dist = Math.hypot(x - 2, z - 2);
+					bent.freeze(level, pos, (int) Math.round((1 - dist / 3) * 50));
+				}
+			}
+			try {
+				// Melt in about 2.5 seconds instead of 30, keeping the outside-in order.
+				var field = BentBlocks.class.getDeclaredField("entries");
+				field.setAccessible(true);
+				@SuppressWarnings("unchecked") var entries = (java.util.Map<BlockPos, Object>) field.get(bent);
+				Class<?> entryClass = entries.values().iterator().next().getClass();
+				var ctor = entryClass.getDeclaredConstructors()[0];
+				ctor.setAccessible(true);
+				var kind = entryClass.getDeclaredMethod("kind");
+				var expires = entryClass.getDeclaredMethod("expires");
+				kind.setAccessible(true);
+				expires.setAccessible(true);
+				long shift = BentBlocks.ICE_TICKS - 50;
+				for (var e : List.copyOf(entries.entrySet())) {
+					entries.put(e.getKey(), ctor.newInstance(e.getKey(), kind.invoke(e.getValue()), (long) expires.invoke(e.getValue()) - shift));
+				}
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+		ctx.getInput().lookAt(0, 40);
+		ctx.waitTicks(62);
+		ctx.takeScreenshot("elementals_freeze_melting");
+		ctx.waitTicks(80);
+		server.runOnServer(s -> {
+			ServerLevel level = player(s).level();
+			for (int x = 0; x < 5; x++) {
+				for (int z = 0; z < 5; z++) {
+					BlockPos pos = pool[0].offset(x, 0, z);
+					if (!level.getBlockState(pos).is(Blocks.WATER)) throw new AssertionError("Frozen water didn't melt back at " + pos);
+					level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+		});
+		ctx.waitTicks(5);
+	}
+
 	/** Types Water Wall and fires it, holding left click, and waits for the water to arrive. */
 	private static void raiseWall(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runCommand("elementals chi fill @a");
@@ -698,7 +755,14 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 				if (w.state() == WaterWallEntity.State.FROZEN) throw new AssertionError("Ice wall didn't melt after its time");
 			}
 		});
-		ctx.waitTicks(20);
+		ctx.waitTicks(18);
+		ctx.takeScreenshot("elementals_ice_wall_melting");
+		ctx.waitTicks(30);
+		server.runOnServer(s -> {
+			if (!walls(player(s)).isEmpty()) throw new AssertionError("Melting ice wall still there after melting");
+		});
+
+		checkFreezeMelting(ctx, sp, server);
 
 		// Raising a new Water Wall melts the old ice wall.
 		ctx.getInput().lookAt(0, 15);

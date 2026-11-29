@@ -26,6 +26,7 @@ How close the water has to be depends on your level (see [[Progression#Levels an
 - **Bent water blocks** now only come from melting bent ice (ice comes later): the bent source block is removed after about **3 seconds**, and the flowing water then drains away.
 - **Bent ice** stays longer: after about **30 seconds** it melts into bent water, which then goes away the same way.
 - **Frozen world water** (from Freeze) melts back into normal water that stays, because world water is never used up.
+- Melting ice isn't instant: it cracks first and melts away from the outside in (see [[Freeze#How it looks]]).
 
 - Bent water doesn't count as a water source, and breaking bent ice doesn't leave water behind.
 

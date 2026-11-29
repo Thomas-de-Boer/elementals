@@ -31,6 +31,8 @@ public final class WaterEffects {
 	private static final double W = WaterLook.WOBBLE;
 	private static final List<Effect> EFFECTS = new ArrayList<>();
 	private static final List<Drop> DROPS = new ArrayList<>();
+	/** Blocks of ice melting away (Freeze), drawn with the ice look. */
+	private static final List<Melt> MELTS = new ArrayList<>();
 	/** Loose ice cubes (chips knocked off an Ice Wall, a shattered wall), drawn with the ice look. */
 	private static final List<Drop> ICE_DROPS = new ArrayList<>();
 	private static final RandomSource RANDOM = RandomSource.create();
@@ -52,6 +54,7 @@ public final class WaterEffects {
 			EFFECTS.clear();
 			DROPS.clear();
 			ICE_DROPS.clear();
+			MELTS.clear();
 		});
 	}
 
@@ -63,6 +66,7 @@ public final class WaterEffects {
 			case SPLASH -> splash(fx.from(), Math.max(1, (int) fx.extra()), 2.2);
 			case DRIP -> drip(fx.from());
 			case ICE_CHIPS -> iceChips(fx.from(), Math.max(1, (int) fx.extra()));
+			case MELT -> MELTS.add(new Melt(now, fx.from()));
 		}
 	}
 
@@ -98,6 +102,11 @@ public final class WaterEffects {
 		}
 	}
 
+	/** One drop of water falling from a point (melting ice). */
+	public static void dripAt(Vec3 at) {
+		DROPS.add(new Drop(at.x, at.y, at.z, 0, -0.5, 0, 0.6 + RANDOM.nextDouble() * 0.4));
+	}
+
 	private static void drip(Vec3 at) {
 		for (int i = 0; i < 6; i++) {
 			DROPS.add(new Drop(at.x + (RANDOM.nextDouble() - 0.5) * 0.3, at.y, at.z + (RANDOM.nextDouble() - 0.5) * 0.3,
@@ -124,6 +133,7 @@ public final class WaterEffects {
 			if (!d.step(level, dt)) drops.remove();
 			else voxels.addAt(d.x, d.y + 0.001, d.z);
 		}
+		MELTS.removeIf(m -> !m.draw(ice, now - m.start));
 		Iterator<Drop> chips = ICE_DROPS.iterator();
 		while (chips.hasNext()) {
 			Drop d = chips.next();
@@ -306,6 +316,46 @@ public final class WaterEffects {
 	}
 
 	/** One loose cube with gravity. Stops on solid ground and disappears after a moment. */
+	/**
+	 * A block of ice melting away over a second: a chunk of ice cubes that shrinks from the top and the sides,
+	 * a bit ragged, dripping now and then. The water block is already back underneath.
+	 */
+	private static final class Melt {
+		private static final double SECONDS = 1.0;
+		private static final int N = WaterLook.CELLS_PER_BLOCK;
+		final double start;
+		private final int x0, y0, z0;
+
+		Melt(double start, Vec3 corner) {
+			this.start = start;
+			x0 = WaterVoxels.cell(corner.x + 1.0E-3);
+			y0 = WaterVoxels.cell(corner.y + 1.0E-3);
+			z0 = WaterVoxels.cell(corner.z + 1.0E-3);
+		}
+
+		boolean draw(WaterVoxels ice, double tau) {
+			double k = tau / SECONDS;
+			if (k >= 1) return false;
+			double half = N / 2.0;
+			for (int i = 0; i < N; i++) {
+				for (int l = 0; l < N; l++) {
+					double side = Math.max(Math.abs(i + 0.5 - half), Math.abs(l + 0.5 - half));
+					for (int j = 0; j < N; j++) {
+						double r = WaterVoxels.hash(x0 + i, y0 + j, z0 + l, 31);
+						if (j >= N * (1 - k) * (0.85 + 0.15 * r)) continue;
+						if (side > half - half * 0.7 * k * (0.6 + 0.4 * r)) continue;
+						ice.addCell(x0 + i, y0 + j, z0 + l);
+					}
+				}
+			}
+			if (RANDOM.nextDouble() < 0.08) {
+				double s = WaterLook.CUBE;
+				dripAt(new Vec3((x0 + RANDOM.nextInt(N) + 0.5) * s, (y0 + N * (1 - k)) * s, (z0 + RANDOM.nextInt(N) + 0.5) * s));
+			}
+			return true;
+		}
+	}
+
 	private static final class Drop {
 		double x, y, z, vx, vy, vz, life;
 

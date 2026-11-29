@@ -76,6 +76,8 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 	public static final int BIG_HIT = 3, SMALL_HIT = 1, BREAK_AT = 9;
 	/** How long the ice takes to shatter and fall. */
 	public static final int SHATTER_TICKS = 14;
+	/** How long the ice takes to melt away (it melts from the top and edges inwards). */
+	public static final int MELT_TICKS = 40;
 	/** How fast a called-back wall flies to its owner (blocks per tick), and the shortest and longest flight. */
 	private static final double RETURN_SPEED = 1.0;
 	private static final int MIN_RETURN_TICKS = 3, MAX_RETURN_TICKS = 15;
@@ -86,7 +88,7 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 
 	/** What the wall is doing. */
 	public enum State {
-		HELD, FROZEN, RETURNING, DROPPING, SHATTERING;
+		HELD, FROZEN, RETURNING, DROPPING, SHATTERING, MELTING;
 
 		static State of(int i) {
 			return i >= 0 && i < values().length ? values()[i] : HELD;
@@ -227,7 +229,7 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 			case HELD -> {
 				if (ownerEntity != null) pose = poseFor(ownerEntity, partialTick);
 			}
-			case FROZEN, SHATTERING -> pose = frozenPose();
+			case FROZEN, SHATTERING, MELTING -> pose = frozenPose();
 			case RETURNING -> {
 				if (ownerEntity != null) pose = Pose.lerp(frozenPose(), poseFor(ownerEntity, partialTick), returnProgress(clientStateAge(partialTick)));
 			}
@@ -309,7 +311,7 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 	public static void raise(ServerPlayer player, int height) {
 		release(player);
 		WaterWallEntity ice = ICE.get(player.getUUID());
-		if (ice != null) ice.drop();
+		if (ice != null) ice.melt();
 		WaterWallEntity wall = new WaterWallEntity(ModEntities.WATER_WALL, player.level());
 		wall.pose = poseFor(player, 1);
 		wall.setPos(wall.pose.center());
@@ -415,6 +417,9 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 			case SHATTERING -> {
 				if (stateTicks >= SHATTER_TICKS) discard();
 			}
+			case MELTING -> {
+				if (stateTicks >= MELT_TICKS) discard();
+			}
 			case HELD -> {
 				if (!ownerHere || stateTicks > MAX_HOLD_TICKS || !HOLDING.contains(owner) || !Chi.tryUse(player, CHI_PER_SECOND / 20f)) {
 					drop();
@@ -426,7 +431,7 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 			}
 			case FROZEN -> {
 				if (!ownerHere || stateTicks > ICE_TICKS) {
-					drop();
+					melt();
 					return;
 				}
 				pose = frozenPose();
@@ -542,10 +547,21 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 		level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2f, 0.8f);
 	}
 
+	/** The ice melts away where it stands (a wall that isn't frozen just drops). It no longer blocks or is solid. */
+	public void melt() {
+		if (state() != State.FROZEN) {
+			drop();
+			return;
+		}
+		setState(State.MELTING);
+		if (owner != null) ICE.remove(owner, this);
+		level().playSound(null, getX(), getY(), getZ(), SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, SoundSource.PLAYERS, 1f, 0.8f);
+	}
+
 	/** Starts the fall: the wall stops following (or melts) and is removed once the fall is done. */
 	public void drop() {
 		State s = state();
-		if (s == State.DROPPING || s == State.SHATTERING) return;
+		if (s == State.DROPPING || s == State.SHATTERING || s == State.MELTING) return;
 		setState(State.DROPPING);
 		if (owner != null) {
 			HELD.remove(owner, this);

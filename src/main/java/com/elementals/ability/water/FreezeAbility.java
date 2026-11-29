@@ -29,6 +29,8 @@ public final class FreezeAbility extends WaterAbility {
 	private static final double RANGE = 10;
 	private static final double RADIUS = 3;
 	private static final int FREEZE_TICKS = 3 * 20;
+	/** How much later the middle of a frozen area melts than its edge. */
+	private static final int MELT_SPREAD_TICKS = 50;
 
 	public FreezeAbility() {
 		super("freeze", 40, 3, List.of(BendKey.SECOND, BendKey.FIRST, BendKey.THIRD, BendKey.FIRST), true);
@@ -64,7 +66,10 @@ public final class FreezeAbility extends WaterAbility {
 			if (pos.distSqr(center) > radius * radius) continue;
 			// Only the surface, so nothing gets trapped under the ice.
 			if (level.getFluidState(pos.above()).isSourceOfType(Fluids.WATER)) continue;
-			bent.freeze(level, pos.immutable());
+			// The outside melts first and the middle last, with a little randomness (about 3 seconds in all).
+			double dist = Math.sqrt(pos.distSqr(center));
+			int later = (int) Math.round((1 - dist / radius) * MELT_SPREAD_TICKS) + level.getRandom().nextInt(15);
+			bent.freeze(level, pos.immutable(), later);
 		}
 		Vec3 c = Vec3.atCenterOf(center);
 		level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y + 0.6, c.z, 40, radius / 2, 0.2, radius / 2, 0.02);

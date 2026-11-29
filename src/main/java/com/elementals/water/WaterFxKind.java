@@ -16,5 +16,7 @@ public enum WaterFxKind {
 	/** A few drops falling from the hand: {@code from} = hand. */
 	DRIP,
 	/** Loose ice cubes knocked off an Ice Wall: {@code from} = where, {@code extra} = how many. */
-	ICE_CHIPS
+	ICE_CHIPS,
+	/** A block of ice melting away: {@code from} = the block's lower corner. */
+	MELT
 }

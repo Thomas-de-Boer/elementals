@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
+import com.elementals.ability.water.WaterFx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -38,6 +39,8 @@ import java.util.Map;
 public final class BentBlocks extends SavedData {
 	public static final int WATER_TICKS = 3 * 20;
 	public static final int ICE_TICKS = 30 * 20;
+	/** Melting ice cracks for this long first (the block-breaking cracks). */
+	public static final int CRACK_TICKS = 2 * 20;
 
 	public enum Kind implements StringRepresentable {
 		WATER("water"), ICE("ice"), FROZEN_WORLD_WATER("frozen_world_water");
@@ -116,11 +119,16 @@ public final class BentBlocks extends SavedData {
 
 	/** Freezes a water source block. Bent water becomes bent ice, world water comes back as world water. */
 	public boolean freeze(ServerLevel level, BlockPos pos) {
+		return freeze(level, pos, 0);
+	}
+
+	/** Like {@link #freeze(ServerLevel, BlockPos)}, melting {@code extraTicks} later (so a frozen area melts from the outside in). */
+	public boolean freeze(ServerLevel level, BlockPos pos, int extraTicks) {
 		if (!level.getFluidState(pos).isSourceOfType(Fluids.WATER) || !level.getBlockState(pos).is(Blocks.WATER)) return false;
 		Entry old = entries.get(pos);
 		Kind kind = old != null && old.kind() == Kind.WATER ? Kind.ICE : Kind.FROZEN_WORLD_WATER;
 		level.setBlock(pos, Blocks.ICE.defaultBlockState(), Block.UPDATE_ALL);
-		track(level, pos.immutable(), kind, ICE_TICKS);
+		track(level, pos.immutable(), kind, ICE_TICKS + extraTicks);
 		return true;
 	}
 
@@ -149,8 +157,18 @@ public final class BentBlocks extends SavedData {
 			if (!level.isLoaded(e.pos())) continue;
 			BlockState state = level.getBlockState(e.pos());
 			if (e.kind() == Kind.WATER && state.is(Blocks.WATER)) stopProjectiles(level, new AABB(e.pos()));
+			boolean ice = e.kind() != Kind.WATER && state.is(Blocks.ICE);
+			if (ice && now < e.expires() && e.expires() - now <= CRACK_TICKS) {
+				// Cracks first: a new stage every few ticks.
+				int stage = crackStage(e.expires() - now);
+				if (stage != crackStage(e.expires() - now + 1)) level.destroyBlockProgress(crackId(e.pos()), e.pos(), stage);
+			}
 			if (now < e.expires()) continue;
 
+			if (ice) {
+				level.destroyBlockProgress(crackId(e.pos()), e.pos(), -1);
+				WaterFx.play(level, WaterFxKind.MELT, Vec3.atLowerCornerOf(e.pos()), Vec3.ZERO, 0);
+			}
 			it.remove();
 			setDirty();
 			switch (e.kind()) {
@@ -170,6 +188,16 @@ public final class BentBlocks extends SavedData {
 			}
 		}
 		for (Entry e : retrack) entries.put(e.pos(), e);
+	}
+
+	/** The crack stage (0 to 9) with {@code left} ticks to go before melting. */
+	private static int crackStage(long left) {
+		return (int) Math.max(0, Math.min(9, (CRACK_TICKS - left) * 10 / CRACK_TICKS));
+	}
+
+	/** An id for the cracks on this block (negative, so it never matches an entity breaking a block). */
+	private static int crackId(BlockPos pos) {
+		return Long.hashCode(pos.asLong()) | 0x80000000;
 	}
 
 	/** Bent water (bent water blocks, the Water Wall) stops arrows and other projectiles that fly into it. */
