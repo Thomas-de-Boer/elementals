@@ -1,8 +1,8 @@
 # Water Rendering
 
-How bent water looks in the game. Applies to all [[Water Abilities]]. Ice comes later.
+How bent water and ice look in the game. Applies to all [[Water Abilities]].
 
-**Status:** built (2026-11-29). Ice still uses its old look.
+**Status:** built (2026-11-29). Ice: the [[Ice Wall]] is built (2026-11-29); [[Freeze]] and [[Ice Spikes]] still use their old look.
 
 ## The look
 - **Blocky, but close to the series.** Bent water is not particles and not full water blocks. It is built from small water cubes, an **eighth of a block** each (2 pixels; 8 x 8 = 64 on one face of a block, 512 in a full block).
@@ -10,6 +10,7 @@ How bent water looks in the game. Applies to all [[Water Abilities]]. Ice comes 
 - **The texture connects across cubes.** Each cube face shows the part of the water texture that belongs at that spot in the world, and faces between two water cubes are not drawn. A group of cubes reads as one body of water with a blocky outline.
 - All bent water sits on one shared world grid, so a stream, a wall and a ball that touch merge into one shape.
 - Streams (pulling water, [[Water Whip]], [[Push & Pull]]) are **one solid, unbroken tube**.
+- **Ice** ([[Ice Wall]], ice chips) uses the same 1/8 cubes and the same grid, with the **vanilla ice texture**, connected across cubes the same way. No biome tint, no wobble, flat faces. A frozen wall keeps exactly the shape the water had at that moment (not snapped to blocks).
 
 ## Look preview
 - A 3D preview page was made to try the look before building it: an interactive page that shows the stream, the water ball, the held wall, the whip and the spill wave. It has sliders for cube size, how see-through the water is, wobble and stream thickness.
@@ -28,6 +29,8 @@ There are two groups. **Bent water** is used by [[Water Whip]], [[Water Ball]], 
 | Thickness (tube radius) | 0.5 blocks (whip is 1 block wide) | 0.25 blocks (stream is half a block wide) |
 | Texture connects across cubes | yes | yes |
 
+| Ice | 15% clear (alpha 0.85, on top of the ice texture's own see-through parts); freezing spreads from the middle to the edges in 4 ticks | |
+
 Other sizes, not set in the preview: the [[Water Ball]] has a radius of 0.4 blocks; the [[Water Wall]] is 1 block thick and its top ripples by up to 0.375 blocks.
 
 ## How it is built
@@ -42,5 +45,10 @@ Other sizes, not set in the preview: the [[Water Ball]] has a radius of 0.4 bloc
 - **Wall against blocks:** only the part of the wall reachable from its middle without crossing a block is drawn (a flood fill over the wall's cells), so nothing comes out on the other side of a floor, ceiling or side block. Where it pushes into a block, the cut-off water spreads as a thin layer along that block's surface (up to 5 cells around, 1-2 cells thick). Water faces against solid blocks are not drawn, so they don't flicker with the block. Only drawn, no gameplay effect.
 - **Holding:** the server remembers who is still holding left click since firing (set on `FireAbility`, cleared on `ReleaseFire` or leaving). A wall raised after the water arrives only stays while that holds.
 - **Wall pose:** the wall is held 2.5 blocks in front of the owner's eyes, facing them. Its axes come from the owner's view (side is always level, up tilts). The server updates it every tick for blocking projectiles; clients work it out from the owner's smooth view every frame, and freeze it when the wall drops. The shape is a rounded panel (a superellipse) that runs 0.4 past the 3-block mark.
+- **Shared wall shape:** the wall's shape (`WallShape`, common code) is used by the client to draw it and, for a frozen wall, by both sides for its collision, so the solid ice is exactly what you see.
+- **Ice Wall states:** the wall entity is held, frozen, returning, dropping or shattering (synced). When it freezes, the server stores its pose (middle, forward, up, as floats) and the game tick, so every client draws the same frozen shape with the ripples of that moment.
+- **Solid ice:** a mixin on `Entity.collide` adds the frozen wall's cells (merged into one box per column) to what moving entities bump into, on both client and server.
+- **Cracks:** each hit is stored as a spot on the wall (up to 6); cells around it on the hit side are left out, and a few loose ice cubes fly off (`ICE_CHIPS` effect).
+- **Right click:** with your own wall up and the Ice Wall learned, right click sends `ToggleIce` instead of using an item. Holding left click while it flies back sends `CatchWall`.
 - **Spill flow:** `SpillFlow` sends 192 rays out from the start in 1/4-block steps, up to 15 blocks. Each step drops to the floor below (up to 4 blocks); a solid block at the water level stops the ray and makes a bounce (splash up and back). A drop of a block or more makes a fall (a curtain pouring over the edge, then a splash where it lands). Each step gets an arrival time: 3.5 blocks per second on the flat near the start, slower further out, faster after going down. The wave gets lower further out. Server and client each work it out from the same blocks.
 - See [[Code Overview]] for the files.
