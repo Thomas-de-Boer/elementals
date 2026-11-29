@@ -1,6 +1,13 @@
 package com.elementals.client.water;
 
 import com.elementals.entity.SpillWaveEntity;
+import com.elementals.entity.RockEntity;
+import com.elementals.earth.EarthBlocks;
+import net.minecraft.world.level.block.state.BlockState;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 import com.elementals.entity.WaterBallEntity;
 import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.SpillFlow;
@@ -67,6 +74,7 @@ public final class WaterRenderer {
 
 	public static void init() {
 		WaterEffects.init();
+		EarthEffects.init();
 		LevelRenderEvents.COLLECT_SUBMITS.register(WaterRenderer::collect);
 	}
 
@@ -86,14 +94,17 @@ public final class WaterRenderer {
 
 		VOXELS.begin(level, BlockPos.containing(cam));
 		ICE.begin(level, BlockPos.containing(cam));
+		earthFrame(level, BlockPos.containing(cam));
 		WaterEffects.collect(VOXELS, ICE, level, now, partial);
+		EarthEffects.collect(WaterRenderer::earth, level, now);
 		for (Entity e : level.entitiesForRendering()) {
 			if (e.position().distanceToSqr(cam) > ENTITY_RANGE * ENTITY_RANGE) continue;
 			if (e instanceof WaterBallEntity ball) ball(ball, partial, now);
 			else if (e instanceof WaterWallEntity wall) wall(wall, partial, now);
 			else if (e instanceof SpillWaveEntity wave) wave(wave, partial);
+			else if (e instanceof RockEntity rock) rock(rock, partial);
 		}
-		if (VOXELS.size() == 0 && ICE.size() == 0) return;
+		if (VOXELS.size() == 0 && ICE.size() == 0 && EARTH_USED.isEmpty()) return;
 		if (renderType == null) renderType = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
 		if (VOXELS.size() > 0) {
@@ -105,6 +116,57 @@ public final class WaterRenderer {
 			TextureAtlasSprite ice = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(Blocks.ICE.defaultBlockState()).sprite();
 			Mesh mesh = Mesh.build(level, cam, ICE, ice, WaterLook.ICE_ALPHA, false);
 			if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+		}
+		// Earth: one mesh per block, with that block's texture, not see-through.
+		for (BlockState state : EARTH_USED) {
+			WaterVoxels v = EARTH.get(state);
+			if (v.size() == 0) continue;
+			TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
+			Mesh mesh = Mesh.build(level, cam, v, sprite, 255, false);
+			if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+		}
+	}
+
+	// ---- earth ----
+
+	/** Earth cubes, one set per block (each is drawn with that block's texture). Reused between frames. */
+	private static final Map<BlockState, WaterVoxels> EARTH = new HashMap<>();
+	private static final Set<BlockState> EARTH_USED = new LinkedHashSet<>();
+	private static ClientLevel frameLevel;
+	private static BlockPos frameOrigin;
+
+	private static void earthFrame(ClientLevel level, BlockPos origin) {
+		frameLevel = level;
+		frameOrigin = origin;
+		EARTH_USED.clear();
+	}
+
+	/** The earth cubes of this block for this frame. */
+	static WaterVoxels earth(BlockState state) {
+		WaterVoxels v = EARTH.computeIfAbsent(state, s -> new WaterVoxels());
+		if (EARTH_USED.add(state)) v.begin(frameLevel, frameOrigin);
+		return v;
+	}
+
+	/** A thrown rock: a rough ball of rock cubes. */
+	private static void rock(RockEntity rock, float partial) {
+		Vec3 p = rock.getPosition(partial).add(0, rock.getBbHeight() / 2, 0);
+		double r = RockEntity.RADIUS * ease((rock.tickCount + partial) / 2.0);
+		WaterVoxels v = earth(EarthBlocks.looks(rock.block()));
+		int seed = rock.getId();
+		int x0 = WaterVoxels.cell(p.x - r - S), x1 = WaterVoxels.cell(p.x + r + S);
+		int y0 = WaterVoxels.cell(p.y - r - S), y1 = WaterVoxels.cell(p.y + r + S);
+		int z0 = WaterVoxels.cell(p.z - r - S), z1 = WaterVoxels.cell(p.z + r + S);
+		for (int ix = x0; ix <= x1; ix++) {
+			for (int iy = y0; iy <= y1; iy++) {
+				for (int iz = z0; iz <= z1; iz++) {
+					double dx = WaterVoxels.center(ix) - p.x, dy = WaterVoxels.center(iy) - p.y, dz = WaterVoxels.center(iz) - p.z;
+					// Rough: the surface sticks out or dips by a cube here and there, the same for the whole flight.
+					int lx = (int) Math.floor(dx / S * 0.5), ly = (int) Math.floor(dy / S * 0.5), lz = (int) Math.floor(dz / S * 0.5);
+					double rr = r * (0.8 + 0.35 * hash(lx, ly, lz, seed));
+					if (dx * dx + dy * dy + dz * dz <= rr * rr) v.addCell(ix, iy, iz);
+				}
+			}
 		}
 	}
 

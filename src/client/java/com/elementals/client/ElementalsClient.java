@@ -36,6 +36,7 @@ public class ElementalsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.WATER_WALL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SPILL_WAVE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.ICE_SHARD, ThrownItemRenderer::new);
+		EntityRendererRegistry.register(ModEntities.ROCK, NoopRenderer::new);
 
 		BendingBasicsItem.openScreen = ElementalsClient::openBendingBasics;
 		SkillBookItem.openScreen = (book, stack) -> Minecraft.getInstance().gui.setScreen(SkillBookScreen.open(book, stack));

@@ -37,8 +37,8 @@ public final class WaterEffects {
 	/** Time of the last update, to step the loose cubes. */
 	private static double lastNow = Double.NaN;
 	/** The level and partial tick of the frame being drawn, for anchored effects. */
-	private static Level level;
-	private static float partial;
+	static Level level;
+	static float partial;
 
 	private WaterEffects() {
 	}
@@ -147,7 +147,7 @@ public final class WaterEffects {
 	 * A point that sticks to a bender (their bending point, or their wall's middle) while they move.
 	 * Keeps the last known position if the bender is gone, and the sent position if it follows nothing.
 	 */
-	private static final class Anchor {
+	static final class Anchor {
 		private final int follow;
 		private final WaterFxAnchor kind;
 		private Vec3 last;

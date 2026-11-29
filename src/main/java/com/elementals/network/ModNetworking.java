@@ -16,6 +16,7 @@ import com.elementals.chi.Chi;
 import com.elementals.item.ModItems;
 import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.WaterFxKind;
+import com.elementals.earth.EarthFxKind;
 import com.elementals.water.WaterFxAnchor;
 import net.minecraft.world.phys.Vec3;
 import io.netty.buffer.ByteBuf;
@@ -149,6 +150,27 @@ public final class ModNetworking {
 		}
 	}
 
+	/**
+	 * Server -> client: play a short earth effect, drawn as rock cubes with the texture of block state {@code block}
+	 * (a {@code Block.getId} id). {@code follow}: entity id of the bender a GATHER flies to (their bending point), or -1.
+	 */
+	public record PlayEarthFx(EarthFxKind kind, Vec3 from, Vec3 to, float extra, int block, int follow) implements CustomPacketPayload {
+		public static final Type<PlayEarthFx> TYPE = new Type<>(Elementals.id("play_earth_fx"));
+		public static final StreamCodec<ByteBuf, PlayEarthFx> CODEC = StreamCodec.composite(
+				ByteBufCodecs.idMapper(i -> EarthFxKind.values()[i], EarthFxKind::ordinal), PlayEarthFx::kind,
+				Vec3.STREAM_CODEC, PlayEarthFx::from,
+				Vec3.STREAM_CODEC, PlayEarthFx::to,
+				ByteBufCodecs.FLOAT, PlayEarthFx::extra,
+				ByteBufCodecs.VAR_INT, PlayEarthFx::block,
+				ByteBufCodecs.VAR_INT, PlayEarthFx::follow,
+				PlayEarthFx::new);
+
+		@Override
+		public Type<PlayEarthFx> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: left click was let go after firing. Ends held abilities (the Water Wall). */
 	public record ReleaseFire() implements CustomPacketPayload {
 		public static final ReleaseFire INSTANCE = new ReleaseFire();
@@ -191,6 +213,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(OpenStylePicker.TYPE, OpenStylePicker.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SequenceBurned.TYPE, SequenceBurned.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayWaterFx.TYPE, PlayWaterFx.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PlayEarthFx.TYPE, PlayEarthFx.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStyle.TYPE, ChooseStyle.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SelectAbility.TYPE, SelectAbility.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PressBendKey.TYPE, PressBendKey.CODEC);

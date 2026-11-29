@@ -82,6 +82,10 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(Abilities.ICE_SPIKES.translationKey(), "Ice Spikes");
 		b.add("message.elementals.no_water", "No water nearby");
 
+		// Earth abilities. See docs/Bending Styles/Earth Abilities.md.
+		b.add(Abilities.ROCK_THROW.translationKey(), "Rock Throw");
+		b.add("message.elementals.no_earth", "No earth nearby");
+
 		// Water Pouch
 		b.add(ModItems.WATER_POUCH, "Water Pouch");
 

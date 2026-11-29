@@ -20,6 +20,9 @@ public final class ModEntities {
 	public static final EntityType<IceShardEntity> ICE_SHARD = register("ice_shard",
 			EntityType.Builder.<IceShardEntity>of(IceShardEntity::new, MobCategory.MISC).sized(0.25f, 0.25f));
 
+	public static final EntityType<RockEntity> ROCK = register("rock",
+			EntityType.Builder.<RockEntity>of(RockEntity::new, MobCategory.MISC).sized(0.6f, 0.6f));
+
 	private ModEntities() {
 	}
 

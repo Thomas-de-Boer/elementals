@@ -1,5 +1,6 @@
 package com.elementals.ability;
 
+import com.elementals.ability.earth.RockThrowAbility;
 import com.elementals.ability.water.FreezeAbility;
 import com.elementals.ability.water.IceSpikesAbility;
 import com.elementals.ability.water.IceWallAbility;
@@ -30,6 +31,9 @@ public final class Abilities {
 	public static final Ability FREEZE = register(new FreezeAbility());
 	public static final Ability ICE_WALL = register(new IceWallAbility());
 	public static final Ability ICE_SPIKES = register(new IceSpikesAbility());
+
+	// Earth: starter abilities. See docs/Bending Styles/Earth Abilities.md.
+	public static final Ability ROCK_THROW = register(new RockThrowAbility());
 
 	private Abilities() {
 	}
