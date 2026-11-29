@@ -55,7 +55,7 @@ import java.util.UUID;
  * </ul>
  * The client draws it as water or ice cubes. See docs/Bending Styles/Water Abilities/Water Wall.md and Ice Wall.md.
  */
-public class WaterWallEntity extends Entity {
+public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape {
 	public static final int MAX_HOLD_TICKS = 10 * 20;
 	public static final float CHI_PER_SECOND = 5f;
 	/** How long the wall takes to rise, and to fall after it drops. */
@@ -453,10 +453,6 @@ public class WaterWallEntity extends Entity {
 	/** Server side: projectiles that already broke through this wall (each only once). */
 	private final Set<Integer> pierced = new HashSet<>();
 
-	/** Where a path enters the wall: the point, the side it came from (+1 front, -1 back) and the spot on the wall. */
-	public record Crossing(Vec3 at, int side, double a, double v) {
-	}
-
 	/**
 	 * Held (one-sided): projectiles flying into the front are stopped, or break through weaker if they are hard (see
 	 * {@link BendingProjectile#wallReaction()}). From behind, everything passes.
@@ -468,7 +464,7 @@ public class WaterWallEntity extends Entity {
 		for (Projectile proj : level.getEntitiesOfClass(Projectile.class, p.bounds(HALF_WIDTH + 3, halfHeight + 3, HALF_DEPTH + 3))) {
 			Vec3 v = proj.getDeltaMovement(), at = proj.position();
 			// Check the path from last tick to next tick, so fast projectiles can't skip over the wall.
-			Crossing hit = crossing(at.subtract(v), at.add(v), ice);
+			WallCrossing hit = crossing(at.subtract(v), at.add(v), ice);
 			if (hit == null) continue;
 			if (proj instanceof BendingProjectile bp) {
 				if (ice || bp.wallReaction() == BendingProjectile.WallReaction.BLOCKED) bp.hitWall(level, hit.at());
@@ -489,22 +485,13 @@ public class WaterWallEntity extends Entity {
 	 * Where the path from {@code from} to {@code to} goes into this wall. Held walls only count the front (coming from
 	 * outside, towards the owner); frozen walls ({@code bothSides}) count both faces. Null if it doesn't.
 	 */
-	private Crossing crossing(Vec3 from, Vec3 to, boolean bothSides) {
-		if (pose == null) return null;
-		Vec3 lf = pose.local(from), lt = pose.local(to);
-		double face = HALF_DEPTH;
-		int side;
-		if (lf.z >= face && lt.z < face) side = 1;
-		else if (bothSides && lf.z <= -face && lt.z > -face) side = -1;
-		else return null;
-		double t = (lf.z - face * side) / (lf.z - lt.z);
-		double a = lf.x + (lt.x - lf.x) * t, v = lf.y + (lt.y - lf.y) * t;
-		if (Math.abs(a) > HALF_WIDTH + 0.2 || Math.abs(v) > wallHeight() / 2.0 + 0.2) return null;
-		return new Crossing(from.add(to.subtract(from).scale(t)), side, a, v);
+	private WallCrossing crossing(Vec3 from, Vec3 to, boolean bothSides) {
+		return WallCrossing.of(pose, HALF_WIDTH, wallHeight() / 2.0, HALF_DEPTH, from, to, bothSides);
 	}
 
-	/** The crossing for straight attacks: front of a held wall, either face of a frozen one. */
-	private Crossing attackCrossing(Vec3 from, Vec3 to) {
+	/** Straight attacks: the front of a held wall stops them, an Ice Wall both sides. */
+	@Override
+	public WallCrossing blockAttack(Vec3 from, Vec3 to) {
 		return switch (state()) {
 			case HELD -> crossing(from, to, false);
 			case FROZEN -> crossing(from, to, true);
@@ -512,37 +499,27 @@ public class WaterWallEntity extends Entity {
 		};
 	}
 
-	private static Optional<Map.Entry<WaterWallEntity, Crossing>> firstWall(Level level, Vec3 from, Vec3 to) {
-		WaterWallEntity bestWall = null;
-		Crossing best = null;
-		for (WaterWallEntity wall : level.getEntitiesOfClass(WaterWallEntity.class, new AABB(from, to).inflate(4))) {
-			Crossing hit = wall.attackCrossing(from, to);
-			if (hit != null && (best == null || hit.at().distanceToSqr(from) < best.at().distanceToSqr(from))) {
-				best = hit;
-				bestWall = wall;
-			}
-		}
-		return best == null ? Optional.empty() : Optional.of(Map.entry(bestWall, best));
+	/** An attack landed: an Ice Wall cracks. */
+	@Override
+	public void struck(ServerLevel level, WallCrossing hit, int damage) {
+		if (state() == State.FROZEN) crack(level, hit, damage);
 	}
 
 	/**
 	 * Where a straight attack from {@code from} to {@code to} (a whip, Freeze) is stopped by a wall, if it is: the
-	 * front of a held Water Wall, or either side of an Ice Wall. Attacks from behind a held wall pass.
+	 * front of a held Water Wall, or either side of an Ice Wall or Earth Wall. See {@link AttackBlocker}.
 	 */
 	public static Optional<Vec3> frontHit(Level level, Vec3 from, Vec3 to) {
-		return firstWall(level, from, to).map(e -> e.getValue().at());
+		return AttackBlocker.frontHit(level, from, to);
 	}
 
-	/** Like {@link #frontHit}, for an attack that really lands: an Ice Wall it hits takes {@code damage} (in thirds). */
+	/** Like {@link #frontHit}, for an attack that really lands: a wall that cracks takes {@code damage} (in thirds). */
 	public static Optional<Vec3> strike(ServerLevel level, Vec3 from, Vec3 to, int damage) {
-		return firstWall(level, from, to).map(e -> {
-			if (e.getKey().state() == State.FROZEN) e.getKey().crack(level, e.getValue(), damage);
-			return e.getValue().at();
-		});
+		return AttackBlocker.strike(level, from, to, damage);
 	}
 
 	/** A hit on the ice: it cracks there, and breaks at {@link #BREAK_AT}. */
-	private void crack(ServerLevel level, Crossing hit, int amount) {
+	private void crack(ServerLevel level, WallCrossing hit, int amount) {
 		int damage = damage() + amount;
 		entityData.set(DATA_DAMAGE, damage);
 		float radius = amount >= BIG_HIT ? 0.35f : 0.2f;
@@ -576,12 +553,12 @@ public class WaterWallEntity extends Entity {
 
 	// ---- solid ice ----
 
-	/** Collision of frozen walls near {@code area}, for {@code Entity.collide} (both sides). */
-	public static void addIceCollisions(Level level, AABB area, List<VoxelShape> out) {
-		for (WaterWallEntity wall : level.getEntitiesOfClass(WaterWallEntity.class, area.inflate(4), w -> w.state() == State.FROZEN)) {
-			for (AABB box : wall.iceBoxes()) {
-				if (box.intersects(area)) out.add(Shapes.create(box));
-			}
+	/** A frozen wall is solid (both sides); water isn't. */
+	@Override
+	public void addCollisions(AABB area, List<VoxelShape> out) {
+		if (state() != State.FROZEN) return;
+		for (AABB box : iceBoxes()) {
+			if (box.intersects(area)) out.add(Shapes.create(box));
 		}
 	}
 

@@ -84,6 +84,10 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 
 		// Earth abilities. See docs/Bending Styles/Earth Abilities.md.
 		b.add(Abilities.ROCK_THROW.translationKey(), "Rock Throw");
+		b.add(Abilities.EARTH_WALL.translationKey(), "Earth Wall");
+		b.add(Abilities.EARTH_PILLAR.translationKey(), "Earth Pillar");
+		b.add(Abilities.SHOCKWAVE.translationKey(), "Shockwave");
+		b.add("message.elementals.no_ground", "No ground there");
 		b.add("message.elementals.no_earth", "No earth nearby");
 
 		// Water Pouch

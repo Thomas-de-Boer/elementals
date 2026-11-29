@@ -86,7 +86,7 @@ public final class WaterFx {
 	}
 
 	/** The direction flattened to the ground (unit length). Falls back to the look direction if it points straight up or down. */
-	static Vec3 flat(Vec3 direction, Entity source) {
+	public static Vec3 flat(Vec3 direction, Entity source) {
 		Vec3 flat = new Vec3(direction.x, 0, direction.z);
 		if (flat.lengthSqr() < 1.0E-4) flat = new Vec3(source.getLookAngle().x, 0, source.getLookAngle().z);
 		if (flat.lengthSqr() < 1.0E-4) flat = new Vec3(0, 0, 1);

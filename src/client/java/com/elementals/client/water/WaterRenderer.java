@@ -2,6 +2,7 @@ package com.elementals.client.water;
 
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.RockEntity;
+import com.elementals.entity.EarthShapeEntity;
 import com.elementals.earth.EarthBlocks;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.HashMap;
@@ -103,6 +104,7 @@ public final class WaterRenderer {
 			else if (e instanceof WaterWallEntity wall) wall(wall, partial, now);
 			else if (e instanceof SpillWaveEntity wave) wave(wave, partial);
 			else if (e instanceof RockEntity rock) rock(rock, partial);
+			else if (e instanceof EarthShapeEntity shape) earthShape(shape, partial);
 		}
 		if (VOXELS.size() == 0 && ICE.size() == 0 && EARTH_USED.isEmpty()) return;
 		if (renderType == null) renderType = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
@@ -146,6 +148,31 @@ public final class WaterRenderer {
 		WaterVoxels v = EARTH.computeIfAbsent(state, s -> new WaterVoxels());
 		if (EARTH_USED.add(state)) v.begin(frameLevel, frameOrigin);
 		return v;
+	}
+
+	/** A wall, pillar or trap of rock: its columns cut to how far it has risen; crumbling throws off loose pieces. */
+	private static void earthShape(EarthShapeEntity shape, float partial) {
+		WaterVoxels v = earth(shape.block());
+		if (shape.isCrumbling() && !shape.sinksBack()) {
+			if (shape.clientCrumbled) return;
+			shape.clientCrumbled = true;
+			int seed = 0;
+			for (EarthShapeEntity.Column c : shape.columns()) {
+				for (int y = c.ground(); y <= c.top(); y += 2) {
+					if (hash(c.x(), y, c.z(), 9) > 0.18) continue;
+					double a = hash(c.x(), y, c.z(), 4) * Math.PI * 2;
+					EarthEffects.piece(shape.block(), WaterVoxels.center(c.x()), WaterVoxels.center(y), WaterVoxels.center(c.z()),
+							Math.cos(a) * 0.8, 0.5 + hash(c.x(), y, c.z(), 3), Math.sin(a) * 0.8, 0.6 + 0.5 * hash(c.x(), y, c.z(), 2));
+				}
+			}
+			return;
+		}
+		double p = shape.progress(partial);
+		if (p <= 0) return;
+		for (EarthShapeEntity.Column c : shape.columns()) {
+			int top = EarthShapeEntity.topAt(c, p);
+			for (int y = EarthShapeEntity.bottom(c); y <= top; y++) v.addCell(c.x(), y, c.z());
+		}
 	}
 
 	/** A thrown rock: a rough ball of rock cubes. */

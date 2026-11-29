@@ -23,6 +23,13 @@ public final class ModEntities {
 	public static final EntityType<RockEntity> ROCK = register("rock",
 			EntityType.Builder.<RockEntity>of(RockEntity::new, MobCategory.MISC).sized(0.6f, 0.6f));
 
+	public static final EntityType<EarthWallEntity> EARTH_WALL = register("earth_wall",
+			EntityType.Builder.<EarthWallEntity>of(EarthWallEntity::new, MobCategory.MISC).sized(3f, 3f));
+	public static final EntityType<EarthPillarEntity> EARTH_PILLAR = register("earth_pillar",
+			EntityType.Builder.<EarthPillarEntity>of(EarthPillarEntity::new, MobCategory.MISC).sized(1f, 3f));
+	public static final EntityType<EarthTrapEntity> EARTH_TRAP = register("earth_trap",
+			EntityType.Builder.<EarthTrapEntity>of(EarthTrapEntity::new, MobCategory.MISC).sized(1.5f, 0.5f));
+
 	private ModEntities() {
 	}
 

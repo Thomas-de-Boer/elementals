@@ -70,6 +70,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			checkWaterWhip(ctx, sp, server);
 			checkWaterLooks(ctx, sp, server);
 			checkSkillBook(ctx, sp, server);
+			checkEarthStarters(ctx, sp, server);
 		}
 	}
 
@@ -725,6 +726,132 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		cow.setPos(x, y, z);
 		level.addFreshEntity(cow);
 		return cow.getId();
+	}
+
+	private static Cow cowById(ServerPlayer p, int id) {
+		return (Cow) p.level().getEntity(id);
+	}
+
+	/** The earth starter abilities, cast with the debug command on flat grass. */
+	private static void checkEarthStarters(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		server.runCommand("elementals style earth @a");
+		server.runCommand("elementals chi infinite @a");
+		sp.getConnection().waitForClientboundPackets();
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		ctx.getInput().lookAt(0, 0);
+		ctx.waitTicks(2);
+		double[] start = new double[3];
+		int[] ids = new int[2];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			start[0] = p.getX();
+			start[1] = p.getY();
+			start[2] = p.getZ();
+		});
+
+		// Rock Throw hits the cow in the crosshair.
+		server.runOnServer(s -> ids[0] = cow(player(s).level(), start[0], start[1], start[2] + 8));
+		ctx.waitTicks(2);
+		server.runCommand("elementals cast rock_throw @a");
+		ctx.waitTicks(7);
+		ctx.takeScreenshot("elementals_rock_throw");
+		ctx.waitTicks(20);
+		server.runOnServer(s -> {
+			Cow cow = cowById(player(s), ids[0]);
+			if (cow == null || cow.getHealth() >= cow.getMaxHealth()) throw new AssertionError("Rock Throw didn't hit the cow");
+			cow.discard();
+		});
+
+		// Earth Wall: rises in front, stops an arrow, is solid.
+		server.runCommand("elementals cast earth_wall @a");
+		ctx.waitTicks(15);
+		ctx.takeScreenshot("elementals_earth_wall");
+		int[] arrow = new int[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			List<com.elementals.entity.EarthWallEntity> walls = p.level().getEntitiesOfClass(com.elementals.entity.EarthWallEntity.class, p.getBoundingBox().inflate(8));
+			if (walls.size() != 1) throw new AssertionError("Expected one Earth Wall, found " + walls.size());
+			Arrow a = new Arrow(p.level(), start[0], p.getEyeY(), start[2] + 7, new ItemStack(Items.ARROW), null);
+			a.setBaseDamage(0);
+			a.shoot(0, 0, -1, 1.6f, 0);
+			p.level().addFreshEntity(a);
+			arrow[0] = a.getId();
+		});
+		ctx.waitTicks(10);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Entity a = p.level().getEntity(arrow[0]);
+			if (a != null && a.getZ() < start[2] + 2.0) throw new AssertionError("Arrow went through the Earth Wall: z " + (a.getZ() - start[2]));
+			if (a != null) a.discard();
+		});
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.waitTicks(25);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (p.getZ() > start[2] + 2.0) throw new AssertionError("Walked through the Earth Wall: z " + (p.getZ() - start[2]));
+			p.level().getEntitiesOfClass(com.elementals.entity.EarthWallEntity.class, p.getBoundingBox().inflate(8)).forEach(Entity::discard);
+			p.teleportTo(start[0], start[1], start[2]);
+		});
+		ctx.waitTicks(3);
+
+		// Earth Pillar under a cow: it is thrown up.
+		server.runOnServer(s -> ids[0] = cow(player(s).level(), start[0], start[1], start[2] + 6));
+		ctx.getInput().lookAt(0, 10);
+		ctx.waitTicks(2);
+		server.runCommand("elementals cast earth_pillar @a");
+		ctx.waitTicks(10);
+		ctx.takeScreenshot("elementals_earth_pillar");
+		server.runOnServer(s -> {
+			Cow cow = cowById(player(s), ids[0]);
+			if (cow == null || cow.getY() < start[1] + 2) throw new AssertionError("Cow not thrown up by the pillar: y " + (cow == null ? "gone" : cow.getY() - start[1]));
+		});
+		ctx.waitTicks(40);
+		server.runOnServer(s -> {
+			Cow cow = cowById(player(s), ids[0]);
+			if (cow != null) cow.discard();
+		});
+
+		// Earth Pillar under yourself: you end up on top.
+		ctx.getInput().lookAt(0, 90);
+		ctx.waitTicks(2);
+		server.runCommand("elementals cast earth_pillar @a");
+		ctx.waitTicks(15);
+		ctx.takeScreenshot("elementals_earth_pillar_self");
+		server.runOnServer(s -> {
+			double up = player(s).getY() - start[1];
+			if (up < 2.5) throw new AssertionError("Not standing on the pillar: " + up + " blocks up");
+		});
+		ctx.waitTicks(120);
+		server.runOnServer(s -> {
+			if (player(s).getY() - start[1] > 0.5) throw new AssertionError("Pillar didn't sink back");
+		});
+
+		// Shockwave: a cow in front is hit, a cow to the side isn't.
+		ctx.getInput().lookAt(0, 0);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(start[0], start[1], start[2]);
+			ids[0] = cow(p.level(), start[0], start[1], start[2] + 4);
+			ids[1] = cow(p.level(), start[0] + 4, start[1], start[2]);
+		});
+		ctx.waitTicks(2);
+		server.runCommand("elementals cast shockwave @a");
+		ctx.waitTicks(6);
+		ctx.takeScreenshot("elementals_shockwave");
+		ctx.waitTicks(15);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Cow front = cowById(p, ids[0]), side = cowById(p, ids[1]);
+			if (front == null || front.getHealth() >= front.getMaxHealth()) throw new AssertionError("Shockwave missed the cow in front");
+			if (side == null || side.getHealth() < side.getMaxHealth()) throw new AssertionError("Shockwave hit the cow to the side");
+			front.discard();
+			side.discard();
+		});
+
+		server.runCommand("elementals chi infinite @a");
+		server.runCommand("elementals style water @a");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 
 	private static void checkSkillBook(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
