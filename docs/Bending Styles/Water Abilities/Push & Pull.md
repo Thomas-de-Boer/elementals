@@ -1,0 +1,22 @@
+# Push & Pull
+
+A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
+
+| Keys | Chi | Pouch uses | Learned from |
+|---|---|---|---|
+| 1, 2 (**Z X**) | 15 | 1 | known from the start |
+
+## What it does
+- A wave 3 wide and about 6 blocks forward, along the ground in the direction you look.
+- Knocks mobs back, 1 heart of damage.
+
+## How it looks
+- A surge of water cubes along the line (see [[Water Rendering]]), as one solid body instead of particles.
+
+## Failures
+- **Weak version:** a shorter wave.
+- Other failures: see [[Water Abilities#Wrong sequences]].
+
+## Open points
+- All numbers are a starting point to tune.
+- The exact shape of the surge is set from the look preview. Not decided yet.
