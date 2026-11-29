@@ -19,6 +19,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 
@@ -47,6 +49,8 @@ public class WaterWallEntity extends Entity {
 	private static final EntityDataAccessor<Integer> DATA_HEIGHT = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_DROPPING = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.BOOLEAN);
 
+	/** Server side: players who still hold left click since firing (a wall raised later only stays while this holds). */
+	private static final Set<UUID> HOLDING = new HashSet<>();
 	/** Server side: the wall each player is holding. */
 	private static final Map<UUID, WaterWallEntity> HELD = new HashMap<>();
 
@@ -113,10 +117,24 @@ public class WaterWallEntity extends Entity {
 		wall.entityData.set(DATA_OWNER, player.getId());
 		wall.entityData.set(DATA_HEIGHT, height);
 		wall.owner = player.getUUID();
-		if (player.level().addFreshEntity(wall)) HELD.put(wall.owner, wall);
+		if (!player.level().addFreshEntity(wall)) return;
+		HELD.put(wall.owner, wall);
+		// Let go before the water arrived: the wall rises and falls right away.
+		if (!HOLDING.contains(wall.owner)) wall.drop();
 	}
 
-	/** The player let go of left click: their wall drops. */
+	/** The player fired with left click and is holding it. */
+	public static void startHolding(ServerPlayer player) {
+		HOLDING.add(player.getUUID());
+	}
+
+	/** The player let go of left click (or left the game): their wall drops. */
+	public static void stopHolding(ServerPlayer player) {
+		HOLDING.remove(player.getUUID());
+		release(player);
+	}
+
+	/** Drops the player's wall, if they have one. */
 	public static void release(ServerPlayer player) {
 		WaterWallEntity wall = HELD.get(player.getUUID());
 		if (wall != null) wall.drop();
@@ -166,7 +184,7 @@ public class WaterWallEntity extends Entity {
 			return;
 		}
 		ServerPlayer player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-		if (player == null || !player.isAlive() || player.level() != level || tickCount > MAX_HOLD_TICKS
+		if (player == null || !player.isAlive() || player.level() != level || tickCount > MAX_HOLD_TICKS || !HOLDING.contains(owner)
 				|| !Chi.tryUse(player, CHI_PER_SECOND / 20f)) {
 			drop();
 			return;

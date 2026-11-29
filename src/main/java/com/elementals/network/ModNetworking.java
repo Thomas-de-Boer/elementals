@@ -172,14 +172,18 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStyle.TYPE, (payload, context) -> chooseFirstStyle(context.player(), payload.style()));
 		ServerPlayNetworking.registerGlobalReceiver(SelectAbility.TYPE, (payload, context) -> SequenceInput.select(context.player(), payload.ability()));
 		ServerPlayNetworking.registerGlobalReceiver(PressBendKey.TYPE, (payload, context) -> SequenceInput.press(context.player(), payload.key()));
-		ServerPlayNetworking.registerGlobalReceiver(FireAbility.TYPE, (payload, context) -> SequenceInput.fire(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(FireAbility.TYPE, (payload, context) -> {
+			WaterWallEntity.startHolding(context.player());
+			SequenceInput.fire(context.player());
+		});
 		ServerPlayNetworking.registerGlobalReceiver(BurnSequence.TYPE, (payload, context) ->
 				SequenceInput.burn(context.player(), SequenceInput.BurnReason.CLIENT));
 		ServerPlayNetworking.registerGlobalReceiver(ReadSkillBook.TYPE, (payload, context) -> learnFromBook(context.player(), payload.ability()));
-		ServerPlayNetworking.registerGlobalReceiver(ReleaseFire.TYPE, (payload, context) -> WaterWallEntity.release(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(ReleaseFire.TYPE, (payload, context) -> WaterWallEntity.stopHolding(context.player()));
 
 		// First join: a player without a style must choose one.
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> openPickerIfNeeded(handler.getPlayer()));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> WaterWallEntity.stopHolding(handler.getPlayer()));
 	}
 
 	public static void openPickerIfNeeded(ServerPlayer player) {
