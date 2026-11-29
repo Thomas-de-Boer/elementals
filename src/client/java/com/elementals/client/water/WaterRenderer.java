@@ -250,33 +250,47 @@ public final class WaterRenderer {
 		}
 	}
 
-	/** The spill wave: a ring that follows the ground (see SpillFlow), plus puddles where water got stuck. */
+	/**
+	 * The spill wave: a ring whose front moves along each ray of its SpillFlow (faster downhill), getting thinner
+	 * as it spreads; curtains where it pours over an edge, splashes where it lands or hits a block, and puddles
+	 * where it got stuck.
+	 */
 	private static void wave(SpillWaveEntity wave, float partial) {
-		float ageTicks = wave.tickCount + partial;
-		double tau = ageTicks / 20.0;
+		double age = wave.tickCount + partial;
+		double tau = age / 20.0;
 		SpillFlow flow = wave.flow();
 		int seed = wave.getId();
+		Vec3 c = wave.position();
+		double band = SpillWaveEntity.BAND;
 
-		double fade = ageTicks > SpillWaveEntity.GROW_TICKS ? (ageTicks - SpillWaveEntity.GROW_TICKS) / SpillWaveEntity.FADE_TICKS : 0;
-		if (fade < 1) {
-			double r = SpillWaveEntity.radius(ageTicks);
-			double band = SpillWaveEntity.BAND;
-			Vec3 c = wave.position();
-			int x0 = WaterVoxels.cell(c.x - r), x1 = WaterVoxels.cell(c.x + r);
-			int z0 = WaterVoxels.cell(c.z - r), z1 = WaterVoxels.cell(c.z + r);
+		// The front and how far it has faded, per ray.
+		double maxFront = 0;
+		for (int r = 0; r < SpillFlow.RAYS; r++) {
+			double stopped = flow.stoppedFor(r, age);
+			FADE[r] = stopped > 0 ? stopped / SpillWaveEntity.FADE_TICKS : 0;
+			FRONT[r] = FADE[r] >= 1 ? Double.NaN : flow.front(r, age);
+			if (!Double.isNaN(FRONT[r])) maxFront = Math.max(maxFront, FRONT[r]);
+		}
+		if (maxFront > 0) {
+			int x0 = WaterVoxels.cell(c.x - maxFront), x1 = WaterVoxels.cell(c.x + maxFront);
+			int z0 = WaterVoxels.cell(c.z - maxFront), z1 = WaterVoxels.cell(c.z + maxFront);
 			for (int ix = x0; ix <= x1; ix++) {
 				for (int iz = z0; iz <= z1; iz++) {
 					double x = WaterVoxels.center(ix), z = WaterVoxels.center(iz);
 					double dx = x - c.x, dz = z - c.z;
 					double d = Math.hypot(dx, dz);
-					if (d > r || d < r - band) continue;
-					double base = flow.levelAt(x, z);
+					if (d > maxFront) continue;
+					int r = flow.ray(x, z);
+					double f = FRONT[r];
+					if (Double.isNaN(f) || d > f || d < f - band) continue;
+					double base = flow.levelAt(r, d);
 					if (Double.isNaN(base)) continue;
-					double k = (d - (r - band)) / band;
+					double k = (d - (f - band)) / band;
 					double ang = Math.atan2(dz, dx);
-					double h = SpillWaveEntity.HEIGHT * (0.35 + 0.65 * Math.sin(Math.min(1, k * 1.15) * Math.PI * 0.85))
+					double h = SpillWaveEntity.heightAt(d) * (0.35 + 0.65 * Math.sin(Math.min(1, k * 1.15) * Math.PI * 0.85))
 							* (0.75 + 0.25 * W * Math.sin(ang * 7 + tau * 9));
-					h *= (1 - fade * 0.6) * Math.min(1, 0.4 + r);
+					double fade = FADE[r];
+					h *= (1 - fade * 0.6) * Math.min(1, 0.4 + f);
 					int yb = WaterVoxels.cell(base + 1.0E-3);
 					for (int iy = 0; iy * S < h; iy++) {
 						if (fade > 0 && hash(ix, iy, iz, seed) < fade) continue;
@@ -286,11 +300,47 @@ public final class WaterRenderer {
 			}
 		}
 
+		// Pouring over edges: a short curtain falling down, and a splash where it lands.
+		var falls = flow.falls();
+		for (int i = 0; i < falls.size(); i++) {
+			SpillFlow.Fall fall = falls.get(i);
+			double since = age - fall.arrival();
+			double fallTicks = fall.fallTicks();
+			if (since < 0 || since > fallTicks + 6) continue;
+			double height = fall.fromY() - fall.toY();
+			// The curtain's bottom moves down as the water falls; its top drains after a moment.
+			double bottom = fall.fromY() - Math.min(height, 0.5 * 0.08 * since * since);
+			double top = since > 4 ? fall.fromY() - Math.min(height, 0.5 * 0.08 * (since - 4) * (since - 4)) : fall.fromY();
+			int cx = WaterVoxels.cell(fall.x()), cz = WaterVoxels.cell(fall.z());
+			for (int iy = WaterVoxels.cell(bottom); iy <= WaterVoxels.cell(top - 1.0E-3); iy++) {
+				VOXELS.addCell(cx, iy, cz);
+				if (hash(cx, iy, cz, seed) < 0.5) VOXELS.addCell(cx, iy, cz + 1);
+			}
+			int bit = flow.bounces().size() + i;
+			if (since >= fallTicks && !wave.clientPlayed.get(bit)) {
+				wave.clientPlayed.set(bit);
+				WaterEffects.splash(new Vec3(fall.x(), fall.toY() + 0.05, fall.z()), 3, 1.0);
+			}
+		}
+
+		// Hitting a block: splash up and back.
+		var bounces = flow.bounces();
+		for (int i = 0; i < bounces.size(); i++) {
+			SpillFlow.Bounce b = bounces.get(i);
+			if (age >= b.arrival() && !wave.clientPlayed.get(i)) {
+				wave.clientPlayed.set(i);
+				double strength = SpillWaveEntity.heightAt(Math.hypot(b.x() - c.x, b.z() - c.z)) / SpillWaveEntity.HEIGHT;
+				WaterEffects.splashBack(new Vec3(b.x(), b.y() + 0.1, b.z()), -b.dx(), -b.dz(), strength < 0.5 ? 1 : 2);
+			}
+		}
+
+		// Puddles where the water got stuck.
+		double life = wave.lifeTicks();
 		for (SpillFlow.Pool pool : flow.pools()) {
-			if (!SpillWaveEntity.poolActive(pool, ageTicks)) continue;
-			double end = SpillWaveEntity.LIFE_TICKS - SpillWaveEntity.POOL_EXTRA_TICKS;
-			double poolFade = ageTicks > end ? (ageTicks - end) / SpillWaveEntity.POOL_EXTRA_TICKS : 0;
-			double grow = ease((SpillWaveEntity.radius(ageTicks) - pool.distance()) / 0.5 + 0.3);
+			if (!wave.poolActive(pool, age)) continue;
+			double end = life - SpillWaveEntity.POOL_EXTRA_TICKS;
+			double poolFade = age > end ? (age - end) / SpillWaveEntity.POOL_EXTRA_TICKS : 0;
+			double grow = ease((age - pool.arrival()) / 6 + 0.3);
 			double pr = SpillFlow.POOL_RADIUS * grow;
 			int x0 = WaterVoxels.cell(pool.x() - pr), x1 = WaterVoxels.cell(pool.x() + pr);
 			int z0 = WaterVoxels.cell(pool.z() - pr), z1 = WaterVoxels.cell(pool.z() + pr);
@@ -308,6 +358,9 @@ public final class WaterRenderer {
 			}
 		}
 	}
+
+	private static final double[] FRONT = new double[SpillFlow.RAYS];
+	private static final double[] FADE = new double[SpillFlow.RAYS];
 
 	// ---- meshing ----
 

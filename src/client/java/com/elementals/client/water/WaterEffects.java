@@ -70,6 +70,15 @@ public final class WaterEffects {
 		}
 	}
 
+	/** Loose cubes thrown up and back (direction dx, dz), like water splashing against a block. */
+	public static void splashBack(Vec3 at, double dx, double dz, int count) {
+		for (int i = 0; i < count; i++) {
+			double sp = 1 + RANDOM.nextDouble() * 1.5, side = (RANDOM.nextDouble() - 0.5) * 0.8;
+			DROPS.add(new Drop(at.x, at.y, at.z, (dx - dz * side) * sp, 2.5 + RANDOM.nextDouble() * 2, (dz + dx * side) * sp,
+					0.4 + RANDOM.nextDouble() * 0.4));
+		}
+	}
+
 	private static void drip(Vec3 at) {
 		for (int i = 0; i < 6; i++) {
 			DROPS.add(new Drop(at.x + (RANDOM.nextDouble() - 0.5) * 0.3, at.y, at.z + (RANDOM.nextDouble() - 0.5) * 0.3,
