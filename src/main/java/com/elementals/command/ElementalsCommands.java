@@ -34,6 +34,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import com.elementals.ability.AbilityHandler;
+import com.elementals.water.WaterPouch;
 import com.elementals.ability.FailureOutcome;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import java.util.Locale;
@@ -77,6 +78,23 @@ public final class ElementalsCommands {
 					(ctx, p) -> AbilityHandler.forceOutcome(p, ability(ctx), outcome)));
 		}
 
+		// /elementals cast <ability> [players]: fire an ability without typing its sequence.
+		RequiredArgumentBuilder<CommandSourceStack, String> cast = withTargets(argument("ability", StringArgumentType.word())
+				.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Abilities.all().stream().map(a -> a.id().getPath()), builder)),
+				(ctx, p) -> AbilityHandler.forceSuccess(p, ability(ctx)));
+
+		// /elementals dummy [players], dummy turret <shot> [players], dummy remove.
+		LiteralArgumentBuilder<CommandSourceStack> turret = literal("turret");
+		for (DebugDummies.Shot shot : DebugDummies.Shot.values()) {
+			turret.then(withTargets(literal(shot.commandName()), p -> DebugDummies.spawnTurret(p, shot)));
+		}
+		LiteralArgumentBuilder<CommandSourceStack> dummy = withTargets(literal("dummy"), DebugDummies::spawnTarget)
+				.then(turret)
+				.then(withTargets(literal("remove"), (ctx, p) -> {
+					int removed = DebugDummies.removeNear(p);
+					ctx.getSource().sendSuccess(() -> Component.literal("Removed " + removed + " dummies"), false);
+				}));
+
 		dispatcher.register(literal("elementals")
 				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.then(literal("info")
@@ -85,6 +103,9 @@ public final class ElementalsCommands {
 								.executes(ctx -> info(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
 				.then(style)
 				.then(literal("fail").then(fail))
+				.then(literal("cast").then(cast))
+				.then(dummy)
+				.then(withTargets(literal("water"), WaterPouch::fill))
 				.then(withTargets(literal("guide"), ModItems::giveBendingBasics))
 				.then(withTargets(literal("books"), ModItems::giveSkillBooks))
 				.then(literal("learn").then(withTargets(abilityArgument(), (ctx, p) -> setLearned(p, ability(ctx), true))))
@@ -97,6 +118,11 @@ public final class ElementalsCommands {
 						})))
 				.then(literal("chi")
 						.then(withTargets(literal("fill"), Chi::fill))
+						.then(withTargets(literal("infinite"), (ctx, p) -> {
+							boolean on = Chi.toggleInfinite(p);
+							ctx.getSource().sendSuccess(() -> Component.literal("Free chi " + (on ? "on" : "off") + " for ")
+									.append(p.getDisplayName()), false);
+						}))
 						.then(withTargets(argument("amount", FloatArgumentType.floatArg(0)),
 								(ctx, p) -> Chi.set(p, FloatArgumentType.getFloat(ctx, "amount"))))));
 	}

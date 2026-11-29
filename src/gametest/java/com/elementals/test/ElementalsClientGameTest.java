@@ -33,6 +33,11 @@ import com.elementals.entity.ModEntities;
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.WaterWallEntity;
 import java.util.List;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.Items;
+import com.elementals.entity.IceShardEntity;
+import com.elementals.entity.WaterBallEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -164,6 +169,62 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			// 5 per second, no regen while holding.
 			if (drained < 4f || drained > 6f) throw new AssertionError("Holding for 1 s drained " + drained + " chi, expected 5");
 			checkWallInFront(p);
+		});
+
+		// Attacks from the front: the arrow and the water ball are stopped, the ice shard breaks through.
+		int[] shots = new int[3];
+		float[] healthBefore = new float[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ServerLevel level = p.level();
+			healthBefore[0] = p.getHealth();
+			Vec3 eye = p.getEyePosition();
+			Vec3 from = eye.add(new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize().scale(7));
+			Vec3 dir = eye.subtract(from).normalize();
+			Arrow arrow = new Arrow(level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
+			arrow.shoot(dir.x, dir.y, dir.z, 1.6f, 0);
+			level.addFreshEntity(arrow);
+			WaterBallEntity ball = new WaterBallEntity(ModEntities.WATER_BALL, level);
+			ball.setPos(from.x + 0.5, from.y, from.z);
+			ball.shoot(dir.x, dir.y, dir.z, 1.5f, 0);
+			level.addFreshEntity(ball);
+			shots[0] = arrow.getId();
+			shots[1] = ball.getId();
+		});
+		ctx.waitTicks(12);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Entity arrow = p.level().getEntity(shots[0]);
+			if (arrow != null && walls(p).getFirst().pose().local(arrow.position()).z < 0) {
+				throw new AssertionError("Arrow went through the front of the wall");
+			}
+			Entity ball = p.level().getEntity(shots[1]);
+			if (ball != null && !ball.isRemoved()) throw new AssertionError("Water ball not stopped by the wall");
+			if (p.getHealth() < healthBefore[0]) throw new AssertionError("Hurt through the wall");
+			if (arrow != null) arrow.discard();
+
+			// Ice breaks through.
+			ServerLevel level = p.level();
+			Vec3 eye = p.getEyePosition();
+			Vec3 from = eye.add(new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize().scale(7));
+			Vec3 dir = eye.subtract(from).normalize();
+			LivingEntity shooter = (LivingEntity) level.getEntity(cow(level, from.x, from.y - 1.5, from.z));
+			IceShardEntity shard = new IceShardEntity(shooter, level, 4f);
+			healthBefore[0] = p.getHealth();
+			shard.setPos(from.x, from.y, from.z);
+			shard.shoot(dir.x, dir.y, dir.z, 2f, 0);
+			level.addFreshEntity(shard);
+			shots[2] = shard.getId();
+		});
+		ctx.waitTicks(12);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Entity shard = p.level().getEntity(shots[2]);
+			if (shard != null && !shard.isRemoved()) throw new AssertionError("Ice shard didn't get through to the player");
+			float lost = healthBefore[0] - p.getHealth();
+			if (Math.abs(lost - 2f) > 0.5f) throw new AssertionError("Ice shard through the wall did " + lost + " damage, expected half (2)");
+			p.level().getEntitiesOfClass(Cow.class, p.getBoundingBox().inflate(12)).forEach(Entity::discard);
+			p.setHealth(p.getMaxHealth());
 		});
 
 		// Turn and tilt: the wall follows.
@@ -309,6 +370,27 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			if (player(s).getHealth() >= health[0]) throw new AssertionError("/elementals fail water_whip backfire did nothing");
 			player(s).setHealth(player(s).getMaxHealth());
+		});
+
+		// Debug dummies: a target, and a turret whose water balls hit you without damage.
+		server.runCommand("elementals dummy @a");
+		server.runCommand("elementals dummy turret water_ball @a");
+		server.runOnServer(s -> health[0] = player(s).getHealth());
+		ctx.waitTicks(70);
+		ctx.takeScreenshot("elementals_dummies");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			long dummies = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(16),
+					e -> e.entityTags().contains("elementals_dummy")).size();
+			if (dummies != 2) throw new AssertionError("Expected 2 dummies, found " + dummies);
+			if (p.getHealth() < health[0]) throw new AssertionError("The turret's water ball did damage");
+		});
+		server.runCommand("elementals dummy remove @a");
+		ctx.waitTicks(2);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (!p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(16),
+					e -> e.entityTags().contains("elementals_dummy")).isEmpty()) throw new AssertionError("Dummies not removed");
 		});
 
 		// Whip again and move while the water is on its way: the stream should follow the player.

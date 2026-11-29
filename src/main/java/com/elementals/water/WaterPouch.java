@@ -59,6 +59,14 @@ public final class WaterPouch {
 		return uses(worn(player));
 	}
 
+	/** Debug (/elementals water): fills the worn pouch, putting one on if none is worn. */
+	public static void fill(ServerPlayer player) {
+		ItemStack stack = worn(player).is(ModItems.WATER_POUCH) ? worn(player).copy() : new ItemStack(ModItems.WATER_POUCH);
+		stack.set(ModComponents.POUCH_USES, MAX_USES);
+		setWorn(player, stack);
+		player.inventoryMenu.broadcastChanges();
+	}
+
 	/** Takes uses from the worn pouch. */
 	public static void use(ServerPlayer player, int amount) {
 		ItemStack stack = worn(player).copy();

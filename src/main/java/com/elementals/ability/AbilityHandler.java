@@ -58,6 +58,17 @@ public final class AbilityHandler {
 		return true;
 	}
 
+	/** Debug (/elementals cast): fires an ability as if its sequence was typed right. Needs water and chi like a real cast. */
+	public static void forceSuccess(ServerPlayer player, Ability ability) {
+		if (!player.isAlive() || player.isSpectator() || !ability.canFire(player)) return;
+		if (Chi.get(player) < ability.chiCost()) {
+			player.sendOverlayMessage(Component.translatable("message.elementals.not_enough_chi"));
+			return;
+		}
+		useChi(player, ability);
+		ability.onSuccess(player);
+	}
+
 	private static void useChi(ServerPlayer player, Ability ability) {
 		Chi.tryUse(player, ability.chiCost());
 		ability.onChiUsed(player);

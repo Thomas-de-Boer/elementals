@@ -5,6 +5,10 @@ import com.elementals.bending.BendingLevels;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
 /** Chi rules. See docs/Mechanics/Chi.md. */
 public final class Chi {
 	/** Max chi at level 1. */
@@ -52,8 +56,19 @@ public final class Chi {
 		set(player, max(player));
 	}
 
+	/** Debug (/elementals chi infinite): players whose chi is never used up. Not saved. */
+	private static final Set<UUID> INFINITE = new HashSet<>();
+
+	/** Turns free chi on or off for the player. Returns true if it is now on. */
+	public static boolean toggleInfinite(ServerPlayer player) {
+		if (INFINITE.remove(player.getUUID())) return false;
+		INFINITE.add(player.getUUID());
+		return true;
+	}
+
 	/** Uses chi if there is enough. Returns false (and uses nothing) if not. */
 	public static boolean tryUse(ServerPlayer player, float amount) {
+		if (INFINITE.contains(player.getUUID())) return true;
 		float current = get(player);
 		if (current < amount) return false;
 		set(player, current - amount);
