@@ -177,6 +177,28 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			if (wall.getY() > p.getEyeY() - 1) throw new AssertionError("Wall not tilted down: wall y " + wall.getY() + ", eye y " + p.getEyeY());
 		});
 
+		// Under a low ceiling: the wall squishes against it instead of poking out on top.
+		BlockPos[] ceiling = new BlockPos[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			ceiling[0] = BlockPos.containing(p.getX(), p.getEyeY() + 1, p.getZ());
+			for (int x = -5; x <= -1; x++) {
+				for (int z = -3; z <= 3; z++) {
+					p.level().setBlock(ceiling[0].offset(x, 0, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+		});
+		ctx.getInput().lookAt(90, 0);
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("elementals_water_wall_ceiling");
+		server.runOnServer(s -> {
+			for (int x = -5; x <= -1; x++) {
+				for (int z = -3; z <= 3; z++) {
+					player(s).level().setBlock(ceiling[0].offset(x, 0, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+		});
+
 		// Let go: the wall falls and is gone, with no water left behind.
 		ctx.getInput().releaseKey(options -> options.keyAttack);
 		sp.getConnection().waitForServerboundPackets();
