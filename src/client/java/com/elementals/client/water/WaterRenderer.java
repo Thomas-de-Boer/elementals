@@ -81,7 +81,7 @@ public final class WaterRenderer {
 		double now = now(level);
 
 		VOXELS.begin(level, BlockPos.containing(cam));
-		WaterEffects.collect(VOXELS, level, now);
+		WaterEffects.collect(VOXELS, level, now, partial);
 		for (Entity e : level.entitiesForRendering()) {
 			if (e.position().distanceToSqr(cam) > ENTITY_RANGE * ENTITY_RANGE) continue;
 			if (e instanceof WaterBallEntity ball) ball(ball, partial, now);

@@ -49,6 +49,7 @@ All numbers are a starting point to tune later. The book abilities may change af
   - **Via you:** for [[Water Whip]], [[Water Ball]] and [[Push & Pull]] the water first comes to you, then the attack starts from there.
   - **Straight to the attack:** for the [[Water Wall]] the water flies straight to where the wall rises.
   - Failed sequences that use chi (backfire, miss, spill, weak, random direction) also wait for the water, which comes to you.
+- **The water sticks to you:** while it is on its way, the stream's end and the gathered water move with you (or with your wall). The whip starts from you too, also when you move.
 - **Below your view:** water gathers at a point a bit below your eyes and in front of you, slightly to the right (the *bending point*). The whip and the ball start there, so they don't block your view.
 - **Splashes** are loose water cubes that fall and disappear.
 - **Ice** ([[Freeze]], [[Ice Wall]], [[Ice Spikes]]) keeps its current look for now. It gets its new look after the water look is done.

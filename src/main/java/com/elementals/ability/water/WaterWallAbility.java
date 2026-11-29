@@ -2,6 +2,7 @@ package com.elementals.ability.water;
 
 import com.elementals.ability.BendKey;
 import com.elementals.entity.WaterWallEntity;
+import com.elementals.water.WaterFxAnchor;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -17,6 +18,11 @@ import java.util.List;
 public final class WaterWallAbility extends WaterAbility {
 	public WaterWallAbility() {
 		super("water_wall", 30, 3, List.of(BendKey.THIRD, BendKey.THIRD, BendKey.FIRST), false);
+	}
+
+	@Override
+	protected WaterFxAnchor streamAnchor() {
+		return WaterFxAnchor.WALL;
 	}
 
 	@Override

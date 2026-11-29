@@ -1,7 +1,11 @@
 package com.elementals.client.water;
 
 import com.elementals.network.ModNetworking;
+import com.elementals.entity.WaterWallEntity;
+import com.elementals.water.WaterFxAnchor;
 import com.elementals.water.WaterFxKind;
+import com.elementals.water.WaterSource;
+import net.minecraft.world.entity.Entity;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -29,6 +33,9 @@ public final class WaterEffects {
 	private static final RandomSource RANDOM = RandomSource.create();
 	/** Time of the last update, to step the loose cubes. */
 	private static double lastNow = Double.NaN;
+	/** The level and partial tick of the frame being drawn, for anchored effects. */
+	private static Level level;
+	private static float partial;
 
 	private WaterEffects() {
 	}
@@ -46,8 +53,8 @@ public final class WaterEffects {
 
 	private static void play(ModNetworking.PlayWaterFx fx, double now) {
 		switch (fx.kind()) {
-			case STREAM -> EFFECTS.add(new Stream(now, fx.from(), fx.to(), fx.extra()));
-			case WHIP -> EFFECTS.add(new Whip(now, fx.from(), fx.to()));
+			case STREAM -> EFFECTS.add(new Stream(now, fx.from(), new Anchor(fx.to(), fx.follow(), fx.anchor()), fx.extra()));
+			case WHIP -> EFFECTS.add(new Whip(now, new Anchor(fx.from(), fx.follow(), fx.anchor()), fx.to()));
 			case SURGE -> EFFECTS.add(new Surge(now, fx.from(), fx.to(), fx.extra()));
 			case SPLASH -> splash(fx.from(), Math.max(1, (int) fx.extra()), 2.2);
 			case DRIP -> drip(fx.from());
@@ -71,7 +78,9 @@ public final class WaterEffects {
 	}
 
 	/** Steps the loose cubes and adds every live effect's cubes to {@code voxels}. */
-	static void collect(WaterVoxels voxels, Level level, double now) {
+	static void collect(WaterVoxels voxels, Level level, double now, float partial) {
+		WaterEffects.level = level;
+		WaterEffects.partial = partial;
 		double dt = Double.isNaN(lastNow) ? 0 : Math.max(0, Math.min(0.1, now - lastNow));
 		lastNow = now;
 
@@ -101,30 +110,56 @@ public final class WaterEffects {
 	}
 
 	/**
+	 * A point that sticks to a bender (their bending point, or their wall's middle) while they move.
+	 * Keeps the last known position if the bender is gone, and the sent position if it follows nothing.
+	 */
+	private static final class Anchor {
+		private final int follow;
+		private final WaterFxAnchor kind;
+		private Vec3 last;
+
+		Anchor(Vec3 sent, int follow, WaterFxAnchor kind) {
+			this.last = sent;
+			this.follow = follow;
+			this.kind = kind;
+		}
+
+		Vec3 now() {
+			if (kind == WaterFxAnchor.NONE || follow < 0 || level == null) return last;
+			Entity bender = level.getEntity(follow);
+			if (bender == null) return last;
+			last = kind == WaterFxAnchor.WALL ? WaterWallEntity.poseFor(bender, partial).center() : WaterSource.bendingPoint(bender, partial);
+			return last;
+		}
+	}
+
+	/**
 	 * Water pulled from a source: a solid tube whose head reaches the target after the travel time (when the
-	 * attack happens), with the tail following. A small ball shows at the target for a moment.
+	 * attack happens), with the tail following. The target sticks to the bender, so the water follows them.
+	 * A small ball shows at the target for a moment.
 	 */
 	private static final class Stream extends Effect {
-		private final double[] a, b, c;
+		private final double[] a;
+		private final Anchor target;
 		private final double travel;
-		private final boolean longEnough;
 
-		Stream(double start, Vec3 from, Vec3 to, double travel) {
+		Stream(double start, Vec3 from, Anchor target, double travel) {
 			super(start);
 			this.travel = travel > 0 ? travel : 0.45;
+			this.target = target;
 			a = new double[]{from.x, from.y, from.z};
-			b = new double[]{to.x, to.y, to.z};
-			double d = from.distanceTo(to);
-			// A low arc, so the stream stays out of your view.
-			c = new double[]{(from.x + to.x) / 2, Math.max(from.y, to.y) + Math.min(1.2, d * 0.25), (from.z + to.z) / 2};
-			longEnough = d > 0.6;
 		}
 
 		@Override
 		boolean draw(WaterVoxels v, double tau) {
 			double t = start + tau;
 			if (tau > travel * 1.65 + 0.3) return false;
-			if (longEnough) {
+			Vec3 to = target.now();
+			double[] b = {to.x, to.y, to.z};
+			double d = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]));
+			if (d > 0.6) {
+				// A low arc, so the stream stays out of your view.
+				double[] c = {(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + Math.min(1.2, d * 0.25), (a[2] + b[2]) / 2};
 				double head = ease(tau / travel), tail = ease((tau - 0.65 * travel) / travel);
 				double r = WaterLook.PULL_TUBE_RADIUS;
 				v.tube(u -> {
@@ -141,17 +176,19 @@ public final class WaterEffects {
 		}
 	}
 
-	/** Water Whip: lashes out from the bending point along a low curve, hits, pulls back. Thinner towards the tip. */
+	/**
+	 * Water Whip: lashes out from the bending point along a low curve, hits, pulls back. Thinner towards the tip.
+	 * The start sticks to the bender, so it moves with them.
+	 */
 	private static final class Whip extends Effect {
-		private final double[] a, b, side;
+		private final Anchor from;
+		private final double[] b;
 		private boolean hit;
 
-		Whip(double start, Vec3 from, Vec3 to) {
+		Whip(double start, Anchor from, Vec3 to) {
 			super(start);
-			a = new double[]{from.x, from.y, from.z};
+			this.from = from;
 			b = new double[]{to.x, to.y, to.z};
-			double dx = to.x - from.x, dz = to.z - from.z, l = Math.max(1e-4, Math.hypot(dx, dz));
-			side = new double[]{-dz / l, 0, dx / l};
 		}
 
 		@Override
@@ -165,7 +202,11 @@ public final class WaterEffects {
 				hit = true;
 				splash(new Vec3(b[0], b[1], b[2]), 16, 1.8);
 			}
-			double t = start + tau;
+			Vec3 start = from.now();
+			double[] a = {start.x, start.y, start.z};
+			double dx = b[0] - a[0], dz = b[2] - a[2], l = Math.max(1e-4, Math.hypot(dx, dz));
+			double[] side = {-dz / l, 0, dx / l};
+			double t = this.start + tau;
 			double lash = tau < 0.3 ? 1.6 * (1 - head) + 0.3 : -0.5;
 			// Sags sideways and a little down, so the whip stays below your view.
 			double[] c = {(a[0] + b[0]) / 2 + side[0] * lash, (a[1] + b[1]) / 2 - 0.35, (a[2] + b[2]) / 2 + side[2] * lash};

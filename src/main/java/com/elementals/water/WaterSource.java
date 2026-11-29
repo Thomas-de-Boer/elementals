@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
@@ -49,10 +50,15 @@ public final class WaterSource {
 	 * the right, so it doesn't block your view. See docs/Bending Styles/Water Abilities.md "Shared look".
 	 */
 	public static Vec3 bendingPoint(Player player) {
-		double yaw = Math.toRadians(player.getYRot());
+		return bendingPoint(player, 1);
+	}
+
+	/** The bending point at a partial tick (smooth between ticks, for drawing). */
+	public static Vec3 bendingPoint(Entity player, float partialTick) {
+		double yaw = Math.toRadians(player.getViewYRot(partialTick));
 		double fx = -Math.sin(yaw), fz = Math.cos(yaw);
 		double rx = -fz, rz = fx; // to the right of the look direction
-		return player.getEyePosition().add(fx * 0.7 + rx * 0.25, -0.65, fz * 0.7 + rz * 0.25);
+		return player.getEyePosition(partialTick).add(fx * 0.7 + rx * 0.25, -0.65, fz * 0.7 + rz * 0.25);
 	}
 
 	public static Vec3 handPosition(ServerPlayer player) {

@@ -9,6 +9,7 @@ import com.elementals.entity.ModEntities;
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.water.WaterPouch;
 import com.elementals.water.WaterSource;
+import com.elementals.water.WaterFxAnchor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -68,6 +69,11 @@ public abstract class WaterAbility extends Ability {
 		return false;
 	}
 
+	/** What {@link #streamTarget} sticks to while the water is on its way (it follows the bender). */
+	protected WaterFxAnchor streamAnchor() {
+		return WaterFxAnchor.BENDING_POINT;
+	}
+
 	/**
 	 * Where the water from the source flies to on a successful (or weak, or random direction) cast.
 	 * Default: to you, at the bending point below your view. The Water Wall sends it straight to the wall.
@@ -88,36 +94,36 @@ public abstract class WaterAbility extends Ability {
 	 * Sends the water from its source (found in {@link #onChiUsed}) to {@code target} and runs {@code action}
 	 * when it arrives. See docs/Bending Styles/Water Abilities.md "Shared look".
 	 */
-	private void whenWaterArrives(ServerPlayer player, Vec3 target, Consumer<ServerPlayer> action) {
+	private void whenWaterArrives(ServerPlayer player, Vec3 target, WaterFxAnchor anchor, Consumer<ServerPlayer> action) {
 		Vec3 from = pulled.remove(player.getUUID());
 		if (from == null) {
 			action.accept(player);
 			return;
 		}
 		int ticks = Math.clamp(Math.round(from.distanceTo(target) / WATER_SPEED * 20), MIN_TRAVEL_TICKS, MAX_TRAVEL_TICKS);
-		WaterFx.stream(player.level(), from, target, ticks / 20f);
+		WaterFx.stream(player.level(), from, target, ticks / 20f, player, anchor);
 		PendingCasts.schedule(player, ticks, action);
 	}
 
 	private void toYouThen(ServerPlayer player, Consumer<ServerPlayer> action) {
-		whenWaterArrives(player, WaterSource.bendingPoint(player), action);
+		whenWaterArrives(player, WaterSource.bendingPoint(player), WaterFxAnchor.BENDING_POINT, action);
 	}
 
 	// Every outcome that used chi waits for the water. The look direction is read when the water arrives.
 
 	@Override
 	protected final void onSuccess(ServerPlayer player) {
-		whenWaterArrives(player, streamTarget(player), p -> cast(p, p.getLookAngle(), 1f));
+		whenWaterArrives(player, streamTarget(player), streamAnchor(), p -> cast(p, p.getLookAngle(), 1f));
 	}
 
 	@Override
 	protected final void onWeak(ServerPlayer player) {
-		whenWaterArrives(player, streamTarget(player), p -> cast(p, p.getLookAngle(), WEAK_STRENGTH));
+		whenWaterArrives(player, streamTarget(player), streamAnchor(), p -> cast(p, p.getLookAngle(), WEAK_STRENGTH));
 	}
 
 	@Override
 	protected final void onRandomDirection(ServerPlayer player, Vec3 direction) {
-		whenWaterArrives(player, streamTarget(player), p -> cast(p, direction, 1f));
+		whenWaterArrives(player, streamTarget(player), streamAnchor(), p -> cast(p, direction, 1f));
 	}
 
 	@Override

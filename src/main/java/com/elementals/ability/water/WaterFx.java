@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import com.elementals.network.ModNetworking;
 import com.elementals.water.WaterFxKind;
+import com.elementals.water.WaterFxAnchor;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
@@ -31,20 +32,25 @@ public final class WaterFx {
 
 	/** Asks the clients near {@code at} to play a bent-water effect (drawn as water cubes, see docs/Tech/Water Rendering.md). */
 	public static void play(ServerLevel level, WaterFxKind kind, Vec3 at, Vec3 to, float extra) {
-		ModNetworking.PlayWaterFx payload = new ModNetworking.PlayWaterFx(kind, at, to, extra);
+		play(level, kind, at, to, extra, -1, WaterFxAnchor.NONE);
+	}
+
+	/** Like {@link #play(ServerLevel, WaterFxKind, Vec3, Vec3, float)}, with one end sticking to entity {@code follow}. */
+	public static void play(ServerLevel level, WaterFxKind kind, Vec3 at, Vec3 to, float extra, int follow, WaterFxAnchor anchor) {
+		ModNetworking.PlayWaterFx payload = new ModNetworking.PlayWaterFx(kind, at, to, extra, follow, anchor);
 		for (ServerPlayer p : PlayerLookup.around(level, at, FX_RANGE)) {
 			if (ServerPlayNetworking.canSend(p, ModNetworking.PlayWaterFx.TYPE)) ServerPlayNetworking.send(p, payload);
 		}
 	}
 
 	/** Water pulled from a source to where it is used, as one solid tube that arrives after {@code seconds}. */
-	static void stream(ServerLevel level, Vec3 from, Vec3 to, float seconds) {
-		play(level, WaterFxKind.STREAM, from, to, seconds);
+	static void stream(ServerLevel level, Vec3 from, Vec3 to, float seconds, Entity bender, WaterFxAnchor anchor) {
+		play(level, WaterFxKind.STREAM, from, to, seconds, bender.getId(), anchor);
 	}
 
-	/** The Water Whip lashing from the hand to where it hits. */
-	static void whip(ServerLevel level, Vec3 hand, Vec3 end) {
-		play(level, WaterFxKind.WHIP, hand, end, 0);
+	/** The Water Whip lashing from the bender's bending point (it follows them) to where it hits. */
+	static void whip(ServerLevel level, Vec3 hand, Vec3 end, Entity bender) {
+		play(level, WaterFxKind.WHIP, hand, end, 0, bender.getId(), WaterFxAnchor.BENDING_POINT);
 	}
 
 	/** The Push &amp; Pull surge along the ground. {@code direction} must be flat and unit length. */

@@ -16,6 +16,7 @@ import com.elementals.chi.Chi;
 import com.elementals.item.ModItems;
 import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.WaterFxKind;
+import com.elementals.water.WaterFxAnchor;
 import net.minecraft.world.phys.Vec3;
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -130,13 +131,16 @@ public final class ModNetworking {
 	}
 
 	/** Server -> client: play a short bent-water effect. See docs/Tech/Water Rendering.md. */
-	public record PlayWaterFx(WaterFxKind kind, Vec3 from, Vec3 to, float extra) implements CustomPacketPayload {
+	/** {@code follow}: entity id of the bender the effect sticks to ({@code anchor}), or -1. */
+	public record PlayWaterFx(WaterFxKind kind, Vec3 from, Vec3 to, float extra, int follow, WaterFxAnchor anchor) implements CustomPacketPayload {
 		public static final Type<PlayWaterFx> TYPE = new Type<>(Elementals.id("play_water_fx"));
 		public static final StreamCodec<ByteBuf, PlayWaterFx> CODEC = StreamCodec.composite(
 				ByteBufCodecs.idMapper(i -> WaterFxKind.values()[i], WaterFxKind::ordinal), PlayWaterFx::kind,
 				Vec3.STREAM_CODEC, PlayWaterFx::from,
 				Vec3.STREAM_CODEC, PlayWaterFx::to,
 				ByteBufCodecs.FLOAT, PlayWaterFx::extra,
+				ByteBufCodecs.VAR_INT, PlayWaterFx::follow,
+				ByteBufCodecs.idMapper(i -> WaterFxAnchor.values()[i], WaterFxAnchor::ordinal), PlayWaterFx::anchor,
 				PlayWaterFx::new);
 
 		@Override
