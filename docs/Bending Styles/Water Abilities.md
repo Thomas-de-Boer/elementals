@@ -43,7 +43,7 @@ All numbers are a starting point to tune later. The book abilities may change af
 ## Shared look
 **Status:** decided, not built yet (see [[Water Rendering]]). This also goes for the held [[Water Wall]] and the spill wave.
 
-- All bent water is built from small water cubes, a quarter block each. The cubes use the vanilla water texture, which runs across the cubes so it reads as one body of water. See [[Water Rendering]].
+- All bent water is built from small water cubes, an eighth of a block each. The cubes use the vanilla water texture, which runs across the cubes so it reads as one body of water. See [[Water Rendering]].
 - **Pulling water from a source:** before each ability, the water comes from its source (the water block, or your hand for a bucket or pouch) to you as **one solid, unbroken tube** of water cubes, and gathers at your hand.
 - **Splashes** are loose water cubes that fall and disappear.
 - **Ice** ([[Freeze]], [[Ice Wall]], [[Ice Spikes]]) keeps its current look for now. It gets its new look after the water look is done.

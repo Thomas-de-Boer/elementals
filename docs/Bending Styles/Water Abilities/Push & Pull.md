@@ -19,4 +19,4 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
 ## Open points
 - All numbers are a starting point to tune.
-- The exact shape of the surge is set from the look preview. Not decided yet.
+- The exact shape of the surge is not decided yet. Look values: [[Water Rendering#Look settings]].

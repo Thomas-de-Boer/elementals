@@ -5,7 +5,7 @@ How bent water looks in the game. Applies to all [[Water Abilities]]. Ice comes 
 **Status:** decided, not built yet. Until it is built, the game still uses particles and water blocks.
 
 ## The look
-- **Blocky, but close to the series.** Bent water is not particles and not full water blocks. It is built from small water cubes, a **quarter block** each (4 x 4 = 16 on one face of a block, 64 in a full block).
+- **Blocky, but close to the series.** Bent water is not particles and not full water blocks. It is built from small water cubes, an **eighth of a block** each (2 pixels; 8 x 8 = 64 on one face of a block, 512 in a full block).
 - The cubes use the **vanilla animated water texture**, see-through and tinted by the biome like normal water.
 - **The texture connects across cubes.** Each cube face shows the part of the water texture that belongs at that spot in the world, and faces between two water cubes are not drawn. A group of cubes reads as one body of water with a blocky outline.
 - All bent water sits on one shared world grid, so a stream, a wall and a ball that touch merge into one shape.
@@ -13,7 +13,22 @@ How bent water looks in the game. Applies to all [[Water Abilities]]. Ice comes 
 
 ## Look preview
 - A 3D preview page was made to try the look before building it: an interactive page that shows the stream, the water ball, the held wall, the whip and the spill wave. It has sliders for cube size, how see-through the water is, wobble and stream thickness.
-- The values chosen there become the values in the mod. Not decided yet.
+- The values chosen there are in [[#Look settings]] below. Preview: https://claude.ai/artifact/SpunHcp4uiiTonpNQ1Rgrj (private to the owner).
+
+## Look settings
+Chosen in the look preview on 2026-11-29. Change them here, and the mod is updated to match. They live as constants in the code (see [[Code Overview]]).
+
+There are two groups. **Bent water** is used by [[Water Whip]], [[Water Ball]], [[Water Wall]], [[Push & Pull]] and the spill wave. **Pull from source** is the water that comes from a source to your hand before each ability.
+
+| Setting | Bent water | Pull from source |
+|---|---|---|
+| Cube size | 1/8 block | 1/8 block |
+| See-through | 30% clear (alpha 0.7) | 30% clear (alpha 0.7) |
+| Wobble | 1.0 (normal) | 1.0 (normal) |
+| Thickness (tube radius) | 0.5 blocks (whip is 1 block wide) | 0.25 blocks (stream is half a block wide) |
+| Texture connects across cubes | yes | yes |
+
+Other sizes, not set in the preview: the [[Water Ball]] has a radius of 0.4 blocks; the [[Water Wall]] is 1 block thick and its top ripples by up to 0.375 blocks.
 
 ## How it is built (plan)
 - Client side, the water is drawn as a custom mesh each frame, using Fabric's `LevelRenderEvents.COLLECT_SUBMITS` and `submitCustomGeometry`.

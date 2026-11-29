@@ -17,7 +17,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 - Arrows and other projectiles that fly into the wall are stopped.
 
 ## How it looks
-- Built from small water cubes, a quarter block each (see [[Water Rendering]]).
+- Built from small water cubes, an eighth of a block each (see [[Water Rendering]]).
 - The top edge is wavy and keeps rippling, like a wave someone is holding up. The front and back ripple a little too.
 - Dropping takes about half a second: the cubes fall to the ground and splash into loose cubes that disappear.
 
@@ -27,4 +27,4 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
 ## Open points
 - All numbers are a starting point to tune.
-- The final look values (cube size, how see-through, wobble) are set from the look preview. Not decided yet.
+- The look values are in [[Water Rendering#Look settings]].
