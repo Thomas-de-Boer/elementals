@@ -26,11 +26,13 @@ public class Elementals implements ModInitializer {
 	public void onInitialize() {
 		BendingAttachments.init();
 		ModComponents.init();
+		com.elementals.effect.ModEffects.init();
 		Abilities.init();
 		ModItems.init();
 		ModEntities.init();
 		WaterPouch.init();
 		BentBlocks.init();
+		com.elementals.earth.Tunnels.init();
 		ModNetworking.init();
 		SequenceInput.init();
 		ChiRegen.init();

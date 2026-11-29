@@ -36,20 +36,41 @@ public final class ModItems {
 	public static final SkillBookItem FREEZE_BOOK = skillBook(Abilities.FREEZE);
 	public static final SkillBookItem ICE_WALL_BOOK = skillBook(Abilities.ICE_WALL);
 	public static final SkillBookItem ICE_SPIKES_BOOK = skillBook(Abilities.ICE_SPIKES);
-	public static final List<SkillBookItem> SKILL_BOOKS = List.of(FREEZE_BOOK, ICE_WALL_BOOK, ICE_SPIKES_BOOK);
+	public static final SkillBookItem EARTH_ARMOR_BOOK = skillBook(Abilities.EARTH_ARMOR);
+	public static final SkillBookItem EARTH_TRAP_BOOK = skillBook(Abilities.EARTH_TRAP);
+	public static final SkillBookItem TUNNEL_BOOK = skillBook(Abilities.TUNNEL);
+	public static final List<SkillBookItem> SKILL_BOOKS = List.of(FREEZE_BOOK, ICE_WALL_BOOK, ICE_SPIKES_BOOK,
+			EARTH_ARMOR_BOOK, EARTH_TRAP_BOOK, TUNNEL_BOOK);
 
 	/** Number of pages in the Bending Basics book (book.elementals.bending_basics.page.1 ... N). */
 	public static final int BENDING_BASICS_PAGES = 8;
 	/** Extra Bending Basics pages for waterbenders (book.elementals.bending_basics.water.page.1 ... N). */
 	public static final int BENDING_BASICS_WATER_PAGES = 3;
+	/** Extra Bending Basics pages for earthbenders (book.elementals.bending_basics.earth.page.1 ... N). */
+	public static final int BENDING_BASICS_EARTH_PAGES = 3;
 
 	/** Chance for each skill book to be in one of these vanilla chests. */
 	private static final float BOOK_CHANCE = 0.1f;
-	private static final Set<ResourceKey<LootTable>> BOOK_CHESTS = Set.of(
+	/** Water books: igloos, ocean ruins and shipwrecks. */
+	private static final Set<ResourceKey<LootTable>> WATER_BOOK_CHESTS = Set.of(
 			BuiltInLootTables.IGLOO_CHEST,
 			BuiltInLootTables.UNDERWATER_RUIN_SMALL,
 			BuiltInLootTables.UNDERWATER_RUIN_BIG,
 			BuiltInLootTables.SHIPWRECK_SUPPLY);
+	/** Earth books: mineshafts, dungeons and stronghold corridors. */
+	private static final Set<ResourceKey<LootTable>> EARTH_BOOK_CHESTS = Set.of(
+			BuiltInLootTables.ABANDONED_MINESHAFT,
+			BuiltInLootTables.SIMPLE_DUNGEON,
+			BuiltInLootTables.STRONGHOLD_CORRIDOR);
+
+	/** The chests a book can be found in, by its style. */
+	private static Set<ResourceKey<LootTable>> bookChests(SkillBookItem book) {
+		return switch (book.ability().style()) {
+			case WATER -> WATER_BOOK_CHESTS;
+			case EARTH -> EARTH_BOOK_CHESTS;
+			default -> Set.of();
+		};
+	}
 
 	private ModItems() {
 	}
@@ -65,8 +86,9 @@ public final class ModItems {
 
 	public static void init() {
 		LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-			if (!source.isBuiltin() || !BOOK_CHESTS.contains(key)) return;
+			if (!source.isBuiltin()) return;
 			for (SkillBookItem book : SKILL_BOOKS) {
+				if (!bookChests(book).contains(key)) continue;
 				tableBuilder.withPool(LootPool.lootPool()
 						.when(LootItemRandomChanceCondition.randomChance(BOOK_CHANCE))
 						.add(LootItem.lootTableItem(book)));

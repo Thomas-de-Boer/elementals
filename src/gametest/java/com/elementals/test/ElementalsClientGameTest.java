@@ -849,9 +849,118 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			side.discard();
 		});
 
+		checkEarthBooks(ctx, sp, server, start);
+
 		server.runCommand("elementals chi infinite @a");
 		server.runCommand("elementals style water @a");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	/** Earth Armor, Earth Trap and Tunnel (the earth book abilities). Free chi is on. */
+	private static void checkEarthBooks(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server, double[] start) {
+		server.runCommand("elementals learn earth_armor @a");
+		server.runCommand("elementals learn earth_trap @a");
+		server.runCommand("elementals learn tunnel @a");
+		server.runOnServer(s -> player(s).teleportTo(start[0], start[1], start[2]));
+		sp.getConnection().waitForClientboundPackets();
+		ctx.getInput().lookAt(0, 0);
+		ctx.waitTicks(2);
+
+		// Earth Armor: the effect, with its armor, and the plates on you.
+		server.runCommand("elementals cast earth_armor @a");
+		ctx.waitTicks(15);
+		ctx.takeScreenshot("elementals_earth_armor");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (!p.hasEffect(com.elementals.effect.ModEffects.EARTH_ARMOR)) throw new AssertionError("No Earth Armor effect");
+			if (p.getArmorValue() < 8) throw new AssertionError("Earth Armor gives " + p.getArmorValue() + " armor, expected 8");
+			if (p.level().getEntitiesOfClass(com.elementals.entity.EarthArmorEntity.class, p.getBoundingBox().inflate(2)).isEmpty()) {
+				throw new AssertionError("No Earth Armor plates");
+			}
+			p.removeEffect(com.elementals.effect.ModEffects.EARTH_ARMOR);
+		});
+		ctx.waitTicks(5);
+
+		// Earth Trap: the cow in the crosshair can't move.
+		int[] cow = new int[1];
+		double[] cowStart = new double[3];
+		server.runOnServer(s -> {
+			cow[0] = cow(player(s).level(), start[0], start[1], start[2] + 6);
+			cowById(player(s), cow[0]).setNoAi(false);
+		});
+		ctx.waitTicks(2);
+		server.runCommand("elementals cast earth_trap @a");
+		ctx.waitTicks(12);
+		ctx.takeScreenshot("elementals_earth_trap");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Cow c = cowById(p, cow[0]);
+			if (p.level().getEntitiesOfClass(com.elementals.entity.EarthTrapEntity.class, c.getBoundingBox().inflate(1)).isEmpty()) {
+				throw new AssertionError("No Earth Trap at the cow");
+			}
+			cowStart[0] = c.getX();
+			cowStart[2] = c.getZ();
+			c.push(0.8, 0, 0);
+		});
+		ctx.waitTicks(10);
+		server.runOnServer(s -> {
+			Cow c = cowById(player(s), cow[0]);
+			double moved = Math.hypot(c.getX() - cowStart[0], c.getZ() - cowStart[2]);
+			if (moved > 0.3) throw new AssertionError("Trapped cow moved " + moved);
+			c.discard();
+		});
+
+		// Tunnel: hold left click and walk into a stone hill; it opens, closes behind, and is all back afterwards.
+		BlockPos[] hill = new BlockPos[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			hill[0] = BlockPos.containing(start[0], start[1], start[2] + 2);
+			for (int x = -1; x <= 1; x++) {
+				for (int y = 0; y <= 2; y++) {
+					for (int z = 0; z < 8; z++) p.level().setBlock(hill[0].offset(x, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+		});
+		ctx.runOnClient(mc -> ClientBending.select(Abilities.TUNNEL));
+		ctx.waitTick();
+		ctx.getInput().pressKey(ModKeys.BEND_3);
+		ctx.getInput().pressKey(ModKeys.BEND_2);
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		ctx.getInput().pressKey(ModKeys.BEND_2);
+		ctx.waitTick();
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(12);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.waitTicks(40);
+		ctx.takeScreenshot("elementals_tunnel");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (p.getZ() < hill[0].getZ() + 3) throw new AssertionError("Didn't get into the hill: z " + (p.getZ() - hill[0].getZ()));
+			if (!p.hasEffect(MobEffects.NIGHT_VISION)) throw new AssertionError("No night vision while tunneling");
+			// Closed again more than 3 blocks behind.
+			if (p.level().getBlockState(hill[0]).isAir() && p.getZ() > hill[0].getZ() + 5) throw new AssertionError("Tunnel entrance didn't close behind");
+		});
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		server.runOnServer(s -> player(s).teleportTo(start[0], start[1], start[2] - 6));
+		ctx.waitTicks(15);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (!com.elementals.earth.Tunnels.get(p.level()).openBlocks().isEmpty()) throw new AssertionError("Tunnel blocks still open");
+			for (int x = -1; x <= 1; x++) {
+				for (int y = 0; y <= 2; y++) {
+					for (int z = 0; z < 8; z++) {
+						BlockPos pos = hill[0].offset(x, y, z);
+						if (!p.level().getBlockState(pos).is(Blocks.STONE)) throw new AssertionError("Hill not restored at " + pos);
+						p.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+					}
+				}
+			}
+			p.teleportTo(start[0], start[1], start[2]);
+		});
+		ctx.waitTicks(3);
 	}
 
 	private static void checkSkillBook(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {

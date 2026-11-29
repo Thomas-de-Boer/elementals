@@ -4,6 +4,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -80,6 +81,14 @@ public class EarthTrapEntity extends EarthShapeEntity {
 			return;
 		}
 		hold(target);
+		// Pushed or knocked away: back to the trap.
+		Vec3 base = base();
+		double off = Math.hypot(target.getX() - base.x, target.getZ() - base.z);
+		if (target instanceof ServerPlayer player) {
+			if (off > 0.3) player.teleportTo(base.x, player.getY(), base.z);
+		} else if (off > 0.02) {
+			target.setPos(base.x, target.getY(), base.z);
+		}
 	}
 
 	/** Lets a held mob jump again. */

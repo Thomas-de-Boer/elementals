@@ -3,6 +3,7 @@ package com.elementals.client.water;
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.RockEntity;
 import com.elementals.entity.EarthShapeEntity;
+import com.elementals.entity.EarthArmorEntity;
 import com.elementals.earth.EarthBlocks;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.HashMap;
@@ -105,6 +106,7 @@ public final class WaterRenderer {
 			else if (e instanceof SpillWaveEntity wave) wave(wave, partial);
 			else if (e instanceof RockEntity rock) rock(rock, partial);
 			else if (e instanceof EarthShapeEntity shape) earthShape(shape, partial);
+			else if (e instanceof EarthArmorEntity armor) earthArmor(armor, level, partial);
 		}
 		if (VOXELS.size() == 0 && ICE.size() == 0 && EARTH_USED.isEmpty()) return;
 		if (renderType == null) renderType = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
@@ -172,6 +174,32 @@ public final class WaterRenderer {
 		for (EarthShapeEntity.Column c : shape.columns()) {
 			int top = EarthShapeEntity.topAt(c, p);
 			for (int y = EarthShapeEntity.bottom(c); y <= top; y++) v.addCell(c.x(), y, c.z());
+		}
+	}
+
+	/**
+	 * Earth Armor: rock plates on the wearer's chest, arms and legs (not the head), with gaps. Not drawn for
+	 * yourself in first person, where it would block your view.
+	 */
+	private static void earthArmor(EarthArmorEntity armor, ClientLevel level, float partial) {
+		Entity owner = level.getEntity(armor.ownerId());
+		if (owner == null) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return;
+		Vec3 p = owner.getPosition(partial);
+		double hw = owner.getBbWidth() / 2 + 0.06;
+		int x0 = WaterVoxels.cell(p.x - hw), x1 = WaterVoxels.cell(p.x + hw);
+		int z0 = WaterVoxels.cell(p.z - hw), z1 = WaterVoxels.cell(p.z + hw);
+		int y0 = WaterVoxels.cell(p.y + 0.15), y1 = WaterVoxels.cell(p.y + owner.getBbHeight() * 0.76);
+		WaterVoxels v = earth(armor.block());
+		for (int ix = x0; ix <= x1; ix++) {
+			for (int iz = z0; iz <= z1; iz++) {
+				if (ix != x0 && ix != x1 && iz != z0 && iz != z1) continue;
+				for (int iy = y0; iy <= y1; iy++) {
+					// Plates of 2 by 2 cubes, some left out; the pattern moves with the wearer.
+					if (hash(Math.floorDiv(ix - x0, 2), Math.floorDiv(iy - y0, 2), Math.floorDiv(iz - z0, 2), 21) < 0.5) v.addCell(ix, iy, iz);
+				}
+			}
 		}
 	}
 
