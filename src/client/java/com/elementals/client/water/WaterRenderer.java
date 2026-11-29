@@ -7,6 +7,8 @@ import com.elementals.water.SpillFlow;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -107,6 +109,8 @@ public final class WaterRenderer {
 	/**
 	 * The held wall: a rounded panel facing its owner, following their view. The edges are a superellipse that
 	 * runs a bit past the 3-block mark, so there are no hard cut-offs; it thins out towards the edges and ripples.
+	 * Where it hits blocks (floor, ceiling, sides) it is cut off and squishes: the water that would be inside or
+	 * behind the block spreads out as a thin layer along the block's surface.
 	 */
 	private static void wall(WaterWallEntity wall, float partial, double now) {
 		WaterWallEntity.Pose pose = wall.clientPose(partial);
@@ -126,6 +130,7 @@ public final class WaterRenderer {
 		int y0 = WaterVoxels.cell(box.minY), y1 = WaterVoxels.cell(box.maxY);
 		int z0 = WaterVoxels.cell(box.minZ), z1 = WaterVoxels.cell(box.maxZ);
 		Vec3 c = pose.center(), sd = pose.side(), up = pose.up(), fw = pose.forward();
+		SHAPE.clear();
 		for (int ix = x0; ix <= x1; ix++) {
 			double rx = WaterVoxels.center(ix) - c.x;
 			for (int iy = y0; iy <= y1; iy++) {
@@ -145,14 +150,7 @@ public final class WaterRenderer {
 					double carve = 0.12 * W * (0.5 + 0.5 * Math.sin(2.1 * v + 1.7 * a + 4 * tt));
 					if (Math.abs(b) > halfDepth - carve) continue;
 					if (!dropping) {
-						if (VOXELS.solidCell(ix, iy, iz)) {
-							// Pushed into the ground: remember it, it spreads out over the ground below.
-							long col = column(ix, iz);
-							BURIED.addTo(col, 1);
-							if (!BURIED_TOP.containsKey(col) || BURIED_TOP.get(col) < iy) BURIED_TOP.put(col, iy);
-						} else {
-							VOXELS.addCell(ix, iy, iz);
-						}
+						SHAPE.add(key(ix, iy, iz));
 						continue;
 					}
 					double delay = 0.08 * hash((int) Math.floor(a * N), 0, 0, 1);
@@ -161,45 +159,95 @@ public final class WaterRenderer {
 				}
 			}
 		}
-		spreadBuried(tt);
+		if (!dropping) squish(pose, tt);
 	}
 
-	/** Per column (cell x, z): how many wall cells ended up inside blocks, and the highest of them. */
-	private static final Long2IntOpenHashMap BURIED = new Long2IntOpenHashMap();
-	private static final Long2IntOpenHashMap BURIED_TOP = new Long2IntOpenHashMap();
+	/** Cells of the held wall's shape this frame, and the ones reachable from its middle without crossing a block. */
+	private static final LongOpenHashSet SHAPE = new LongOpenHashSet();
+	private static final LongOpenHashSet REACHED = new LongOpenHashSet();
+	private static final LongArrayFIFOQueue QUEUE = new LongArrayFIFOQueue();
+	private static final int[][] DIRS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
-	private static long column(int x, int z) {
-		return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+	private static long key(int x, int y, int z) {
+		return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
+	}
+
+	private static int kx(long k) {
+		return (int) (k >> 42) << 11 >> 11;
+	}
+
+	private static int ky(long k) {
+		return (int) ((k >> 21) & 0x1FFFFF) << 11 >> 11;
+	}
+
+	private static int kz(long k) {
+		return (int) (k & 0x1FFFFF) << 11 >> 11;
 	}
 
 	/**
-	 * Water of the wall that is pushed into the ground spreads out as a thin puddle on top of it, wider where
-	 * more is pushed in, instead of disappearing into the blocks.
+	 * Keeps only the part of the wall reachable from its middle without passing through a block (so nothing comes
+	 * out on the other side of a floor, ceiling or side block), and spreads the cut-off water along the surfaces
+	 * it pushes against.
 	 */
-	private static void spreadBuried(double t) {
-		for (var entry : BURIED.long2IntEntrySet()) {
-			long col = entry.getLongKey();
-			int n = entry.getIntValue();
-			int cx = (int) (col >> 32), cz = (int) col;
-			// Find the ground surface above the buried cells (at most 3 blocks up).
-			int y = BURIED_TOP.get(col) + 1;
-			for (int k = 0; k < 3 * N && VOXELS.solidCell(cx, y, cz); k++) y++;
-			if (VOXELS.solidCell(cx, y, cz)) continue;
-			int reach = Math.min(5, 1 + n / 3);
-			for (int dx = -reach; dx <= reach; dx++) {
-				for (int dz = -reach; dz <= reach; dz++) {
-					double d = Math.sqrt(dx * dx + dz * dz) / reach;
-					if (d > 1 + 0.15 * W * Math.sin(dx * 1.3 + dz * 0.9 + t * 4)) continue;
-					int x = cx + dx, z = cz + dz;
-					// Only on ground: no puddles floating over an edge.
-					if (!VOXELS.solidCell(x, y - 1, z)) continue;
-					VOXELS.addCell(x, y, z);
-					if (n > 6 && d < 0.5) VOXELS.addCell(x, y + 1, z);
-				}
+	private static void squish(WaterWallEntity.Pose pose, double t) {
+		REACHED.clear();
+		QUEUE.clear();
+		// Start in the middle, or the first free spot from the middle back towards the owner.
+		Vec3 c = pose.center(), back = pose.forward().scale(-S);
+		for (int i = 0; i <= 2 * N && QUEUE.isEmpty(); i++) {
+			Vec3 p = c.add(back.scale(i));
+			long k = key(WaterVoxels.cell(p.x), WaterVoxels.cell(p.y), WaterVoxels.cell(p.z));
+			if (SHAPE.contains(k) && !VOXELS.solidCell(kx(k), ky(k), kz(k))) {
+				REACHED.add(k);
+				QUEUE.enqueue(k);
 			}
 		}
-		BURIED.clear();
-		BURIED_TOP.clear();
+		while (!QUEUE.isEmpty()) {
+			long k = QUEUE.dequeueLong();
+			int x = kx(k), y = ky(k), z = kz(k);
+			VOXELS.addCell(x, y, z);
+			for (int[] d : DIRS) {
+				long nk = key(x + d[0], y + d[1], z + d[2]);
+				if (!SHAPE.contains(nk) || REACHED.contains(nk) || VOXELS.solidCell(x + d[0], y + d[1], z + d[2])) continue;
+				REACHED.add(nk);
+				QUEUE.enqueue(nk);
+			}
+		}
+		// Where reached water touches a block that the wall reaches into, the cut-off water spreads out.
+		for (long k : REACHED) {
+			int x = kx(k), y = ky(k), z = kz(k);
+			for (int[] d : DIRS) {
+				int sx = x + d[0], sy = y + d[1], sz = z + d[2];
+				if (!SHAPE.contains(key(sx, sy, sz)) || !VOXELS.solidCell(sx, sy, sz)) continue;
+				// How much of the wall is cut off beyond this point.
+				int n = 0;
+				while (n < 3 * N && SHAPE.contains(key(sx + d[0] * n, sy + d[1] * n, sz + d[2] * n))) n++;
+				spreadAlong(x, y, z, d, n, t);
+			}
+		}
+	}
+
+	/** A thin layer of water on the surface of the block in direction {@code d}, wider when more is pushed in. */
+	private static void spreadAlong(int x, int y, int z, int[] d, int n, double t) {
+		int reach = Math.min(5, 1 + n / 3);
+		// The two axes along the surface.
+		int[] p = d[0] != 0 ? new int[]{0, 1, 0} : new int[]{1, 0, 0};
+		int[] q = d[2] != 0 ? new int[]{0, 1, 0} : new int[]{0, 0, 1};
+		if (d[1] != 0) {
+			p = new int[]{1, 0, 0};
+			q = new int[]{0, 0, 1};
+		}
+		for (int i = -reach; i <= reach; i++) {
+			for (int j = -reach; j <= reach; j++) {
+				double dist = Math.sqrt(i * i + j * j) / reach;
+				if (dist > 1 + 0.15 * W * Math.sin(i * 1.3 + j * 0.9 + t * 4)) continue;
+				int cx = x + p[0] * i + q[0] * j, cy = y + p[1] * i + q[1] * j, cz = z + p[2] * i + q[2] * j;
+				// Only against the surface: no layer hanging in the air past an edge.
+				if (!VOXELS.solidCell(cx + d[0], cy + d[1], cz + d[2])) continue;
+				VOXELS.addCell(cx, cy, cz);
+				if (n > 6 && dist < 0.5) VOXELS.addCell(cx - d[0], cy - d[1], cz - d[2]);
+			}
+		}
 	}
 
 	/** The spill wave: a ring that follows the ground (see SpillFlow), plus puddles where water got stuck. */
@@ -294,6 +342,9 @@ public final class WaterRenderer {
 				int color = (WaterLook.ALPHA << 24) | (tint(level, pos) & 0xFFFFFF);
 				for (int f = 0; f < 6; f++) {
 					if (v.set.contains(k + NEIGHBOUR[f])) continue;
+					// A face against a solid block can't be seen, and would flicker with the block's own face.
+					int[] nb = NORMAL[f];
+					if (v.solidCell(cell[0] + nb[0], cell[1] + nb[1], cell[2] + nb[2])) continue;
 					int q = mesh.quads++;
 					int[] axes = UV_AXES[f];
 					for (int c = 0; c < 4; c++) {
