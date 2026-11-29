@@ -18,7 +18,12 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
   - you run out of chi (holding costs **5 chi per second**, and chi does **not regenerate while you hold** it),
   - you have held it for **10 seconds** (hard limit).
 - When it drops, the water falls down, splashes and is gone. **No real water is left behind and nothing flows.**
-- Arrows and other projectiles that fly into the wall are stopped.
+- **It is one-sided.** Attacks coming at the front (from outside) are blocked; attacks from behind it, yours or a teammate's, go through.
+- What it stops from the front, per attack:
+  - **Arrows and other thrown things:** stopped.
+  - **Water attacks** ([[Water Ball]], [[Water Whip]], [[Freeze]]): stopped. The whip and Freeze end at the wall.
+  - **Hard attacks** ([[Ice Spikes]] shards): break through, but do **half damage**.
+  - Each attack of the other elements gets the same choice (stopped, or through with less damage) when they are added.
 
 ## How it looks
 - Built from small water cubes, an eighth of a block each (see [[Water Rendering]]).
