@@ -14,7 +14,7 @@ import java.util.Optional;
 
 /** Water Whip: lashes the target in your crosshair, up to 8 blocks away (2 hearts). Starter ability. */
 public final class WaterWhipAbility extends WaterAbility {
-	private static final double RANGE = 8;
+	private static final double RANGE = 12;
 	private static final float DAMAGE = 4f;
 
 	public WaterWhipAbility() {

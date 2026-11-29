@@ -7,7 +7,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 | 1, 1, 2 (**Z Z X**) | 20 | 1 | known from the start |
 
 ## What it does
-- Lashes the first mob in your crosshair, up to 8 blocks away: 2 hearts of damage.
+- Lashes the first mob in your crosshair, up to **12 blocks** away: 2 hearts of damage.
 
 ## How it looks
 - The water from the source comes to you first, then the attack starts from there (see [[Water Abilities#Shared look]]). The attack happens when the water arrives.
