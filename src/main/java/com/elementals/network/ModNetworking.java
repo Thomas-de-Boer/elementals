@@ -161,11 +161,13 @@ public final class ModNetworking {
 		}
 	}
 
-	/** Client -> server: right click while having a Water Wall: freeze it into an Ice Wall, or call the ice back. */
-	public record ToggleIce() implements CustomPacketPayload {
-		public static final ToggleIce INSTANCE = new ToggleIce();
+	/**
+	 * Client -> server: right click while having a Water Wall: freeze it into an Ice Wall, or call the ice back.
+	 * {@code holding}: left click is held right now, so a called-back wall is caught when it arrives.
+	 */
+	public record ToggleIce(boolean holding) implements CustomPacketPayload {
 		public static final Type<ToggleIce> TYPE = new Type<>(Elementals.id("toggle_ice"));
-		public static final StreamCodec<ByteBuf, ToggleIce> CODEC = StreamCodec.unit(INSTANCE);
+		public static final StreamCodec<ByteBuf, ToggleIce> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, ToggleIce::holding, ToggleIce::new);
 
 		@Override
 		public Type<ToggleIce> type() {
@@ -210,7 +212,10 @@ public final class ModNetworking {
 				SequenceInput.burn(context.player(), SequenceInput.BurnReason.CLIENT));
 		ServerPlayNetworking.registerGlobalReceiver(ReadSkillBook.TYPE, (payload, context) -> learnFromBook(context.player(), payload.ability()));
 		ServerPlayNetworking.registerGlobalReceiver(ReleaseFire.TYPE, (payload, context) -> WaterWallEntity.stopHolding(context.player()));
-		ServerPlayNetworking.registerGlobalReceiver(ToggleIce.TYPE, (payload, context) -> WaterWallEntity.toggleIce(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(ToggleIce.TYPE, (payload, context) -> {
+			if (payload.holding()) WaterWallEntity.startHolding(context.player());
+			WaterWallEntity.toggleIce(context.player());
+		});
 		ServerPlayNetworking.registerGlobalReceiver(CatchWall.TYPE, (payload, context) -> WaterWallEntity.startHolding(context.player()));
 
 		// First join: a player without a style must choose one.

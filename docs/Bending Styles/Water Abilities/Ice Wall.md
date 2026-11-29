@@ -20,7 +20,7 @@ You don't cast it on its own: you freeze your [[Water Wall]].
 
 ## Blocking
 - Ice blocks attacks from **both sides**, also yours and your teammates' (unlike the one-sided Water Wall).
-- **Solid:** players and mobs can't walk through it, you included.
+- **Solid:** players and mobs can't walk through it, you included. You can step onto the thin ice on the ground and walk up gentle slopes, but you can't climb a steep ice wall.
 - **It cracks:**
   - A **big attack** (an ice shard; later heavy things like an earth ball) counts as **1 hit**.
   - A **small attack** (an arrow, a water ball, the whip, Freeze) counts as **1/3 of a hit**.

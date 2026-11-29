@@ -102,7 +102,12 @@ public final class ClientBending {
 		if (!BendingAttachments.get(client.player).learnedSkills().contains(Abilities.ICE_WALL.id())) return false;
 		WaterWallEntity wall = ownWall(client);
 		if (wall == null) return false;
-		if (!useHeld && wall.state() != WaterWallEntity.State.RETURNING) ClientPlayNetworking.send(ModNetworking.ToggleIce.INSTANCE);
+		if (!useHeld && wall.state() != WaterWallEntity.State.RETURNING) {
+			// Already holding left click: the wall is caught when it comes back (and left click doesn't mine meanwhile).
+			boolean holding = client.options.keyAttack.isDown();
+			if (holding) holdAfterFire = true;
+			ClientPlayNetworking.send(new ModNetworking.ToggleIce(holding));
+		}
 		useHeld = true;
 		return true;
 	}

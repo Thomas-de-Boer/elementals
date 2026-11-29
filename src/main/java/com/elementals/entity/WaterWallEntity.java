@@ -79,6 +79,8 @@ public class WaterWallEntity extends Entity {
 	/** How fast a called-back wall flies to its owner (blocks per tick), and the shortest and longest flight. */
 	private static final double RETURN_SPEED = 1.0;
 	private static final int MIN_RETURN_TICKS = 3, MAX_RETURN_TICKS = 15;
+	/** How high you can step up next to ice: the thin layer on the ground and gentle slopes, but not a steep wall. */
+	public static final float ICE_STEP_UP = 0.3f;
 	/** Hit spots remembered for the cracks. */
 	public static final int HIT_SLOTS = 6;
 

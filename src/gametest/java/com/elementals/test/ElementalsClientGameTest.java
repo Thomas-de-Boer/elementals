@@ -66,6 +66,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 			checkPouchSlot(ctx, sp, server);
 			checkWaterWall(ctx, sp, server);
+			checkIceWall(ctx, sp, server);
 			checkWaterWhip(ctx, sp, server);
 			checkWaterLooks(ctx, sp, server);
 			checkSkillBook(ctx, sp, server);
@@ -492,6 +493,229 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			for (int id : cows) level.getEntity(id).discard();
 		});
 		ctx.waitTicks(20);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	/** Types Water Wall and fires it, holding left click, and waits for the water to arrive. */
+	private static void raiseWall(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		server.runCommand("elementals chi fill @a");
+		sp.getConnection().waitForClientboundPackets();
+		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_WALL));
+		ctx.waitTick();
+		ctx.getInput().pressKey(ModKeys.BEND_3);
+		ctx.getInput().pressKey(ModKeys.BEND_3);
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		ctx.waitTick();
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(14);
+	}
+
+	/** Right click, the way a player does it. */
+	private static void rightClick(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		ctx.getInput().pressKey(options -> options.keyUse);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(2);
+	}
+
+	private static WaterWallEntity onlyWall(ServerPlayer p) {
+		List<WaterWallEntity> list = walls(p);
+		if (list.size() != 1) throw new AssertionError("Expected one wall, found " + list.size());
+		return list.getFirst();
+	}
+
+	/** Shoots at the wall from its front (side +1) or from behind it, the owner's side (side -1). */
+	private static void shootAtWall(ServerLevel level, WaterWallEntity wall, int side, boolean shard) {
+		WaterWallEntity.Pose pose = wall.frozenPose();
+		// Level shots (the wall's forward points down a little, which would start them underground).
+		Vec3 flat = new Vec3(pose.forward().x, 0, pose.forward().z).normalize();
+		Vec3 from = pose.center().add(flat.scale(side * (side > 0 ? 5 : 1.4)));
+		Vec3 dir = flat.scale(-side);
+		if (shard) {
+			LivingEntity shooter = (LivingEntity) level.getEntity(cow(level, from.x, from.y - 30, from.z));
+			IceShardEntity s = new IceShardEntity(shooter, level, 0);
+			s.setPos(from.x, from.y, from.z);
+			s.shoot(dir.x, dir.y, dir.z, 2f, 0);
+			level.addFreshEntity(s);
+		} else {
+			Arrow arrow = new Arrow(level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
+			arrow.setBaseDamage(0);
+			arrow.shoot(dir.x, dir.y, dir.z, 1.6f, 0);
+			level.addFreshEntity(arrow);
+		}
+	}
+
+	/** Ice Wall: right click freezes the held Water Wall; it stays, is solid, cracks, breaks, and comes back on right click. */
+	private static void checkIceWall(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		ctx.getInput().lookAt(0, 15);
+
+		// Without the book, right click does nothing to the wall.
+		server.runCommand("elementals forget ice_wall @a");
+		raiseWall(ctx, sp, server);
+		rightClick(ctx, sp);
+		server.runOnServer(s -> {
+			if (onlyWall(player(s)).state() != WaterWallEntity.State.HELD) throw new AssertionError("Froze without the Ice Wall book");
+		});
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		ctx.waitTicks(15);
+
+		// With the book: freeze, let go, and it stays where it is.
+		server.runCommand("elementals learn ice_wall @a");
+		sp.getConnection().waitForClientboundPackets();
+		raiseWall(ctx, sp, server);
+		rightClick(ctx, sp);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(5);
+		Vec3[] frozenAt = new Vec3[1];
+		server.runOnServer(s -> {
+			WaterWallEntity wall = onlyWall(player(s));
+			if (wall.state() != WaterWallEntity.State.FROZEN) throw new AssertionError("Wall not frozen, but " + wall.state());
+			frozenAt[0] = wall.position();
+		});
+		server.runCommand("elementals chi 10 @a");
+		ctx.getInput().lookAt(90, -10);
+		ctx.waitTicks(40);
+		ctx.getInput().lookAt(0, 15);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("elementals_ice_wall");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			WaterWallEntity wall = onlyWall(p);
+			if (wall.state() != WaterWallEntity.State.FROZEN) throw new AssertionError("Ice wall gone after letting go: " + wall.state());
+			if (wall.position().distanceTo(frozenAt[0]) > 1.0E-3) throw new AssertionError("Ice wall moved with the player");
+			if (Chi.get(p) <= 10) throw new AssertionError("Chi doesn't refill while the ice wall stands");
+		});
+
+		// Solid: walking into it stops you on your side.
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.waitTicks(30);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(3);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			double z = onlyWall(p).frozenPose().local(p.position()).z;
+			if (z > -WaterWallEntity.HALF_DEPTH + 0.05) throw new AssertionError("Walked into or through the ice wall (local z " + z + ")");
+		});
+
+		// Hits: an ice shard from behind is stopped too (a full hit), arrows from the front are a third each.
+		server.runOnServer(s -> shootAtWall(player(s).level(), onlyWall(player(s)), -1, true));
+		ctx.waitTicks(10);
+		for (int i = 0; i < 3; i++) {
+			server.runOnServer(s -> shootAtWall(player(s).level(), onlyWall(player(s)), 1, false));
+			ctx.waitTicks(8);
+		}
+		ctx.takeScreenshot("elementals_ice_wall_cracked");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			WaterWallEntity wall = onlyWall(p);
+			if (wall.damage() != WaterWallEntity.BIG_HIT + 3 * WaterWallEntity.SMALL_HIT) {
+				throw new AssertionError("Ice wall damage " + wall.damage() + " after a shard and 3 arrows");
+			}
+			if (wall.state() != WaterWallEntity.State.FROZEN) throw new AssertionError("Ice wall broke too early");
+			p.level().getEntitiesOfClass(Cow.class, p.getBoundingBox().inflate(48)).forEach(Entity::discard);
+			p.level().getEntitiesOfClass(Arrow.class, p.getBoundingBox().inflate(16)).forEach(Entity::discard);
+		});
+
+		// Call it back while holding left click: caught, held again, and the cracks are gone once it freezes again.
+		server.runCommand("elementals chi fill @a");
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		ctx.waitTick();
+		rightClick(ctx, sp);
+		server.runOnServer(s -> {
+			WaterWallEntity.State state = onlyWall(player(s)).state();
+			// A short flight may already be over.
+			if (state != WaterWallEntity.State.RETURNING && state != WaterWallEntity.State.HELD) throw new AssertionError("Not flying back after right click: " + state);
+		});
+		ctx.waitTicks(20);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (onlyWall(p).state() != WaterWallEntity.State.HELD) throw new AssertionError("Not caught: " + onlyWall(p).state());
+			checkWallInFront(p);
+		});
+		rightClick(ctx, sp);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(3);
+		server.runOnServer(s -> {
+			WaterWallEntity wall = onlyWall(player(s));
+			if (wall.state() != WaterWallEntity.State.FROZEN || wall.damage() != 0) throw new AssertionError("Not repaired: " + wall.state() + ", damage " + wall.damage());
+		});
+
+		// Three ice shards break it.
+		for (int i = 0; i < 3; i++) {
+			server.runOnServer(s -> shootAtWall(player(s).level(), onlyWall(player(s)), 1, true));
+			ctx.waitTicks(8);
+		}
+		ctx.waitTicks(2);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			for (WaterWallEntity w : walls(p)) {
+				if (w.state() == WaterWallEntity.State.FROZEN) throw new AssertionError("Ice wall still standing after 3 shards");
+			}
+			p.level().getEntitiesOfClass(Cow.class, p.getBoundingBox().inflate(48)).forEach(Entity::discard);
+		});
+		ctx.waitTicks(20);
+
+		// Call it back without holding: it flies back and drops.
+		raiseWall(ctx, sp, server);
+		rightClick(ctx, sp);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(3);
+		rightClick(ctx, sp);
+		ctx.waitTicks(30);
+		server.runOnServer(s -> {
+			if (!walls(player(s)).isEmpty()) throw new AssertionError("Called-back wall didn't drop without holding");
+		});
+
+		// Pushed into the ground, then frozen: the ice keeps the squished shape. Then it melts after its time.
+		ctx.getInput().lookAt(0, 55);
+		raiseWall(ctx, sp, server);
+		rightClick(ctx, sp);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(5);
+		ctx.getInput().lookAt(0, 20);
+		ctx.waitTicks(2);
+		ctx.takeScreenshot("elementals_ice_wall_ground");
+		server.runOnServer(s -> {
+			WaterWallEntity wall = onlyWall(player(s));
+			if (wall.state() != WaterWallEntity.State.FROZEN) throw new AssertionError("Ground wall not frozen");
+			try {
+				var field = WaterWallEntity.class.getDeclaredField("stateTicks");
+				field.setAccessible(true);
+				field.setInt(wall, WaterWallEntity.ICE_TICKS);
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+		ctx.waitTicks(2);
+		server.runOnServer(s -> {
+			for (WaterWallEntity w : walls(player(s))) {
+				if (w.state() == WaterWallEntity.State.FROZEN) throw new AssertionError("Ice wall didn't melt after its time");
+			}
+		});
+		ctx.waitTicks(20);
+
+		// Raising a new Water Wall melts the old ice wall.
+		ctx.getInput().lookAt(0, 15);
+		raiseWall(ctx, sp, server);
+		rightClick(ctx, sp);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(3);
+		ctx.getInput().lookAt(180, 15);
+		raiseWall(ctx, sp, server);
+		server.runOnServer(s -> {
+			for (WaterWallEntity w : walls(player(s))) {
+				if (w.state() == WaterWallEntity.State.FROZEN) throw new AssertionError("Old ice wall still stands after raising a new wall");
+			}
+		});
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		ctx.waitTicks(20);
+		ctx.getInput().lookAt(0, 15);
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 
