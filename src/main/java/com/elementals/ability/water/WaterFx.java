@@ -59,6 +59,11 @@ public final class WaterFx {
 		play(level, WaterFxKind.SURGE, feet, direction, (float) range);
 	}
 
+	/** Loose ice cubes knocked off at a point (a hit on an Ice Wall). */
+	public static void iceChips(ServerLevel level, Vec3 at, int count) {
+		play(level, WaterFxKind.ICE_CHIPS, at, Vec3.ZERO, count);
+	}
+
 	/** A few drops falling from the hand. */
 	static void drip(ServerLevel level, Vec3 hand) {
 		play(level, WaterFxKind.DRIP, hand, Vec3.ZERO, 0);

@@ -3,6 +3,7 @@
 	"package": "com.elementals.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"EntityCollisionMixin",
 		"FoodPropertiesMixin",
 		"InventoryMenuMixin",
 		"ServerLevelMixin"

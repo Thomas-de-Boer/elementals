@@ -72,7 +72,7 @@ public final class ElementalsCommands {
 
 		// /elementals fail <ability> <outcome> [players]: run a wrong-sequence outcome on purpose.
 		RequiredArgumentBuilder<CommandSourceStack, String> fail = argument("ability", StringArgumentType.word())
-				.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Abilities.all().stream().map(a -> a.id().getPath()), builder));
+				.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Abilities.all().stream().filter(Ability::hasSequence).map(a -> a.id().getPath()), builder));
 		for (FailureOutcome outcome : FailureOutcome.values()) {
 			fail.then(withTargets(literal(outcome.name().toLowerCase(Locale.ROOT)),
 					(ctx, p) -> AbilityHandler.forceOutcome(p, ability(ctx), outcome)));
@@ -80,7 +80,7 @@ public final class ElementalsCommands {
 
 		// /elementals cast <ability> [players]: fire an ability without typing its sequence.
 		RequiredArgumentBuilder<CommandSourceStack, String> cast = withTargets(argument("ability", StringArgumentType.word())
-				.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Abilities.all().stream().map(a -> a.id().getPath()), builder)),
+				.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Abilities.all().stream().filter(Ability::hasSequence).map(a -> a.id().getPath()), builder)),
 				(ctx, p) -> AbilityHandler.forceSuccess(p, ability(ctx)));
 
 		// /elementals dummy [players], dummy turret <shot> [players], dummy remove.

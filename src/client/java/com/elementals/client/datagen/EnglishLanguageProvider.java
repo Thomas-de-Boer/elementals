@@ -91,8 +91,10 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(ModItems.ICE_SPIKES_BOOK, "Skill Book: Ice Spikes");
 		b.add(ModItems.FREEZE_BOOK.pageKey(1), "Freeze\n\nPull the warmth out of water and it turns to ice.\n\nAim at water and its surface freezes. Aim at a mob and it freezes in place for a few seconds.");
 		b.add(ModItems.FREEZE_BOOK.pageKey(2), "When to use it\n\nMake a path of ice over a lake or river.\n\nStop an enemy that is chasing you, so you can get away or strike first.");
-		b.add(ModItems.ICE_WALL_BOOK.pageKey(1), "Ice Wall\n\nRaise a wall of solid ice in front of you, 3 wide and 3 high.\n\nIt lasts much longer than a wall of water, but in the end it melts away.");
-		b.add(ModItems.ICE_WALL_BOOK.pageKey(2), "When to use it\n\nBlock a group of mobs, a doorway or a path.\n\nHide behind it when arrows fly.");
+		b.add(ModItems.ICE_WALL_BOOK.pageKey(1), "Ice Wall\n\nFreeze your Water Wall. While you hold it up, right click: the water turns to ice and stays where it is, even when you let go.\n\nIt melts after 30 seconds.");
+		b.add(ModItems.ICE_WALL_BOOK.pageKey(2), "When to use it\n\nBlock a doorway, a path or a group of mobs, and keep bending while it stands.\n\nStrong attacks crack the ice. Three hits and it breaks.");
+		// The Ice Wall has no sequence, so this page replaces the key hint.
+		b.add(ModItems.ICE_WALL_BOOK.pageKey(3), "How to do it\n\nRight click while holding a Water Wall to freeze it.\n\nRight click again and it turns back to water and flies to you. Hold left click to catch it, or it falls.\n\nThis also mends the cracks.");
 		b.add(ModItems.ICE_SPIKES_BOOK.pageKey(1), "Ice Spikes\n\nShape water into sharp ice shards and shoot them forward, three at a time.");
 		b.add(ModItems.ICE_SPIKES_BOOK.pageKey(2), "When to use it\n\nStrike mobs from a distance before they reach you.\n\nThe shards spread a little, so aim for groups.");
 		b.add("book.elementals.hint.missing", "How to do it\n\nThe moves go something like this, but one is missing:\n\n%s\n\nKeep trying until it works.");

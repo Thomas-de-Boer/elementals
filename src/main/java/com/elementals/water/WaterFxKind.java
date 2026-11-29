@@ -1,7 +1,7 @@
 package com.elementals.water;
 
 /**
- * Short bent-water effects the server asks nearby clients to play. The client draws them as water cubes.
+ * Short bent-water effects the server asks nearby clients to play. The client draws them as water (or ice) cubes.
  * See docs/Tech/Water Rendering.md.
  */
 public enum WaterFxKind {
@@ -14,5 +14,7 @@ public enum WaterFxKind {
 	/** Loose water cubes bursting out: {@code from} = where, {@code extra} = how many. */
 	SPLASH,
 	/** A few drops falling from the hand: {@code from} = hand. */
-	DRIP
+	DRIP,
+	/** Loose ice cubes knocked off an Ice Wall: {@code from} = where, {@code extra} = how many. */
+	ICE_CHIPS
 }

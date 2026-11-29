@@ -22,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,6 +44,8 @@ public final class WaterRenderer {
 	private static RenderType renderType;
 
 	private static final WaterVoxels VOXELS = new WaterVoxels();
+	/** Ice cubes (the Ice Wall, ice chips), drawn the same way with the ice texture. */
+	private static final WaterVoxels ICE = new WaterVoxels();
 	private static final Long2IntOpenHashMap LIGHT = new Long2IntOpenHashMap();
 	private static final Long2IntOpenHashMap TINT = new Long2IntOpenHashMap();
 
@@ -82,19 +85,27 @@ public final class WaterRenderer {
 		double now = now(level);
 
 		VOXELS.begin(level, BlockPos.containing(cam));
-		WaterEffects.collect(VOXELS, level, now, partial);
+		ICE.begin(level, BlockPos.containing(cam));
+		WaterEffects.collect(VOXELS, ICE, level, now, partial);
 		for (Entity e : level.entitiesForRendering()) {
 			if (e.position().distanceToSqr(cam) > ENTITY_RANGE * ENTITY_RANGE) continue;
 			if (e instanceof WaterBallEntity ball) ball(ball, partial, now);
 			else if (e instanceof WaterWallEntity wall) wall(wall, partial, now);
 			else if (e instanceof SpillWaveEntity wave) wave(wave, partial);
 		}
-		if (VOXELS.size() == 0) return;
-
-		Mesh mesh = Mesh.build(level, cam);
-		if (mesh.quads == 0) return;
+		if (VOXELS.size() == 0 && ICE.size() == 0) return;
 		if (renderType == null) renderType = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
-		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+
+		if (VOXELS.size() > 0) {
+			TextureAtlasSprite water = mc.getModelManager().getFluidStateModelSet().get(Fluids.WATER.defaultFluidState()).stillMaterial().sprite();
+			Mesh mesh = Mesh.build(level, cam, VOXELS, water, WaterLook.ALPHA, true);
+			if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+		}
+		if (ICE.size() > 0) {
+			TextureAtlasSprite ice = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(Blocks.ICE.defaultBlockState()).sprite();
+			Mesh mesh = Mesh.build(level, cam, ICE, ice, WaterLook.ICE_ALPHA, false);
+			if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+		}
 	}
 
 	// ---- shapes of the water entities (same math as the look preview) ----
@@ -109,24 +120,69 @@ public final class WaterRenderer {
 	private static final WallShape WALL_SHAPE = new WallShape();
 
 	/**
-	 * The held wall: a rounded panel facing its owner, following their view, squished where it hits blocks
-	 * (see {@link WallShape}). While dropping, the panel falls apart with its ripples frozen as they were.
+	 * The wall, by state (see {@link WaterWallEntity.State}):
+	 * <ul>
+	 *     <li>held or flying back: a rippling water panel squished where it hits blocks (see {@link WallShape});</li>
+	 *     <li>frozen: ice in exactly the shape the water had when it froze, spreading from the middle out as it
+	 *     freezes, with chips knocked out where it was hit;</li>
+	 *     <li>dropping (also melting ice): the water falls apart with its ripples frozen as they were;</li>
+	 *     <li>shattering: the ice cubes fall and scatter.</li>
+	 * </ul>
 	 */
 	private static void wall(WaterWallEntity wall, float partial, double now) {
 		WaterWallEntity.Pose pose = wall.clientPose(partial);
 		double halfHeight = wall.wallHeight() / 2.0;
-		float dropAge = wall.clientDropAge(partial);
-		if (dropAge < 0) {
-			double rise = ease((wall.tickCount + partial) / WaterWallEntity.RISE_TICKS);
-			WALL_SHAPE.squished(pose, halfHeight, rise, now, W, VOXELS::solidCell, VOXELS::addCell);
-			return;
+		float age = wall.clientStateAge(partial);
+		switch (wall.state()) {
+			case HELD -> {
+				double rise = ease((wall.tickCount + partial) / WaterWallEntity.RISE_TICKS);
+				WALL_SHAPE.squished(pose, halfHeight, rise, now, W, VOXELS::solidCell, VOXELS::addCell);
+			}
+			case RETURNING -> WALL_SHAPE.squished(pose, halfHeight, 1, now, W, VOXELS::solidCell, VOXELS::addCell);
+			case FROZEN -> frozenWall(wall, pose, halfHeight, age);
+			case DROPPING -> {
+				// While dropping, the ripples freeze as they were when the drop started.
+				double dT = age / 20.0;
+				double t = wall.clientStateBefore() == WaterWallEntity.State.HELD ? now - dT : wall.frozenTime();
+				WallShape.panel(pose, halfHeight, 1, t, W, (ix, iy, iz, a, v, b) -> {
+					double delay = 0.08 * hash((int) Math.floor(a * N), 0, 0, 1);
+					double fall = 0.5 * 30 * Math.pow(Math.max(0, dT - delay), 2);
+					VOXELS.addCell(ix, WaterVoxels.cell(WaterVoxels.center(iy) - fall), iz);
+				});
+			}
+			case SHATTERING -> {
+				double dT = age / 20.0, gone = age / WaterWallEntity.SHATTER_TICKS;
+				Vec3 fw = pose.forward();
+				WALL_SHAPE.squished(pose, halfHeight, 1, wall.frozenTime(), W, ICE::solidCell, (x, y, z) -> {
+					// Chunks of a few cells break off together, each falling and sliding out a bit on its own.
+					int cx = Math.floorDiv(x, 3), cy = Math.floorDiv(y, 3), cz = Math.floorDiv(z, 3);
+					if (hash(cx, cy, cz, 7) < gone) return;
+					double delay = 0.15 * hash(cx, cy, cz, 3);
+					double t = Math.max(0, dT - delay);
+					double out = (hash(cx, cy, cz, 5) - 0.5) * 3 * t;
+					double fall = 0.5 * 30 * t * t;
+					ICE.addAt(WaterVoxels.center(x) + fw.x * out, WaterVoxels.center(y) - fall, WaterVoxels.center(z) + fw.z * out);
+				});
+			}
 		}
-		// While dropping, the ripples freeze as they were when the drop started.
-		double dT = dropAge / 20.0;
-		WallShape.panel(pose, halfHeight, 1, now - dT, W, (ix, iy, iz, a, v, b) -> {
-			double delay = 0.08 * hash((int) Math.floor(a * N), 0, 0, 1);
-			double fall = 0.5 * 30 * Math.pow(Math.max(0, dT - delay), 2);
-			VOXELS.addCell(ix, WaterVoxels.cell(WaterVoxels.center(iy) - fall), iz);
+	}
+
+	/** The frozen wall: ice in the shape the water had, cracked where it was hit. */
+	private static void frozenWall(WaterWallEntity wall, WaterWallEntity.Pose pose, double halfHeight, float age) {
+		var hits = wall.hits();
+		Vec3 c = pose.center(), sd = pose.side(), up = pose.up(), fw = pose.forward();
+		// Freezing spreads from the middle out over a few ticks; the rest is still water until it gets there.
+		double reach = age / WaterLook.ICE_FREEZE_TICKS * 2.4;
+		WALL_SHAPE.squished(pose, halfHeight, 1, wall.frozenTime(), W, ICE::solidCell, (x, y, z) -> {
+			double rx = WaterVoxels.center(x) - c.x, ry = WaterVoxels.center(y) - c.y, rz = WaterVoxels.center(z) - c.z;
+			double a = rx * sd.x + ry * sd.y + rz * sd.z, v = rx * up.x + ry * up.y + rz * up.z, b = rx * fw.x + ry * fw.y + rz * fw.z;
+			for (var h : hits) {
+				double r = Math.abs(h.z());
+				// Chipped out on the side that was hit, a little ragged.
+				if (b * Math.signum(h.z()) > -0.15 && Math.hypot(a - h.x(), v - h.y()) < r * (0.75 + 0.5 * hash(x, y, z, 11))) return;
+			}
+			if (Math.hypot(a, v) > reach) VOXELS.addCell(x, y, z);
+			else ICE.addCell(x, y, z);
 		});
 	}
 
@@ -231,12 +287,10 @@ public final class WaterRenderer {
 			faceColorLight = new int[maxQuads * 3];
 		}
 
-		static Mesh build(ClientLevel level, Vec3 cam) {
-			WaterVoxels v = VOXELS;
+		/** The outside faces of {@code v}, textured with {@code sprite}; tinted with the biome water colour or plain white. */
+		static Mesh build(ClientLevel level, Vec3 cam, WaterVoxels v, TextureAtlasSprite sprite, int alpha, boolean biomeTint) {
 			LIGHT.clear();
 			TINT.clear();
-			TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
-					.get(Fluids.WATER.defaultFluidState()).stillMaterial().sprite();
 			Mesh mesh = new Mesh(countFaces(v));
 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 			int[] cell = new int[3];
@@ -247,7 +301,7 @@ public final class WaterRenderer {
 				cell[2] = WaterVoxels.unpackZ(k) + v.oz;
 				pos.set(Math.floorDiv(cell[0], N), Math.floorDiv(cell[1], N), Math.floorDiv(cell[2], N));
 				int light = light(level, pos);
-				int color = (WaterLook.ALPHA << 24) | (tint(level, pos) & 0xFFFFFF);
+				int color = (alpha << 24) | ((biomeTint ? tint(level, pos) : 0xFFFFFF) & 0xFFFFFF);
 				for (int f = 0; f < 6; f++) {
 					if (v.set.contains(k + NEIGHBOUR[f])) continue;
 					// A face against a solid block can't be seen, and would flicker with the block's own face.

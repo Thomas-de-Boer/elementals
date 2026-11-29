@@ -31,6 +31,8 @@ public final class WaterEffects {
 	private static final double W = WaterLook.WOBBLE;
 	private static final List<Effect> EFFECTS = new ArrayList<>();
 	private static final List<Drop> DROPS = new ArrayList<>();
+	/** Loose ice cubes (chips knocked off an Ice Wall, a shattered wall), drawn with the ice look. */
+	private static final List<Drop> ICE_DROPS = new ArrayList<>();
 	private static final RandomSource RANDOM = RandomSource.create();
 	/** Time of the last update, to step the loose cubes. */
 	private static double lastNow = Double.NaN;
@@ -49,6 +51,7 @@ public final class WaterEffects {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			EFFECTS.clear();
 			DROPS.clear();
+			ICE_DROPS.clear();
 		});
 	}
 
@@ -59,6 +62,7 @@ public final class WaterEffects {
 			case SURGE -> EFFECTS.add(new Surge(now, fx.from(), fx.to(), fx.extra()));
 			case SPLASH -> splash(fx.from(), Math.max(1, (int) fx.extra()), 2.2);
 			case DRIP -> drip(fx.from());
+			case ICE_CHIPS -> iceChips(fx.from(), Math.max(1, (int) fx.extra()));
 		}
 	}
 
@@ -69,6 +73,20 @@ public final class WaterEffects {
 			DROPS.add(new Drop(at.x, at.y, at.z, Math.cos(a) * sp, 2 + RANDOM.nextDouble() * 4, Math.sin(a) * sp,
 					0.45 + RANDOM.nextDouble() * 0.5));
 		}
+	}
+
+	/** Loose ice cubes knocked off at a point. */
+	public static void iceChips(Vec3 at, int count) {
+		for (int i = 0; i < count; i++) {
+			double a = RANDOM.nextDouble() * Math.PI * 2, sp = 0.5 + RANDOM.nextDouble() * 1.5;
+			ICE_DROPS.add(new Drop(at.x, at.y, at.z, Math.cos(a) * sp, 1 + RANDOM.nextDouble() * 3, Math.sin(a) * sp,
+					0.6 + RANDOM.nextDouble() * 0.6));
+		}
+	}
+
+	/** A falling ice cube (for a shattering wall), starting at a point with a velocity. */
+	public static void iceCube(Vec3 at, double vx, double vy, double vz, double life) {
+		ICE_DROPS.add(new Drop(at.x, at.y, at.z, vx, vy, vz, life));
 	}
 
 	/** Loose cubes thrown up and back (direction dx, dz), like water splashing against a block. */
@@ -87,8 +105,8 @@ public final class WaterEffects {
 		}
 	}
 
-	/** Steps the loose cubes and adds every live effect's cubes to {@code voxels}. */
-	static void collect(WaterVoxels voxels, Level level, double now, float partial) {
+	/** Steps the loose cubes and adds every live effect's cubes to {@code voxels} (ice chips go to {@code ice}). */
+	static void collect(WaterVoxels voxels, WaterVoxels ice, Level level, double now, float partial) {
 		WaterEffects.level = level;
 		WaterEffects.partial = partial;
 		double dt = Double.isNaN(lastNow) ? 0 : Math.max(0, Math.min(0.1, now - lastNow));
@@ -105,6 +123,12 @@ public final class WaterEffects {
 			Drop d = drops.next();
 			if (!d.step(level, dt)) drops.remove();
 			else voxels.addAt(d.x, d.y + 0.001, d.z);
+		}
+		Iterator<Drop> chips = ICE_DROPS.iterator();
+		while (chips.hasNext()) {
+			Drop d = chips.next();
+			if (!d.step(level, dt)) chips.remove();
+			else ice.addAt(d.x, d.y + 0.001, d.z);
 		}
 	}
 

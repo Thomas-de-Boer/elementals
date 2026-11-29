@@ -18,7 +18,7 @@ public final class AbilityHandler {
 		if (!player.isAlive() || player.isSpectator()) return;
 
 		Ability ability = Abilities.get(abilityId);
-		if (ability == null || !ability.isAvailableTo(BendingAttachments.get(player))) {
+		if (ability == null || !ability.hasSequence() || !ability.isAvailableTo(BendingAttachments.get(player))) {
 			Elementals.LOGGER.debug("{} tried unavailable ability {}", player.getName().getString(), abilityId);
 			return;
 		}
@@ -52,7 +52,7 @@ public final class AbilityHandler {
 	 * Returns false if the ability can't fire here (it tells the player why).
 	 */
 	public static boolean forceOutcome(ServerPlayer player, Ability ability, FailureOutcome outcome) {
-		if (!player.isAlive() || player.isSpectator() || !ability.canFire(player)) return false;
+		if (!player.isAlive() || player.isSpectator() || !ability.hasSequence() || !ability.canFire(player)) return false;
 		if (outcome.usesChi) useChi(player, ability);
 		ability.runFailure(player, outcome);
 		return true;
@@ -60,7 +60,7 @@ public final class AbilityHandler {
 
 	/** Debug (/elementals cast): fires an ability as if its sequence was typed right. Needs water and chi like a real cast. */
 	public static void forceSuccess(ServerPlayer player, Ability ability) {
-		if (!player.isAlive() || player.isSpectator() || !ability.canFire(player)) return;
+		if (!player.isAlive() || player.isSpectator() || !ability.hasSequence() || !ability.canFire(player)) return;
 		if (Chi.get(player) < ability.chiCost()) {
 			player.sendOverlayMessage(Component.translatable("message.elementals.not_enough_chi"));
 			return;

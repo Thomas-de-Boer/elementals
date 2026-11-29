@@ -47,9 +47,9 @@ public final class FreezeAbility extends WaterAbility {
 
 		BlockHitResult hit = level.clip(new ClipContext(from, from.add(direction.scale(RANGE)),
 				ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, player));
-		Optional<Vec3> wall = WaterWallEntity.frontHit(level, from, hit.getLocation());
+		Optional<Vec3> wall = WaterWallEntity.strike(level, from, hit.getLocation(), WaterWallEntity.SMALL_HIT);
 		if (wall.isPresent()) {
-			// Stopped by the front of a Water Wall.
+			// Stopped by the front of a Water Wall, or by an Ice Wall (which cracks a little).
 			WaterFx.line(level, ParticleTypes.SNOWFLAKE, from, wall.get(), 3);
 			return;
 		}

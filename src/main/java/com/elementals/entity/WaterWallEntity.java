@@ -1,39 +1,59 @@
 package com.elementals.entity;
 
+import com.elementals.ability.Abilities;
 import com.elementals.ability.water.WaterFx;
+import com.elementals.bending.BendingAttachments;
 import com.elementals.chi.Chi;
-import net.minecraft.world.entity.projectile.Projectile;
+import com.elementals.water.WallShape;
+import com.elementals.water.WaterGrid;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Set;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * The held Water Wall: about 3 wide, 3 high (2 when weak) and 1 thick, held {@link #DISTANCE} blocks in front of
- * the owner's eyes and facing them. It turns and tilts with where the owner looks, every tick.
- * It stays while the owner keeps holding left click, costs chi every tick (no regen meanwhile, see ChiRegen),
- * and drops after 10 seconds at the latest. When it drops it stops following, falls and splashes; no water blocks
- * are placed. Stops projectiles that fly in. The client draws it as water cubes.
- * See docs/Bending Styles/Water Abilities/Water Wall.md.
+ * The Water Wall, and the Ice Wall it can be frozen into. About 3 wide, 3 high (2 when weak) and 1 thick.
+ * <ul>
+ *     <li><b>Held:</b> {@link #DISTANCE} blocks in front of the owner's eyes, facing them, turning and tilting with
+ *     their view every tick. Stays while the owner holds left click, costs chi every tick (no regen meanwhile, see
+ *     ChiRegen), drops after 10 seconds at the latest. One-sided: stops attacks coming at the front.</li>
+ *     <li><b>Frozen</b> (right click, needs the Ice Wall book): ice, standing where it was, in the shape it had.
+ *     Free, melts after 30 seconds, blocks from both sides, solid to walk against. Hits crack it; at 3 hits it
+ *     shatters.</li>
+ *     <li><b>Returning</b> (right click again): water again, flying back to the owner. If they hold left click when
+ *     it arrives they hold it again, otherwise it drops.</li>
+ *     <li><b>Dropping / shattering:</b> falls (as water) or breaks (as ice), then is removed. No blocks are placed.</li>
+ * </ul>
+ * The client draws it as water or ice cubes. See docs/Bending Styles/Water Abilities/Water Wall.md and Ice Wall.md.
  */
 public class WaterWallEntity extends Entity {
 	public static final int MAX_HOLD_TICKS = 10 * 20;
@@ -50,25 +70,72 @@ public class WaterWallEntity extends Entity {
 	/** How far the soft edges run past the 3-block mark. */
 	public static final double EDGE = 0.4;
 
+	/** A frozen wall melts after this long. */
+	public static final int ICE_TICKS = 30 * 20;
+	/** Damage is counted in thirds of a hit: a big attack is a full hit, a small one a third. 3 hits break it. */
+	public static final int BIG_HIT = 3, SMALL_HIT = 1, BREAK_AT = 9;
+	/** How long the ice takes to shatter and fall. */
+	public static final int SHATTER_TICKS = 14;
+	/** How fast a called-back wall flies to its owner (blocks per tick), and the shortest and longest flight. */
+	private static final double RETURN_SPEED = 1.0;
+	private static final int MIN_RETURN_TICKS = 3, MAX_RETURN_TICKS = 15;
+	/** Hit spots remembered for the cracks. */
+	public static final int HIT_SLOTS = 6;
+
+	/** What the wall is doing. */
+	public enum State {
+		HELD, FROZEN, RETURNING, DROPPING, SHATTERING;
+
+		static State of(int i) {
+			return i >= 0 && i < values().length ? values()[i] : HELD;
+		}
+	}
+
 	private static final EntityDataAccessor<Integer> DATA_OWNER = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_HEIGHT = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Boolean> DATA_DROPPING = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
+	/** The frozen pose (both sides build it from these same float values, so the ice is the same everywhere). */
+	private static final EntityDataAccessor<Vector3fc> DATA_CENTER = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.VECTOR3);
+	private static final EntityDataAccessor<Vector3fc> DATA_FORWARD = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.VECTOR3);
+	private static final EntityDataAccessor<Vector3fc> DATA_UP = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.VECTOR3);
+	/** Game tick when it froze: the ripples are kept as they were at that moment. */
+	private static final EntityDataAccessor<Integer> DATA_FROZEN_AT = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
+	/** Damage in thirds of a hit. */
+	private static final EntityDataAccessor<Integer> DATA_DAMAGE = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_RETURN_TICKS = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.INT);
+	/** Hit spots on the wall: (width, height, chip radius signed by the side that was hit; 0 = none). */
+	@SuppressWarnings("unchecked")
+	private static final EntityDataAccessor<Vector3fc>[] DATA_HITS = new EntityDataAccessor[HIT_SLOTS];
+
+	static {
+		for (int i = 0; i < HIT_SLOTS; i++) DATA_HITS[i] = SynchedEntityData.defineId(WaterWallEntity.class, EntityDataSerializers.VECTOR3);
+	}
 
 	/** Server side: players who still hold left click since firing (a wall raised later only stays while this holds). */
 	private static final Set<UUID> HOLDING = new HashSet<>();
 	/** Server side: the wall each player is holding. */
 	private static final Map<UUID, WaterWallEntity> HELD = new HashMap<>();
+	/** Server side: each player's frozen (or returning) wall. */
+	private static final Map<UUID, WaterWallEntity> ICE = new HashMap<>();
 
 	private UUID owner;
-	private int dropTicks;
-	/** The current pose (server: updated every tick; client: frozen when the drop starts). */
+	/** Server: ticks in the current state. */
+	private int stateTicks;
+	private int nextHitSlot;
+	/** The current pose (server: updated every tick; client: kept when the wall stops following). */
 	private Pose pose;
-	/** Client side: the tick count when the drop started, -1 while held. */
-	private int clientDropStart = -1;
+	/** Client side: the state last seen, the one before it, and the tick count when it started. */
+	private State clientState = State.HELD;
+	private State clientStateBefore = State.HELD;
+	private int clientStateStart;
+	/** The frozen pose, built from the synced values (cached). */
+	private Pose frozenPose;
+	/** Collision boxes of the frozen wall (cached, both sides). */
+	private List<AABB> iceBoxes;
 
 	/**
 	 * Where the wall is: its middle and its axes. {@code forward} points away from the owner, {@code side} to the
-	 * owner's right (always level), {@code up} along the wall's height (tilts with the owner's view).
+	 * owner's right (always level while held), {@code up} along the wall's height (tilts with the owner's view).
 	 */
 	public record Pose(Vec3 center, Vec3 forward, Vec3 side, Vec3 up) {
 		/** The wall's pose for someone with these eyes, view and yaw. */
@@ -82,6 +149,20 @@ public class WaterWallEntity extends Entity {
 			side = side.normalize();
 			Vec3 up = side.cross(look).normalize();
 			return new Pose(eye.add(look.scale(distance)), look, side, up);
+		}
+
+		/** A pose from its middle, forward and up axes (the side axis is worked out). */
+		public static Pose fromAxes(Vec3 center, Vec3 forward, Vec3 up) {
+			Vec3 f = forward.normalize();
+			Vec3 side = f.cross(up).normalize();
+			return new Pose(center, f, side, side.cross(f).normalize());
+		}
+
+		/** Between two poses: {@code k} = 0 is {@code a}, 1 is {@code b}. */
+		public static Pose lerp(Pose a, Pose b, double k) {
+			Vec3 f = a.forward.lerp(b.forward, k), u = a.up.lerp(b.up, k);
+			if (f.lengthSqr() < 1.0E-6 || u.lengthSqr() < 1.0E-6 || f.cross(u).lengthSqr() < 1.0E-6) return k < 0.5 ? a : b;
+			return fromAxes(a.center.lerp(b.center, k), f, u);
 		}
 
 		/** Position relative to the wall: x along the width, y along the height, z through the wall. */
@@ -108,6 +189,8 @@ public class WaterWallEntity extends Entity {
 		this.noPhysics = true;
 	}
 
+	// ---- poses ----
+
 	/**
 	 * The pose a wall would have for this player right now: {@link #DISTANCE} in front of their eyes, or closer when
 	 * a block is in the way, so the wall presses flat against the block instead of ending up inside it.
@@ -121,9 +204,110 @@ public class WaterWallEntity extends Entity {
 		return Pose.fromView(eye, look, player.getViewYRot(partialTick), distance);
 	}
 
-	/** Raises a wall for {@code player}. A wall the player was still holding drops. */
+	/** The pose the ice froze in (both sides). */
+	public Pose frozenPose() {
+		if (frozenPose == null) {
+			Vector3fc c = entityData.get(DATA_CENTER), f = entityData.get(DATA_FORWARD), u = entityData.get(DATA_UP);
+			frozenPose = Pose.fromAxes(new Vec3(c.x(), c.y(), c.z()), new Vec3(f.x(), f.y(), f.z()), new Vec3(u.x(), u.y(), u.z()));
+		}
+		return frozenPose;
+	}
+
+	/** Server side: the current pose. */
+	public Pose pose() {
+		return pose;
+	}
+
+	/** Client side: the pose to draw. */
+	public Pose clientPose(float partialTick) {
+		Entity ownerEntity = level().getEntity(entityData.get(DATA_OWNER));
+		switch (state()) {
+			case HELD -> {
+				if (ownerEntity != null) pose = poseFor(ownerEntity, partialTick);
+			}
+			case FROZEN, SHATTERING -> pose = frozenPose();
+			case RETURNING -> {
+				if (ownerEntity != null) pose = Pose.lerp(frozenPose(), poseFor(ownerEntity, partialTick), returnProgress(clientStateAge(partialTick)));
+			}
+			case DROPPING -> {
+				if (pose == null && clientStateBefore != State.HELD) pose = frozenPose();
+			}
+		}
+		if (pose == null) pose = new Pose(position(), new Vec3(0, 0, 1), new Vec3(-1, 0, 0), new Vec3(0, 1, 0));
+		return pose;
+	}
+
+	private double returnProgress(double age) {
+		double k = Math.min(1, age / Math.max(1, entityData.get(DATA_RETURN_TICKS)));
+		return k * k * (3 - 2 * k);
+	}
+
+	// ---- state ----
+
+	public State state() {
+		return State.of(entityData.get(DATA_STATE));
+	}
+
+	public int wallHeight() {
+		return entityData.get(DATA_HEIGHT);
+	}
+
+	public boolean isDropping() {
+		return state() == State.DROPPING;
+	}
+
+	/** The id of the player the wall belongs to (both sides). */
+	public int ownerId() {
+		return entityData.get(DATA_OWNER);
+	}
+
+	/** Client side: ticks (with partial ticks) since the current state started. */
+	public float clientStateAge(float partialTick) {
+		return tickCount - clientStateStart + partialTick;
+	}
+
+	/** Client side: ticks since the drop started (with partial ticks), or -1 if not dropping. */
+	public float clientDropAge(float partialTick) {
+		return isDropping() ? clientStateAge(partialTick) : -1;
+	}
+
+	/** Client side: the state the wall was in before the current one (to know whether a drop is melting ice). */
+	public State clientStateBefore() {
+		return clientStateBefore;
+	}
+
+	/** Time in seconds the ripples were frozen at. */
+	public double frozenTime() {
+		return entityData.get(DATA_FROZEN_AT) / 20.0;
+	}
+
+	/** Damage in thirds of a hit (see {@link #BREAK_AT}). */
+	public int damage() {
+		return entityData.get(DATA_DAMAGE);
+	}
+
+	/** Hit spots: (width, height, chip radius signed by the side that was hit). Zero radius means none. */
+	public List<Vector3fc> hits() {
+		List<Vector3fc> list = new ArrayList<>();
+		for (EntityDataAccessor<Vector3fc> slot : DATA_HITS) {
+			Vector3fc h = entityData.get(slot);
+			if (h.z() != 0) list.add(h);
+		}
+		return list;
+	}
+
+	private void setState(State state) {
+		entityData.set(DATA_STATE, state.ordinal());
+		stateTicks = 0;
+	}
+
+	// ---- server: raising, holding, freezing, calling back ----
+
+	/** Raises a wall for {@code player}. A wall the player was still holding drops, and their ice wall melts. */
 	public static void raise(ServerPlayer player, int height) {
 		release(player);
+		WaterWallEntity ice = ICE.get(player.getUUID());
+		if (ice != null) ice.drop();
 		WaterWallEntity wall = new WaterWallEntity(ModEntities.WATER_WALL, player.level());
 		wall.pose = poseFor(player, 1);
 		wall.setPos(wall.pose.center());
@@ -136,18 +320,18 @@ public class WaterWallEntity extends Entity {
 		if (!HOLDING.contains(wall.owner)) wall.drop();
 	}
 
-	/** The player fired with left click and is holding it. */
+	/** The player fired with left click (or is catching their wall) and is holding it. */
 	public static void startHolding(ServerPlayer player) {
 		HOLDING.add(player.getUUID());
 	}
 
-	/** The player let go of left click (or left the game): their wall drops. */
+	/** The player let go of left click (or left the game): their held wall drops. A frozen wall stays. */
 	public static void stopHolding(ServerPlayer player) {
 		HOLDING.remove(player.getUUID());
 		release(player);
 	}
 
-	/** Drops the player's wall, if they have one. */
+	/** Drops the player's held wall, if they have one. */
 	public static void release(ServerPlayer player) {
 		WaterWallEntity wall = HELD.get(player.getUUID());
 		if (wall != null) wall.drop();
@@ -158,131 +342,305 @@ public class WaterWallEntity extends Entity {
 		return HELD.containsKey(player.getUUID());
 	}
 
-	public int wallHeight() {
-		return entityData.get(DATA_HEIGHT);
+	/** True if the player learned the Ice Wall book, so they can freeze their Water Wall. */
+	public static boolean canFreeze(ServerPlayer player) {
+		return BendingAttachments.get(player).learnedSkills().contains(Abilities.ICE_WALL.id());
 	}
 
-	public boolean isDropping() {
-		return entityData.get(DATA_DROPPING);
+	/** Right click: freezes the held wall, or calls the frozen one back. */
+	public static void toggleIce(ServerPlayer player) {
+		if (!canFreeze(player)) return;
+		WaterWallEntity held = HELD.get(player.getUUID());
+		if (held != null && held.state() == State.HELD) {
+			held.freeze();
+			return;
+		}
+		WaterWallEntity ice = ICE.get(player.getUUID());
+		if (ice != null && ice.state() == State.FROZEN) ice.recall(player);
 	}
 
-	/** Server side: the current pose. */
-	public Pose pose() {
-		return pose;
+	/** Held to frozen: it stays where it is, in the shape it has now. */
+	private void freeze() {
+		if (!(level() instanceof ServerLevel level) || pose == null) return;
+		Pose p = pose;
+		entityData.set(DATA_CENTER, new Vector3f((float) p.center().x, (float) p.center().y, (float) p.center().z));
+		entityData.set(DATA_FORWARD, new Vector3f((float) p.forward().x, (float) p.forward().y, (float) p.forward().z));
+		entityData.set(DATA_UP, new Vector3f((float) p.up().x, (float) p.up().y, (float) p.up().z));
+		entityData.set(DATA_FROZEN_AT, (int) level.getGameTime());
+		frozenPose = null;
+		iceBoxes = null;
+		pose = frozenPose();
+		setPos(pose.center());
+		clearDamage();
+		setState(State.FROZEN);
+		HELD.remove(owner, this);
+		ICE.put(owner, this);
+		level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 1f, 0.8f);
+		level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_PLACE, SoundSource.PLAYERS, 1f, 0.7f);
 	}
 
-	/** Client side: ticks since the drop started (with partial ticks), or -1 while held. */
-	public float clientDropAge(float partialTick) {
-		return clientDropStart < 0 ? -1 : tickCount - clientDropStart + partialTick;
+	/** Frozen to returning: water again, flying back to the owner. The cracks are gone. */
+	private void recall(ServerPlayer player) {
+		double dist = frozenPose().center().distanceTo(poseFor(player, 1).center());
+		entityData.set(DATA_RETURN_TICKS, (int) Math.max(MIN_RETURN_TICKS, Math.min(MAX_RETURN_TICKS, Math.ceil(dist / RETURN_SPEED))));
+		clearDamage();
+		setState(State.RETURNING);
+		level().playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH, SoundSource.PLAYERS, 0.8f, 1.2f);
 	}
 
-	/**
-	 * Client side: the pose to draw. While held it follows the owner's smooth (interpolated) view; once dropping
-	 * it stays where it was.
-	 */
-	public Pose clientPose(float partialTick) {
-		if (isDropping() && pose != null) return pose;
-		Entity ownerEntity = level().getEntity(entityData.get(DATA_OWNER));
-		if (ownerEntity != null) pose = poseFor(ownerEntity, partialTick);
-		if (pose == null) pose = new Pose(position(), new Vec3(0, 0, 1), new Vec3(-1, 0, 0), new Vec3(0, 1, 0));
-		return pose;
+	private void clearDamage() {
+		entityData.set(DATA_DAMAGE, 0);
+		for (EntityDataAccessor<Vector3fc> slot : DATA_HITS) entityData.set(slot, new Vector3f());
+		nextHitSlot = 0;
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
 		if (!(level() instanceof ServerLevel level)) return;
-		if (isDropping()) {
-			if (++dropTicks >= DROP_TICKS) discard();
-			return;
-		}
+		stateTicks++;
 		ServerPlayer player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-		if (player == null || !player.isAlive() || player.level() != level || tickCount > MAX_HOLD_TICKS || !HOLDING.contains(owner)
-				|| !Chi.tryUse(player, CHI_PER_SECOND / 20f)) {
-			drop();
-			return;
+		boolean ownerHere = player != null && player.isAlive() && player.level() == level;
+		switch (state()) {
+			case DROPPING -> {
+				if (stateTicks >= DROP_TICKS) discard();
+			}
+			case SHATTERING -> {
+				if (stateTicks >= SHATTER_TICKS) discard();
+			}
+			case HELD -> {
+				if (!ownerHere || stateTicks > MAX_HOLD_TICKS || !HOLDING.contains(owner) || !Chi.tryUse(player, CHI_PER_SECOND / 20f)) {
+					drop();
+					return;
+				}
+				pose = poseFor(player, 1);
+				setPos(pose.center());
+				stopProjectiles(level, false);
+			}
+			case FROZEN -> {
+				if (!ownerHere || stateTicks > ICE_TICKS) {
+					drop();
+					return;
+				}
+				pose = frozenPose();
+				stopProjectiles(level, true);
+			}
+			case RETURNING -> {
+				if (!ownerHere) {
+					drop();
+					return;
+				}
+				int flight = entityData.get(DATA_RETURN_TICKS);
+				pose = Pose.lerp(frozenPose(), poseFor(player, 1), returnProgress(stateTicks));
+				setPos(pose.center());
+				if (stateTicks < flight) return;
+				// Arrived: caught if the owner holds left click, otherwise it drops.
+				ICE.remove(owner, this);
+				if (HOLDING.contains(owner)) {
+					setState(State.HELD);
+					HELD.put(owner, this);
+				} else {
+					drop();
+				}
+			}
 		}
-		pose = poseFor(player, 1);
-		setPos(pose.center());
-		stopFromFront(level);
 	}
+
+	// ---- blocking ----
 
 	/** Server side: projectiles that already broke through this wall (each only once). */
 	private final Set<Integer> pierced = new HashSet<>();
 
+	/** Where a path enters the wall: the point, the side it came from (+1 front, -1 back) and the spot on the wall. */
+	public record Crossing(Vec3 at, int side, double a, double v) {
+	}
+
 	/**
-	 * One-sided: projectiles flying into the front (from outside, towards the owner) are stopped, or break through
-	 * weaker if they are hard (see {@link BendingProjectile#wallReaction()}). From behind, everything passes.
+	 * Held (one-sided): projectiles flying into the front are stopped, or break through weaker if they are hard (see
+	 * {@link BendingProjectile#wallReaction()}). From behind, everything passes.
+	 * Frozen: everything is stopped from both sides, and every hit cracks the ice.
 	 */
-	private void stopFromFront(ServerLevel level) {
+	private void stopProjectiles(ServerLevel level, boolean ice) {
 		Pose p = pose;
 		double halfHeight = wallHeight() / 2.0;
 		for (Projectile proj : level.getEntitiesOfClass(Projectile.class, p.bounds(HALF_WIDTH + 3, halfHeight + 3, HALF_DEPTH + 3))) {
 			Vec3 v = proj.getDeltaMovement(), at = proj.position();
 			// Check the path from last tick to next tick, so fast projectiles can't skip over the wall.
-			Vec3 hit = crossesFront(at.subtract(v), at.add(v));
+			Crossing hit = crossing(at.subtract(v), at.add(v), ice);
 			if (hit == null) continue;
 			if (proj instanceof BendingProjectile bp) {
-				if (bp.wallReaction() == BendingProjectile.WallReaction.BLOCKED) bp.hitWall(level, hit);
+				if (ice || bp.wallReaction() == BendingProjectile.WallReaction.BLOCKED) bp.hitWall(level, hit.at());
 				else if (pierced.add(bp.getId())) bp.pierceWall();
 			} else {
-				proj.setPos(hit.add(p.forward().scale(0.05)));
+				proj.setPos(hit.at().add(p.forward().scale(0.05 * hit.side())));
 				proj.setDeltaMovement(new Vec3(0, -0.05, 0));
 				proj.needsSync = true;
+			}
+			if (ice) {
+				crack(level, hit, proj instanceof BendingProjectile bp ? bp.iceDamage() : SMALL_HIT);
+				if (state() != State.FROZEN) return;
 			}
 		}
 	}
 
-	/** Where the path from {@code from} to {@code to} goes into this wall's front (from outside), or null. */
-	public Vec3 crossesFront(Vec3 from, Vec3 to) {
-		if (pose == null || isDropping()) return null;
+	/**
+	 * Where the path from {@code from} to {@code to} goes into this wall. Held walls only count the front (coming from
+	 * outside, towards the owner); frozen walls ({@code bothSides}) count both faces. Null if it doesn't.
+	 */
+	private Crossing crossing(Vec3 from, Vec3 to, boolean bothSides) {
+		if (pose == null) return null;
 		Vec3 lf = pose.local(from), lt = pose.local(to);
 		double face = HALF_DEPTH;
-		// Must start in front of the wall and end behind its front face: coming from outside, towards the owner.
-		if (lf.z < face || lt.z >= face) return null;
-		double t = (lf.z - face) / (lf.z - lt.z);
+		int side;
+		if (lf.z >= face && lt.z < face) side = 1;
+		else if (bothSides && lf.z <= -face && lt.z > -face) side = -1;
+		else return null;
+		double t = (lf.z - face * side) / (lf.z - lt.z);
 		double a = lf.x + (lt.x - lf.x) * t, v = lf.y + (lt.y - lf.y) * t;
 		if (Math.abs(a) > HALF_WIDTH + 0.2 || Math.abs(v) > wallHeight() / 2.0 + 0.2) return null;
-		return from.add(to.subtract(from).scale(t));
+		return new Crossing(from.add(to.subtract(from).scale(t)), side, a, v);
+	}
+
+	/** The crossing for straight attacks: front of a held wall, either face of a frozen one. */
+	private Crossing attackCrossing(Vec3 from, Vec3 to) {
+		return switch (state()) {
+			case HELD -> crossing(from, to, false);
+			case FROZEN -> crossing(from, to, true);
+			default -> null;
+		};
+	}
+
+	private static Optional<Map.Entry<WaterWallEntity, Crossing>> firstWall(Level level, Vec3 from, Vec3 to) {
+		WaterWallEntity bestWall = null;
+		Crossing best = null;
+		for (WaterWallEntity wall : level.getEntitiesOfClass(WaterWallEntity.class, new AABB(from, to).inflate(4))) {
+			Crossing hit = wall.attackCrossing(from, to);
+			if (hit != null && (best == null || hit.at().distanceToSqr(from) < best.at().distanceToSqr(from))) {
+				best = hit;
+				bestWall = wall;
+			}
+		}
+		return best == null ? Optional.empty() : Optional.of(Map.entry(bestWall, best));
 	}
 
 	/**
-	 * Where a straight attack from {@code from} to {@code to} (a whip, Freeze) hits the front of a held wall, if it
-	 * does. Attacks from behind a wall pass. Server side.
+	 * Where a straight attack from {@code from} to {@code to} (a whip, Freeze) is stopped by a wall, if it is: the
+	 * front of a held Water Wall, or either side of an Ice Wall. Attacks from behind a held wall pass.
 	 */
 	public static Optional<Vec3> frontHit(Level level, Vec3 from, Vec3 to) {
-		Vec3 best = null;
-		for (WaterWallEntity wall : level.getEntitiesOfClass(WaterWallEntity.class, new AABB(from, to).inflate(4))) {
-			Vec3 hit = wall.crossesFront(from, to);
-			if (hit != null && (best == null || hit.distanceToSqr(from) < best.distanceToSqr(from))) best = hit;
-		}
-		return Optional.ofNullable(best);
+		return firstWall(level, from, to).map(e -> e.getValue().at());
 	}
 
-	/** Starts the fall: the wall stops following and is removed once the fall is done. */
+	/** Like {@link #frontHit}, for an attack that really lands: an Ice Wall it hits takes {@code damage} (in thirds). */
+	public static Optional<Vec3> strike(ServerLevel level, Vec3 from, Vec3 to, int damage) {
+		return firstWall(level, from, to).map(e -> {
+			if (e.getKey().state() == State.FROZEN) e.getKey().crack(level, e.getValue(), damage);
+			return e.getValue().at();
+		});
+	}
+
+	/** A hit on the ice: it cracks there, and breaks at {@link #BREAK_AT}. */
+	private void crack(ServerLevel level, Crossing hit, int amount) {
+		int damage = damage() + amount;
+		entityData.set(DATA_DAMAGE, damage);
+		float radius = amount >= BIG_HIT ? 0.35f : 0.2f;
+		entityData.set(DATA_HITS[nextHitSlot], new Vector3f((float) hit.a(), (float) hit.v(), radius * hit.side()));
+		nextHitSlot = (nextHitSlot + 1) % HIT_SLOTS;
+		WaterFx.iceChips(level, hit.at(), amount >= BIG_HIT ? 10 : 4);
+		level.playSound(null, hit.at().x, hit.at().y, hit.at().z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1f, 1.2f);
+		if (damage >= BREAK_AT) shatter(level);
+	}
+
+	/** Broken: the ice falls apart. */
+	private void shatter(ServerLevel level) {
+		setState(State.SHATTERING);
+		ICE.remove(owner, this);
+		level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2f, 0.8f);
+	}
+
+	/** Starts the fall: the wall stops following (or melts) and is removed once the fall is done. */
 	public void drop() {
-		if (isDropping()) return;
-		entityData.set(DATA_DROPPING, true);
-		if (owner != null) HELD.remove(owner, this);
+		State s = state();
+		if (s == State.DROPPING || s == State.SHATTERING) return;
+		setState(State.DROPPING);
+		if (owner != null) {
+			HELD.remove(owner, this);
+			ICE.remove(owner, this);
+		}
 		if (level() instanceof ServerLevel level) {
 			WaterFx.splash(level, position(), 40);
 		}
 	}
 
+	// ---- solid ice ----
+
+	/** Collision of frozen walls near {@code area}, for {@code Entity.collide} (both sides). */
+	public static void addIceCollisions(Level level, AABB area, List<VoxelShape> out) {
+		for (WaterWallEntity wall : level.getEntitiesOfClass(WaterWallEntity.class, area.inflate(4), w -> w.state() == State.FROZEN)) {
+			for (AABB box : wall.iceBoxes()) {
+				if (box.intersects(area)) out.add(Shapes.create(box));
+			}
+		}
+	}
+
+	/** The frozen wall as boxes: each column of ice cells merged into one box. */
+	private List<AABB> iceBoxes() {
+		if (iceBoxes != null) return iceBoxes;
+		Map<Long, List<Integer>> columns = new HashMap<>();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		int n = WaterGrid.CELLS_PER_BLOCK;
+		new WallShape().squished(frozenPose(), wallHeight() / 2.0, 1, frozenTime(), WaterGrid.WOBBLE,
+				(x, y, z) -> level().getBlockState(pos.set(Math.floorDiv(x, n), Math.floorDiv(y, n), Math.floorDiv(z, n))).isSolid(),
+				(x, y, z) -> columns.computeIfAbsent(WallShape.key(x, 0, z), k -> new ArrayList<>()).add(y));
+		List<AABB> boxes = new ArrayList<>();
+		double s = WaterGrid.CUBE;
+		for (Map.Entry<Long, List<Integer>> col : columns.entrySet()) {
+			int x = WallShape.kx(col.getKey()), z = WallShape.kz(col.getKey());
+			List<Integer> ys = col.getValue();
+			ys.sort(null);
+			int start = ys.get(0), prev = start;
+			for (int i = 1; i <= ys.size(); i++) {
+				if (i < ys.size() && ys.get(i) == prev + 1) {
+					prev = ys.get(i);
+					continue;
+				}
+				boxes.add(new AABB(x * s, start * s, z * s, (x + 1) * s, (prev + 1) * s, (z + 1) * s));
+				if (i < ys.size()) start = prev = ys.get(i);
+			}
+		}
+		iceBoxes = boxes;
+		return boxes;
+	}
+
+	// ---- syncing ----
+
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
 		super.onSyncedDataUpdated(accessor);
-		if (accessor.equals(DATA_DROPPING) && level().isClientSide() && isDropping() && clientDropStart < 0) {
-			clientDropStart = tickCount;
-			// Freeze the pose where it is now.
-			Entity ownerEntity = level().getEntity(entityData.get(DATA_OWNER));
-			if (ownerEntity != null) pose = poseFor(ownerEntity, 1);
+		if (accessor.equals(DATA_CENTER) || accessor.equals(DATA_FORWARD) || accessor.equals(DATA_UP) || accessor.equals(DATA_FROZEN_AT)) {
+			frozenPose = null;
+			iceBoxes = null;
+		}
+		if (accessor.equals(DATA_STATE) && level().isClientSide()) {
+			State now = state();
+			if (now == clientState) return;
+			if (now == State.DROPPING && clientState == State.HELD) {
+				// Keep the pose where it is now.
+				Entity ownerEntity = level().getEntity(entityData.get(DATA_OWNER));
+				if (ownerEntity != null) pose = poseFor(ownerEntity, 1);
+			}
+			clientStateBefore = clientState;
+			clientState = now;
+			clientStateStart = tickCount;
 		}
 	}
 
 	@Override
 	public void remove(Entity.RemovalReason reason) {
-		if (owner != null) HELD.remove(owner, this);
+		if (owner != null) {
+			HELD.remove(owner, this);
+			ICE.remove(owner, this);
+		}
 		super.remove(reason);
 	}
 
@@ -290,7 +648,14 @@ public class WaterWallEntity extends Entity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_OWNER, -1);
 		builder.define(DATA_HEIGHT, 3);
-		builder.define(DATA_DROPPING, false);
+		builder.define(DATA_STATE, State.HELD.ordinal());
+		builder.define(DATA_CENTER, new Vector3f());
+		builder.define(DATA_FORWARD, new Vector3f(0, 0, 1));
+		builder.define(DATA_UP, new Vector3f(0, 1, 0));
+		builder.define(DATA_FROZEN_AT, 0);
+		builder.define(DATA_DAMAGE, 0);
+		builder.define(DATA_RETURN_TICKS, MIN_RETURN_TICKS);
+		for (EntityDataAccessor<Vector3fc> slot : DATA_HITS) builder.define(slot, new Vector3f());
 	}
 
 	@Override

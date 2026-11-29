@@ -53,7 +53,7 @@ public final class Abilities {
 	public static List<Ability> availableTo(BendingData data) {
 		List<Ability> list = new ArrayList<>();
 		for (Ability ability : ABILITIES.values()) {
-			if (ability.isAvailableTo(data)) list.add(ability);
+			if (ability.hasSequence() && ability.isAvailableTo(data)) list.add(ability);
 		}
 		return list;
 	}

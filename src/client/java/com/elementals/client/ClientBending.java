@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import com.elementals.entity.WaterWallEntity;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -35,6 +37,8 @@ public final class ClientBending {
 	private static int ticksSinceLastKey;
 	/** Left click is still held after firing: don't mine until it's released. */
 	private static boolean holdAfterFire;
+	/** Right click is still held after toggling the ice: don't toggle again or use items until it's released. */
+	private static boolean useHeld;
 
 	private ClientBending() {
 	}
@@ -79,10 +83,49 @@ public final class ClientBending {
 	 * Returns true if the click fired the typed sequence, so vanilla must not hit or mine.
 	 */
 	public static boolean onAttackClick() {
+		if (typed.isEmpty() && catchWall(Minecraft.getInstance())) return true;
 		if (typed.isEmpty()) return holdAfterFire;
 		typed.clear();
 		holdAfterFire = true;
 		ClientPlayNetworking.send(ModNetworking.FireAbility.INSTANCE);
+		return true;
+	}
+
+	/**
+	 * Called by {@code MinecraftAttackMixin} when vanilla would use an item or place a block (right click).
+	 * With your own wall up and the Ice Wall learned, right click freezes it or calls it back instead.
+	 * Returns true if vanilla must not use the item. See docs/Bending Styles/Water Abilities/Ice Wall.md.
+	 */
+	public static boolean onUseClick() {
+		Minecraft client = Minecraft.getInstance();
+		if (client.player == null) return false;
+		if (!BendingAttachments.get(client.player).learnedSkills().contains(Abilities.ICE_WALL.id())) return false;
+		WaterWallEntity wall = ownWall(client);
+		if (wall == null) return false;
+		if (!useHeld && wall.state() != WaterWallEntity.State.RETURNING) ClientPlayNetworking.send(ModNetworking.ToggleIce.INSTANCE);
+		useHeld = true;
+		return true;
+	}
+
+	/** Your own wall that is held, frozen or flying back to you, or null. */
+	public static WaterWallEntity ownWall(Minecraft client) {
+		if (client.level == null || client.player == null) return null;
+		for (Entity e : client.level.entitiesForRendering()) {
+			if (e instanceof WaterWallEntity wall && wall.ownerId() == client.player.getId()) {
+				WaterWallEntity.State s = wall.state();
+				if (s == WaterWallEntity.State.HELD || s == WaterWallEntity.State.FROZEN || s == WaterWallEntity.State.RETURNING) return wall;
+			}
+		}
+		return null;
+	}
+
+	/** While your wall flies back, holding left click catches it (and doesn't mine). True if it does. */
+	private static boolean catchWall(Minecraft client) {
+		if (holdAfterFire || !client.options.keyAttack.isDown()) return false;
+		WaterWallEntity wall = ownWall(client);
+		if (wall == null || wall.state() != WaterWallEntity.State.RETURNING) return false;
+		holdAfterFire = true;
+		ClientPlayNetworking.send(ModNetworking.CatchWall.INSTANCE);
 		return true;
 	}
 
@@ -93,6 +136,7 @@ public final class ClientBending {
 
 	/** Once left click is released after firing: mining works again, and the server ends held abilities. */
 	private static void releaseCheck(Minecraft client) {
+		if (useHeld && !client.options.keyUse.isDown()) useHeld = false;
 		if (holdAfterFire && !client.options.keyAttack.isDown()) {
 			holdAfterFire = false;
 			// Ends held abilities (the Water Wall).
@@ -103,6 +147,7 @@ public final class ClientBending {
 	private static void tick(Minecraft client) {
 		if (client.player == null) return;
 		BendingData data = BendingAttachments.get(client.player);
+		catchWall(client);
 
 		// Drop the selection if it isn't available anymore (style changed).
 		if (selected != null && !selected.isAvailableTo(data)) select(null);

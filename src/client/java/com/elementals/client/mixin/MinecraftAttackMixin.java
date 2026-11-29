@@ -20,6 +20,12 @@ public abstract class MinecraftAttackMixin {
 		if (ClientBending.onAttackClick()) cir.setReturnValue(false);
 	}
 
+	// With your own wall up, right click freezes it or calls it back instead of using an item.
+	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
+	private void elementals$toggleIceInsteadOfUse(CallbackInfo ci) {
+		if (ClientBending.onUseClick()) ci.cancel();
+	}
+
 	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
 	private void elementals$noMiningWhileBending(boolean down, CallbackInfo ci) {
 		if (ClientBending.blocksMining()) {

@@ -53,10 +53,15 @@ public abstract class BendingProjectile extends ThrowableItemProjectile {
 		return WallReaction.BLOCKED;
 	}
 
-	/** Stopped by a Water Wall at {@code at}: splashes into it. */
+	/** Stopped by a Water Wall (or an Ice Wall) at {@code at}: splashes into it. */
 	public void hitWall(ServerLevel level, Vec3 at) {
 		WaterFx.splash(level, at, 8);
 		discard();
+	}
+
+	/** How much this cracks an Ice Wall, in thirds of a hit (see WaterWallEntity): water is a small hit, hard things a big one. */
+	public int iceDamage() {
+		return WaterWallEntity.SMALL_HIT;
 	}
 
 	/** Broke through a Water Wall: it hits softer. */

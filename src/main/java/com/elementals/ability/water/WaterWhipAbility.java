@@ -1,6 +1,7 @@
 package com.elementals.ability.water;
 
 import com.elementals.ability.BendKey;
+import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.WaterSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,6 +29,9 @@ public final class WaterWhipAbility extends WaterAbility {
 		Optional<LivingEntity> target = WaterFx.firstEntity(player, from, direction, RANGE);
 		Vec3 end = target.map(e -> e.getBoundingBox().getCenter())
 				.orElseGet(() -> WaterFx.blockHit(player, from, from.add(direction.scale(RANGE))));
+
+		// A whip that ends on an Ice Wall cracks it a little.
+		if (target.isEmpty()) WaterWallEntity.strike(level, from, end.add(direction.scale(0.2)), WaterWallEntity.SMALL_HIT);
 
 		Vec3 hand = WaterSource.bendingPoint(player);
 		WaterFx.whip(level, hand, end, player);

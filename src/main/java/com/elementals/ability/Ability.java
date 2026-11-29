@@ -30,8 +30,9 @@ public abstract class Ability {
 	 * @param requiresLearning false for starter abilities, true for abilities learned from a skill book
 	 */
 	protected Ability(Identifier id, BendingStyle style, float chiCost, List<BendKey> sequence, boolean requiresLearning) {
-		if (sequence.isEmpty() || sequence.size() > MAX_SEQUENCE_LENGTH) {
-			throw new IllegalArgumentException("Sequence for " + id + " must be 1-" + MAX_SEQUENCE_LENGTH + " keys");
+		// Empty is allowed for abilities done another way (the Ice Wall: right click), see hasSequence().
+		if (sequence.size() > MAX_SEQUENCE_LENGTH) {
+			throw new IllegalArgumentException("Sequence for " + id + " must be at most " + MAX_SEQUENCE_LENGTH + " keys");
 		}
 		this.id = id;
 		this.style = style;
@@ -54,6 +55,11 @@ public abstract class Ability {
 
 	public List<BendKey> sequence() {
 		return sequence;
+	}
+
+	/** False for abilities without a key sequence (like the Ice Wall, done with right click): not on the wheel, never fired. */
+	public boolean hasSequence() {
+		return !sequence.isEmpty();
 	}
 
 	/** True if this ability must be learned from a skill book before it shows on the wheel. */

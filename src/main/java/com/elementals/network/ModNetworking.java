@@ -161,6 +161,30 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: right click while having a Water Wall: freeze it into an Ice Wall, or call the ice back. */
+	public record ToggleIce() implements CustomPacketPayload {
+		public static final ToggleIce INSTANCE = new ToggleIce();
+		public static final Type<ToggleIce> TYPE = new Type<>(Elementals.id("toggle_ice"));
+		public static final StreamCodec<ByteBuf, ToggleIce> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<ToggleIce> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: left click is held to catch a wall flying back (ends with {@link ReleaseFire}). */
+	public record CatchWall() implements CustomPacketPayload {
+		public static final CatchWall INSTANCE = new CatchWall();
+		public static final Type<CatchWall> TYPE = new Type<>(Elementals.id("catch_wall"));
+		public static final StreamCodec<ByteBuf, CatchWall> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<CatchWall> type() {
+			return TYPE;
+		}
+	}
+
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().register(OpenStylePicker.TYPE, OpenStylePicker.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SequenceBurned.TYPE, SequenceBurned.CODEC);
@@ -172,6 +196,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(BurnSequence.TYPE, BurnSequence.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ReadSkillBook.TYPE, ReadSkillBook.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ReleaseFire.TYPE, ReleaseFire.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ToggleIce.TYPE, ToggleIce.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CatchWall.TYPE, CatchWall.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStyle.TYPE, (payload, context) -> chooseFirstStyle(context.player(), payload.style()));
 		ServerPlayNetworking.registerGlobalReceiver(SelectAbility.TYPE, (payload, context) -> SequenceInput.select(context.player(), payload.ability()));
@@ -184,6 +210,8 @@ public final class ModNetworking {
 				SequenceInput.burn(context.player(), SequenceInput.BurnReason.CLIENT));
 		ServerPlayNetworking.registerGlobalReceiver(ReadSkillBook.TYPE, (payload, context) -> learnFromBook(context.player(), payload.ability()));
 		ServerPlayNetworking.registerGlobalReceiver(ReleaseFire.TYPE, (payload, context) -> WaterWallEntity.stopHolding(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(ToggleIce.TYPE, (payload, context) -> WaterWallEntity.toggleIce(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(CatchWall.TYPE, (payload, context) -> WaterWallEntity.startHolding(context.player()));
 
 		// First join: a player without a style must choose one.
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> openPickerIfNeeded(handler.getPlayer()));

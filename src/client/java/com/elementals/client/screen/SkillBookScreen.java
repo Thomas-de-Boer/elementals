@@ -33,7 +33,8 @@ public class SkillBookScreen extends BookViewScreen {
 	public static SkillBookScreen open(SkillBookItem book, ItemStack stack) {
 		List<Component> pages = new ArrayList<>();
 		for (int i = 1; i <= SkillBookItem.TEXT_PAGES; i++) pages.add(Component.translatable(book.pageKey(i)));
-		pages.add(hintPage(stack.get(ModComponents.BOOK_HINT)));
+		// An ability without a sequence (the Ice Wall) explains how to do it instead of a key hint.
+		pages.add(book.ability().hasSequence() ? hintPage(stack.get(ModComponents.BOOK_HINT)) : Component.translatable(book.pageKey(SkillBookItem.TEXT_PAGES + 1)));
 		return new SkillBookScreen(book, pages);
 	}
 

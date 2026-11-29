@@ -20,6 +20,11 @@ public final class WaterLook {
 	/** Pull from source: the stream tube radius, in blocks. */
 	public static final double PULL_TUBE_RADIUS = 0.25;
 
+	/** Ice (the Ice Wall, ice chips): how opaque it is (0.85 = 15% see-through), on top of the ice texture's own see-through parts. */
+	public static final int ICE_ALPHA = Math.round(0.85f * 255);
+	/** Ice: ticks the freezing takes to spread from the middle of the wall to its edges. */
+	public static final double ICE_FREEZE_TICKS = 4;
+
 	private WaterLook() {
 	}
 }

@@ -19,10 +19,23 @@ public class IceShardEntity extends BendingProjectile {
 		super(type, level);
 	}
 
-	/** Ice is hard: it breaks through a Water Wall, at half damage. */
+	/** Ice is hard: it breaks through a Water Wall, at half damage. An Ice Wall stops it. */
 	@Override
 	public WallReaction wallReaction() {
 		return WallReaction.PIERCE;
+	}
+
+	/** A big hit on an Ice Wall. */
+	@Override
+	public int iceDamage() {
+		return WaterWallEntity.BIG_HIT;
+	}
+
+	/** Stopped by an Ice Wall: it breaks into ice chips. */
+	@Override
+	public void hitWall(ServerLevel level, Vec3 at) {
+		com.elementals.ability.water.WaterFx.iceChips(level, at, 6);
+		discard();
 	}
 
 	public IceShardEntity(LivingEntity owner, Level level, float damage) {

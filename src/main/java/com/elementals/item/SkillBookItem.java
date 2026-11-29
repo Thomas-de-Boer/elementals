@@ -70,6 +70,7 @@ public class SkillBookItem extends Item {
 
 	/** Half the time 3 of the keys with one hidden (0), otherwise all keys in a wrong order. */
 	static List<Integer> rollHint(List<BendKey> sequence, RandomSource random) {
+		if (sequence.isEmpty()) return List.of();
 		List<Integer> keys = new ArrayList<>();
 		for (BendKey key : sequence) keys.add(key.ordinal() + 1);
 		boolean canShuffle = keys.stream().distinct().count() > 1;
