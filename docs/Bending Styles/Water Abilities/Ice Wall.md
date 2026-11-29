@@ -12,7 +12,7 @@ You don't cast it on its own: you freeze your [[Water Wall]].
 - **It stays put:** the ice wall doesn't follow you. You can **let go of left click** and fire other abilities while it stands.
 - **Free:** it costs no chi while frozen, and your chi refills again.
 - **Melts after 30 seconds** if you don't call it back (see How it looks: it melts away over 2 seconds).
-- **Call it back:** **right click again**. The ice turns back to water and flies to you.
+- **Call it back:** **right click again**. The ice melts (faster than when it melts on its own) and the water flies to you bit by bit, building the wall up again in front of you.
   - If you are **holding left click** when it arrives, you hold it again as a normal Water Wall (with its chi drain and 10-second limit).
   - If not, it drops.
 - **One wall per player:** casting Water Wall while your ice wall still stands melts the ice wall.
@@ -32,7 +32,7 @@ You don't cast it on its own: you freeze your [[Water Wall]].
 - Ice cubes on the same 1/8-block grid as the water (see [[Water Rendering]]), with the vanilla ice texture connected across cubes. No wobble, flat faces, a bit less see-through than water.
 - **Not snapped to blocks:** it freezes exactly where the water was and keeps its shape at that moment: the tilt, the rounded edges, the ripples and how it was squished against the ground or a ceiling.
 - When it freezes, the ice spreads from the middle out over a few ticks.
-- When called back it is water again while it flies.
+- **Calling it back** (suggested): it melts like the timed melt (top and edges first) but in about 0.75 seconds. Each melted cube flies over on its own (0.4 to 1 second, depending on how far) to its place in the wall in front of you, so the wall builds up from the flying bits. The whole build takes about 1 to 1.75 seconds. You catch it (hold left click) when the last bits arrive.
 - **Melting** (suggested, 2 seconds): the ice melts from the top and the edges inwards. Melting cubes turn to water for a moment and then are gone, water drips off and falls to the ground. Once it starts melting it no longer blocks or is solid. The same when a new Water Wall melts the old one.
 
 ## Failures

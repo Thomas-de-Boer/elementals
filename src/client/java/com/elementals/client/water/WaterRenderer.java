@@ -255,7 +255,7 @@ public final class WaterRenderer {
 				double rise = ease((wall.tickCount + partial) / WaterWallEntity.RISE_TICKS);
 				WALL_SHAPE.squished(pose, halfHeight, rise, now, W, VOXELS::solidCell, VOXELS::addCell);
 			}
-			case RETURNING -> WALL_SHAPE.squished(pose, halfHeight, 1, now, W, VOXELS::solidCell, VOXELS::addCell);
+			case RETURNING -> returningWall(wall, halfHeight, age, partial);
 			case FROZEN -> frozenWall(wall, pose, halfHeight, age);
 			case MELTING -> meltingWall(wall, pose, halfHeight, age);
 			case DROPPING -> {
@@ -309,6 +309,41 @@ public final class WaterRenderer {
 				VOXELS.addCell(x, y, z);
 				if (Math.random() < 0.003) WaterEffects.dripAt(new Vec3(WaterVoxels.center(x), WaterVoxels.center(y), WaterVoxels.center(z)));
 			}
+		});
+	}
+
+	/**
+	 * Called back: the ice melts like the timed melt but faster (top and edges first), and each melted cube flies on
+	 * its own in a low arc to its place in the wall in front of the owner, so the wall builds up from the flying bits.
+	 */
+	private static void returningWall(WaterWallEntity wall, double halfHeight, float age, float partial) {
+		WaterWallEntity.Pose from = wall.frozenPose();
+		Entity owner = wall.level().getEntity(wall.ownerId());
+		WaterWallEntity.Pose to = owner != null ? WaterWallEntity.poseFor(owner, partial) : from;
+		double melt = WaterWallEntity.RECALL_MELT_TICKS, flight = Math.max(1, wall.returnFlightTicks());
+		Vec3 c = from.center(), sd = from.side(), up = from.up(), fw = from.forward();
+		double hw = WaterWallEntity.HALF_WIDTH + WaterWallEntity.EDGE, hh = halfHeight + 0.3;
+		double arc = Math.min(1.5, 0.25 * c.distanceTo(to.center()));
+		WALL_SHAPE.squished(from, halfHeight, 1, wall.frozenTime(), W, ICE::solidCell, (x, y, z) -> {
+			double rx = WaterVoxels.center(x) - c.x, ry = WaterVoxels.center(y) - c.y, rz = WaterVoxels.center(z) - c.z;
+			double a = rx * sd.x + ry * sd.y + rz * sd.z, v = rx * up.x + ry * up.y + rz * up.z, b = rx * fw.x + ry * fw.y + rz * fw.z;
+			double outside = Math.max(WaterVoxels.clamp01((v + hh) / (2 * hh)), Math.abs(a) / hw);
+			double turn = (0.05 + 0.7 * (1 - outside) + 0.2 * hash(x, y, z, 17)) * melt;
+			if (age < turn) {
+				ICE.addCell(x, y, z);
+				return;
+			}
+			// Its place in the new wall: the same spot relative to the wall.
+			Vec3 dest = to.center().add(to.side().scale(a)).add(to.up().scale(v)).add(to.forward().scale(b));
+			double k = (age - turn) / flight;
+			if (k >= 1) {
+				VOXELS.addAt(dest.x, dest.y, dest.z);
+				return;
+			}
+			double e = ease(k);
+			Vec3 start = new Vec3(WaterVoxels.center(x), WaterVoxels.center(y), WaterVoxels.center(z));
+			Vec3 p = start.lerp(dest, e);
+			VOXELS.addAt(p.x, p.y + Math.sin(Math.PI * k) * arc * (0.7 + 0.6 * hash(x, y, z, 23)), p.z);
 		});
 	}
 

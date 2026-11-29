@@ -686,7 +686,9 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			// A short flight may already be over.
 			if (state != WaterWallEntity.State.RETURNING && state != WaterWallEntity.State.HELD) throw new AssertionError("Not flying back after right click: " + state);
 		});
-		ctx.waitTicks(20);
+		ctx.waitTicks(12);
+		ctx.takeScreenshot("elementals_ice_wall_recall");
+		ctx.waitTicks(30);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			if (onlyWall(p).state() != WaterWallEntity.State.HELD) throw new AssertionError("Not caught: " + onlyWall(p).state());
@@ -723,7 +725,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		sp.getConnection().waitForServerboundPackets();
 		ctx.waitTicks(3);
 		rightClick(ctx, sp);
-		ctx.waitTicks(30);
+		ctx.waitTicks(50);
 		server.runOnServer(s -> {
 			if (!walls(player(s)).isEmpty()) throw new AssertionError("Called-back wall didn't drop without holding");
 		});

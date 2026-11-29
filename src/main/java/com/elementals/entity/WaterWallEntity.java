@@ -78,9 +78,11 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 	public static final int SHATTER_TICKS = 14;
 	/** How long the ice takes to melt away (it melts from the top and edges inwards). */
 	public static final int MELT_TICKS = 40;
-	/** How fast a called-back wall flies to its owner (blocks per tick), and the shortest and longest flight. */
-	private static final double RETURN_SPEED = 1.0;
-	private static final int MIN_RETURN_TICKS = 3, MAX_RETURN_TICKS = 15;
+	/** Calling it back: the ice melts in this long (top and edges first), and each melted cube then flies over. */
+	public static final int RECALL_MELT_TICKS = 15;
+	/** How fast the melted cubes fly to the owner (blocks per tick), and the shortest and longest flight of a cube. */
+	private static final double RETURN_SPEED = 0.5;
+	private static final int MIN_RETURN_TICKS = 8, MAX_RETURN_TICKS = 20;
 	/** How high you can step up next to ice: the thin layer on the ground and gentle slopes, but not a steep wall. */
 	public static final float ICE_STEP_UP = 0.3f;
 	/** Hit spots remembered for the cracks. */
@@ -241,8 +243,18 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 		return pose;
 	}
 
+	/** How long each melted cube flies when called back. */
+	public int returnFlightTicks() {
+		return entityData.get(DATA_RETURN_TICKS);
+	}
+
+	/** The whole call-back: melting, then the last cubes flying over. */
+	public int returnTicks() {
+		return RECALL_MELT_TICKS + returnFlightTicks();
+	}
+
 	private double returnProgress(double age) {
-		double k = Math.min(1, age / Math.max(1, entityData.get(DATA_RETURN_TICKS)));
+		double k = Math.min(1, age / Math.max(1, returnTicks()));
 		return k * k * (3 - 2 * k);
 	}
 
@@ -442,7 +454,7 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 					drop();
 					return;
 				}
-				int flight = entityData.get(DATA_RETURN_TICKS);
+				int flight = returnTicks();
 				pose = Pose.lerp(frozenPose(), poseFor(player, 1), returnProgress(stateTicks));
 				setPos(pose.center());
 				if (stateTicks < flight) return;
