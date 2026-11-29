@@ -350,30 +350,6 @@ public final class WaterRenderer {
 				WaterEffects.splashBack(new Vec3(b.x(), b.y() + 0.1, b.z()), -b.dx(), -b.dz(), strength < 0.5 ? 1 : 2);
 			}
 		}
-
-		// Puddles where the water got stuck.
-		double life = wave.lifeTicks();
-		for (SpillFlow.Pool pool : flow.pools()) {
-			if (!wave.poolActive(pool, age)) continue;
-			double end = life - SpillWaveEntity.POOL_EXTRA_TICKS;
-			double poolFade = age > end ? (age - end) / SpillWaveEntity.POOL_EXTRA_TICKS : 0;
-			double grow = ease((age - pool.arrival()) / 6 + 0.3);
-			double pr = SpillFlow.POOL_RADIUS * grow;
-			int x0 = WaterVoxels.cell(pool.x() - pr), x1 = WaterVoxels.cell(pool.x() + pr);
-			int z0 = WaterVoxels.cell(pool.z() - pr), z1 = WaterVoxels.cell(pool.z() + pr);
-			int yb = WaterVoxels.cell(pool.y() + 1.0E-3);
-			for (int ix = x0; ix <= x1; ix++) {
-				for (int iz = z0; iz <= z1; iz++) {
-					double d = Math.hypot(WaterVoxels.center(ix) - pool.x(), WaterVoxels.center(iz) - pool.z()) / Math.max(pr, 1.0E-3);
-					if (d > 1) continue;
-					double h = SpillFlow.POOL_HEIGHT * (1 - d * d) * (0.85 + 0.15 * W * Math.sin(d * 9 - tau * 6)) * (1 - poolFade);
-					for (int iy = 0; iy * S < h; iy++) {
-						if (poolFade > 0 && hash(ix, iy, iz, seed + 1) < poolFade) continue;
-						VOXELS.addCell(ix, yb + iy, iz);
-					}
-				}
-			}
-		}
 	}
 
 	private static final double[] FRONT = new double[SpillFlow.RAYS];

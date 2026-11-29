@@ -15,8 +15,7 @@ import java.util.List;
  *     <li>the water flows down slopes and steps but never up: a solid block at the water level stops the ray
  *     and the water splashes back against it ({@link Bounce});</li>
  *     <li>where it drops a block or more it pours over the edge ({@link Fall});</li>
- *     <li>it speeds up going down and slows down as it spreads on flat ground, so the ring isn't a perfect circle;</li>
- *     <li>water that ran down into a dip and then got stuck pools there ({@link Pool}).</li>
+ *     <li>it speeds up going down and slows down as it spreads on flat ground, so the ring isn't a perfect circle.</li>
  * </ul>
  * Times are in ticks since the wave started. See docs/Bending Styles/Water Abilities.md (Wrong sequences).
  */
@@ -27,13 +26,6 @@ public final class SpillFlow {
 	public static final double BASE_SPEED = 3.5 / 20;
 	/** How far down the water looks for a floor at each step. */
 	private static final int MAX_DROP = 4;
-	public static final double POOL_RADIUS = 0.7;
-	public static final double POOL_HEIGHT = 0.375;
-
-	/** A puddle where the water got stuck, reached at {@code arrival}. */
-	public record Pool(double x, double y, double z, double arrival) {
-	}
-
 	/** Water pouring over an edge at (x, z) from {@code fromY} down to {@code toY}, starting at {@code arrival}. */
 	public record Fall(double x, double z, double fromY, double toY, double arrival) {
 		/** Ticks the water takes to fall down. */
@@ -54,19 +46,17 @@ public final class SpillFlow {
 	/** The last step each ray reaches. */
 	private final int[] lastStep;
 	private final double endTick;
-	private final List<Pool> pools;
 	private final List<Fall> falls;
 	private final List<Bounce> bounces;
 
 	private SpillFlow(double cx, double cz, double maxRadius, double[][] levels, double[][] arrivals, int[] lastStep,
-			List<Pool> pools, List<Fall> falls, List<Bounce> bounces) {
+			List<Fall> falls, List<Bounce> bounces) {
 		this.cx = cx;
 		this.cz = cz;
 		this.maxRadius = maxRadius;
 		this.levels = levels;
 		this.arrivals = arrivals;
 		this.lastStep = lastStep;
-		this.pools = Collections.unmodifiableList(pools);
 		this.falls = Collections.unmodifiableList(falls);
 		this.bounces = Collections.unmodifiableList(bounces);
 		double end = 0;
@@ -79,7 +69,6 @@ public final class SpillFlow {
 		double[][] levels = new double[RAYS][steps + 1];
 		double[][] arrivals = new double[RAYS][steps + 1];
 		int[] lastStep = new int[RAYS];
-		List<Pool> pools = new ArrayList<>();
 		List<Fall> falls = new ArrayList<>();
 		List<Bounce> bounces = new ArrayList<>();
 		double startLevel = Math.floor(start.y + 1.0E-3);
@@ -91,7 +80,6 @@ public final class SpillFlow {
 			double cur = startLevel, time = 0, momentum = 0;
 			levels[r][0] = cur;
 			int last = steps;
-			boolean blocked = false;
 			for (int i = 1; i <= steps; i++) {
 				double x = start.x + dx * i * STEP, z = start.z + dz * i * STEP;
 				int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
@@ -99,7 +87,6 @@ public final class SpillFlow {
 				if (solid(level, pos.set(bx, by, bz))) {
 					// A step up or a wall: this part of the wave stops and splashes back.
 					last = i - 1;
-					blocked = true;
 					double lx = start.x + dx * last * STEP, lz = start.z + dz * last * STEP;
 					if (cur >= startLevel - 0.01) bounces.add(new Bounce(lx, cur, lz, dx, dz, time));
 					break;
@@ -123,17 +110,8 @@ public final class SpillFlow {
 				arrivals[r][i] = time;
 			}
 			lastStep[r] = last;
-			if (blocked && cur < startLevel - 0.01) {
-				double dist = last * STEP;
-				double px = start.x + dx * dist, pz = start.z + dz * dist;
-				boolean near = false;
-				for (Pool p : pools) {
-					if (Math.hypot(p.x - px, p.z - pz) < POOL_RADIUS && Math.abs(p.y - cur) < 0.5) near = true;
-				}
-				if (!near) pools.add(new Pool(px, cur, pz, arrivals[r][last]));
-			}
 		}
-		return new SpillFlow(start.x, start.z, maxRadius, levels, arrivals, lastStep, pools, falls, bounces);
+		return new SpillFlow(start.x, start.z, maxRadius, levels, arrivals, lastStep, falls, bounces);
 	}
 
 	private static boolean solid(Level level, BlockPos pos) {
@@ -182,10 +160,6 @@ public final class SpillFlow {
 
 	public double maxRadius() {
 		return maxRadius;
-	}
-
-	public List<Pool> pools() {
-		return pools;
 	}
 
 	public List<Fall> falls() {

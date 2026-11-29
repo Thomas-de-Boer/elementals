@@ -20,7 +20,7 @@ import java.util.BitSet;
 /**
  * A spilled water ability: a ring of water cubes spreading out up to 15 blocks from where the caster stood, then
  * falling apart. It follows the terrain (see {@link SpillFlow}): down but never up, faster downhill, pouring over
- * edges, splashing back against blocks, pooling in dips. It gets thinner as it spreads. Everyone touching it is
+ * edges, splashing back against blocks. It gets thinner as it spreads. Everyone touching it is
  * slowed while they touch it, the caster too. Nothing else happens. The client draws it as water cubes.
  * See docs/Bending Styles/Water Abilities.md (Wrong sequences).
  */
@@ -31,8 +31,6 @@ public class SpillWaveEntity extends Entity {
 	public static final double HEIGHT = 0.5;
 	/** A part of the wave that stopped fades out over this many ticks. */
 	public static final int FADE_TICKS = 10;
-	/** Pools stay this much longer than the wave, fading out over that time. */
-	public static final int POOL_EXTRA_TICKS = 10;
 	/** Slowness II while touching, kept short so it ends right after you're out. */
 	private static final int SLOW_TICKS = 3;
 	private static final int SLOW_AMPLIFIER = 1;
@@ -52,14 +50,9 @@ public class SpillWaveEntity extends Entity {
 		return flow;
 	}
 
-	/** When the whole wave, pools included, is gone. */
+	/** When the whole wave is gone. */
 	public double lifeTicks() {
-		return flow().endTick() + FADE_TICKS + POOL_EXTRA_TICKS;
-	}
-
-	/** True while the pool exists: from when the wave reaches it until the end. */
-	public boolean poolActive(SpillFlow.Pool pool, double age) {
-		return age >= pool.arrival() && age <= lifeTicks();
+		return flow().endTick() + FADE_TICKS;
 	}
 
 	/** Wave height at this distance: about half a block near the start, thinner far out. */
@@ -79,7 +72,7 @@ public class SpillWaveEntity extends Entity {
 		double r = MAX_RADIUS;
 		AABB area = new AABB(getX() - r - 1, getY() - 6, getZ() - r - 1, getX() + r + 1, getY() + HEIGHT + 1, getZ() + r + 1);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && !e.isSpectator())) {
-			if (touchesWave(e, flow) || touchesPool(e, flow)) {
+			if (touchesWave(e, flow)) {
 				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SLOW_TICKS, SLOW_AMPLIFIER, false, false, false));
 			}
 		}
@@ -94,18 +87,6 @@ public class SpillWaveEntity extends Entity {
 		if (dist - half > front || dist + half < front - BAND) return false;
 		double base = flow.levelAt(ray, Math.max(0, Math.min(front - BAND / 2, dist)));
 		return !Double.isNaN(base) && e.getBoundingBox().minY <= base + heightAt(dist) && e.getBoundingBox().maxY >= base;
-	}
-
-	private boolean touchesPool(LivingEntity e, SpillFlow flow) {
-		for (SpillFlow.Pool pool : flow.pools()) {
-			if (!poolActive(pool, tickCount)) continue;
-			double dist = Math.hypot(e.getX() - pool.x(), e.getZ() - pool.z());
-			if (dist <= SpillFlow.POOL_RADIUS + e.getBbWidth() / 2
-					&& e.getBoundingBox().minY <= pool.y() + SpillFlow.POOL_HEIGHT && e.getBoundingBox().maxY >= pool.y()) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	@Override

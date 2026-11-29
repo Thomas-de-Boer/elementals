@@ -8,5 +8,5 @@
 - **Key clash in creative:** vanilla uses X and C for saving/loading hotbars in creative mode, the same as two of the default [[Controls|bending keys]]. Keep this, or change a default? Not decided yet.
 - **Ice look:** Freeze, Ice Wall and Ice Spikes keep their current look until the water look is done. Whether ice gets the cube look, and whether the [[Ice Wall]] is held like the [[Water Wall]], is not decided yet.
 - **Water Wall and spill numbers:** 5 chi per second and 10 seconds max for holding the wall; spill wave 3.5 blocks per second, 5 blocks far, Slowness II. Starting points to tune. See [[Water Wall]] and [[Water Abilities#Wrong sequences]].
-- **Water timing and positions:** how fast the water travels from a source (now 20 blocks per second, 0.15 to 0.5 seconds), the spill pool size, and how far the Water Wall is held in front of you (2.5 blocks). Starting points to tune.
+- **Water timing and positions:** how fast the water travels from a source (now 20 blocks per second, 0.15 to 0.5 seconds), and how far the Water Wall is held in front of you (2.5 blocks). Starting points to tune.
 - **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Which attacks of earth, fire and air go through is decided when they are added. See [[Water Wall]].

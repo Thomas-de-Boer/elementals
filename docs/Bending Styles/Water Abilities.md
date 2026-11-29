@@ -65,7 +65,7 @@ The [[Controls#Doing it wrong|failure outcomes]] for water abilities:
   - It follows the ground: it **flows down** slopes and steps, but **never up**.
   - **Going down a step:** the water pours over the edge as a short falling curtain and splashes where it lands.
   - **Hitting a block** (a step up or a wall): that part of the wave stops and **splashes up and back** against the block as loose cubes.
-  - Water that flowed down into a dip and got stuck there **pools** for a moment as a small puddle (about 1.4 blocks wide), then disappears. Standing in the puddle slows you too.
+  - Where it gets stuck it just splashes and disappears: **no puddles** are left behind.
   - Everyone touching the cubes is slowed (**Slowness II**), but only while they touch them. **You can be caught too.**
   - Nothing else happens, and no water blocks are placed.
   - All numbers are a starting point to tune.

@@ -412,7 +412,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.waitTicks(20);
 	}
 
-	/** Screenshots of the water ball, and the spill wave running over a step up (stops) and into a trench (pools). */
+	/** Screenshots of the water ball, and the spill wave running over a step up (stops) and into a trench (splashes, no puddle). */
 	private static void checkWaterLooks(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runCommand("elementals chi fill @a");
 		sp.getConnection().waitForClientboundPackets();
