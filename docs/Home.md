@@ -4,17 +4,30 @@ A Minecraft mod based on Avatar: The Last Airbender. See [[Mod Setup]] for loade
 
 Short overview: [[Summary]]
 
-## Overview
+## Progression
 - [[Progression]]: leveling up your bending, mastering, and choosing a new style
-- Main bending styles: [[Water Bending]] ([[Water Abilities]]: [[Push & Pull]], [[Water Whip]], [[Water Ball]], [[Water Wall]], [[Freeze]], [[Ice Wall]], [[Ice Spikes]]), [[Earth Bending]] ([[Earth Abilities]]: [[Rock Throw]], [[Earth Wall]], [[Earth Pillar]], [[Shockwave]], [[Earth Armor]], [[Earth Trap]], [[Tunnel]]), [[Fire Bending]], [[Air Bending]]
-- [[Specials]]:
-  - Lesser specials (after mastering one style):
-    - Water: [[Healing]], [[Plant Bending]]
-    - Earth: [[Metal Bending]], [[Sand Bending]], [[Seismic Sense]]
-    - Fire: [[Lightning Bending]]
-    - Air: [[Spiritual Projection]]
-  - Special specials (after all 4 are mastered, alternative to [[Avatar]]):
-    - [[Blood Bending]], [[Lava Bending]], [[Blue Fire Bending]], [[Combustion Bending]], [[Flight]]
+
+## Bending Styles
+- [[Water Bending]]
+  - [[Water Abilities]]
+- [[Earth Bending]]
+  - [[Earth Abilities]]
+- [[Fire Bending]]
+- [[Air Bending]]
+
+## Specials
+- [[Specials]]: what they are and how you unlock them
+- Lesser specials (after mastering one style):
+  - Water: [[Healing]], [[Plant Bending]]
+  - Earth: [[Metal Bending]], [[Sand Bending]], [[Seismic Sense]]
+  - Fire: [[Lightning Bending]]
+  - Air: [[Spiritual Projection]]
+- Special specials (after all 4 are mastered, alternative to [[Avatar]]):
+  - [[Blood Bending]]
+  - [[Lava Bending]]
+  - [[Blue Fire Bending]]
+  - [[Combustion Bending]]
+  - [[Flight]]
 - [[Avatar]]
 
 ## Mechanics
@@ -29,7 +42,11 @@ Short overview: [[Summary]]
 - [[Spirit World]] (maybe)
 
 ## Structures
-- [[Temples]]: [[Water Temple]], [[Earth Temple]], [[Fire Temple]], [[Air Temple]]
+- [[Temples]]
+  - [[Water Temple]]
+  - [[Earth Temple]]
+  - [[Fire Temple]]
+  - [[Air Temple]]
 - [[Trials]]
 - [[Boss Structures]]
 - [[End Challenge]]

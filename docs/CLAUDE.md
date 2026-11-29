@@ -12,7 +12,7 @@ These apply whenever editing the docs or the actual mod.
    - One topic per note.
    - Link notes with `[[wikilinks]]`.
    - Use the folders: Bending Styles, Paths, Dimensions, Items, Mechanics, Structures, Tech.
-   - Link every new note from `Home.md`.
+   - Link every new note from `Home.md`, except single abilities: link those only from their style's abilities note (like `Water Abilities.md`).
    - Mark undecided things as "Not decided yet" in the note and list them in `Open Questions.md`.
 4. **Code: ask before extras.** When coding the mod, don't add features, items or mechanics that aren't in the docs without asking first.
 5. **Ask questions with the question tool.** Always ask questions with the multiple-choice question tool (AskUserQuestion, like in plan mode), never as plain text in a normal message.
