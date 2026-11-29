@@ -7,7 +7,9 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 | 3, 3, 1 (**C C Z**) | 30 to raise, then 5 per second while held | 3 | known from the start |
 
 ## What it does
-- A wall of water 3 wide and 3 high appears 2 blocks in front of you, facing the way you look. It only fills empty space (air, grass and so on), never replacing blocks.
+- The water flies straight from its source to where the wall rises. The wall appears when the water arrives.
+- A wall of water 3 wide and 3 high, **2.5 blocks in front of your eyes**, facing you. It only fills empty space (air, grass and so on), never replacing blocks.
+- **It follows where you look:** it turns left and right and tilts up and down with your view, also while you walk. Look down to hold it in front of your feet, or up to hold it above you.
 - **You hold it up.** Fire it with left click as usual and keep the button held. The wall stays as long as you hold.
 - It drops when:
   - you let go of left click,
@@ -18,8 +20,8 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
 ## How it looks
 - Built from small water cubes, an eighth of a block each (see [[Water Rendering]]).
-- The top edge is wavy and keeps rippling, like a wave someone is holding up. The front and back ripple a little too.
-- Dropping takes about half a second: the cubes fall to the ground and splash into loose cubes that disappear.
+- The edges are soft and rounded: the water runs about 0.4 blocks past the 3-block mark and thins out, so there are no hard cut-offs. The edges keep rippling, like a wave someone is holding up. The front and back ripple a little too.
+- Dropping takes about half a second: the wall stops following you, the cubes fall to the ground and splash into loose cubes that disappear.
 
 ## Failures
 - **Weak version:** a 2-high wall.

@@ -11,6 +11,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 - Knocks mobs back, 1 heart of damage.
 
 ## How it looks
+- The water from the source comes to you first, then the attack starts from there (see [[Water Abilities#Shared look]]). The attack happens when the water arrives.
 - A surge of water cubes along the line (see [[Water Rendering]]), as one solid body instead of particles.
 
 ## Failures

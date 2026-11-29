@@ -44,7 +44,12 @@ All numbers are a starting point to tune later. The book abilities may change af
 **Status:** built (see [[Water Rendering]]), including the held [[Water Wall]] and the spill wave.
 
 - All bent water is built from small water cubes, an eighth of a block each. The cubes use the vanilla water texture, which runs across the cubes so it reads as one body of water. See [[Water Rendering]].
-- **Pulling water from a source:** before each ability, the water comes from its source (the water block, or your hand for a bucket or pouch) to you as **one solid, unbroken tube** of water cubes, and gathers at your hand.
+- **Pulling water from a source:** before each ability, the water flies from its source (the water block, or your hand for a bucket or pouch) as **one solid, unbroken tube** of water cubes.
+  - **The attack waits for the water.** Chi is used when you click, but the attack happens when the water arrives: quicker for a close source, at most about half a second. Where you look when it arrives is where it goes.
+  - **Via you:** for [[Water Whip]], [[Water Ball]] and [[Push & Pull]] the water first comes to you, then the attack starts from there.
+  - **Straight to the attack:** for the [[Water Wall]] the water flies straight to where the wall rises.
+  - Failed sequences that use chi (backfire, miss, spill, weak, random direction) also wait for the water, which comes to you.
+- **Below your view:** water gathers at a point a bit below your eyes and in front of you, slightly to the right (the *bending point*). The whip and the ball start there, so they don't block your view.
 - **Splashes** are loose water cubes that fall and disappear.
 - **Ice** ([[Freeze]], [[Ice Wall]], [[Ice Spikes]]) keeps its current look for now. It gets its new look after the water look is done.
 
@@ -55,6 +60,8 @@ The [[Controls#Doing it wrong|failure outcomes]] for water abilities:
 - **Random direction:** the ability fires off in the random direction.
 - **Element spills:** a **wave of water cubes** spreads out from you along the ground.
   - It moves at about **3.5 blocks per second**, up to **5 blocks** away, then falls apart.
+  - It follows the ground: it **flows down** slopes and steps, but **never up**. Where it hits a step up or a wall, that part stops.
+  - Water that flowed down into a dip and got stuck there **pools** for a moment as a small puddle (about 1.4 blocks wide), then disappears. Standing in the puddle slows you too.
   - It is about half a block high, with a wavy top.
   - Everyone touching the cubes is slowed (**Slowness II**), but only while they touch them. **You can be caught too.**
   - Nothing else happens, and no water blocks are placed.
