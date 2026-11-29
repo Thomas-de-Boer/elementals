@@ -36,4 +36,8 @@ Other sizes, not set in the preview: the [[Water Ball]] has a radius of 0.4 bloc
 - Things that last (the water ball, the held [[Water Wall]], the spill wave) are entities, so players who come close later still see them.
 - Each frame, all water cubes go on one grid, faces between two cubes are skipped, and cubes inside solid blocks are left out. The mesh uses the vanilla water sprite, the biome water color and the light at each block.
 - When left click is let go after firing, the client sends `ReleaseFire`, which drops the held wall.
+- **Timing:** chi is used on the click, but the attack waits for the water. The server sends the stream with its travel time (distance at 20 blocks per second, 3 to 10 ticks) and runs the attack when it arrives (`PendingCasts`). The look direction is read when the attack happens.
+- **Bending point:** `WaterSource.bendingPoint` is a bit below the eyes, 0.7 in front and 0.25 to the right. Water gathers there and the whip and ball start there.
+- **Wall pose:** the wall is held 2.5 blocks in front of the owner's eyes, facing them. Its axes come from the owner's view (side is always level, up tilts). The server updates it every tick for blocking projectiles; clients work it out from the owner's smooth view every frame, and freeze it when the wall drops. The shape is a rounded panel (a superellipse) that runs 0.4 past the 3-block mark.
+- **Spill flow:** `SpillFlow` sends 96 rays out from the start in 1/4-block steps. Each step drops to the floor below (up to 4 blocks); a solid block at the water level stops the ray. A ray that went down and then got stuck makes a pool. Server and client each work it out from the same blocks.
 - See [[Code Overview]] for the files.

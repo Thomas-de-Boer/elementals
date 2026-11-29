@@ -33,6 +33,13 @@ import com.elementals.entity.ModEntities;
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.WaterWallEntity;
 import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * In-game checks: the pouch slot, the held Water Wall end to end (no water left behind), screenshots of the
@@ -54,6 +61,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 			checkPouchSlot(ctx, sp, server);
 			checkWaterWall(ctx, sp, server);
+			checkWaterWhip(ctx, sp, server);
 			checkWaterLooks(ctx, sp, server);
 			checkSkillBook(ctx, sp, server);
 		}
@@ -108,13 +116,9 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runCommand("elementals chi fill @a");
 		sp.getConnection().waitForClientboundPackets();
 		float[] chiBefore = new float[1];
-		BlockPos[] wallBase = new BlockPos[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.setYRot(0); // face south, so the wall goes at z + 2
-			p.setXRot(0);
 			chiBefore[0] = Chi.get(p);
-			wallBase[0] = p.blockPosition().south(2);
 			// A water source to the side, so the stream from the source shows up.
 			p.level().setBlock(p.blockPosition().east(4).below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
 		});
@@ -130,22 +134,25 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			if (ClientBending.selected() != Abilities.WATER_WALL) throw new AssertionError("Selected " + ClientBending.selected());
 			if (ClientBending.typed().size() != 3) throw new AssertionError("Typed " + ClientBending.typed());
 		});
-		// Fire and keep holding left click: the wall stays up.
+		// Fire and keep holding left click.
 		ctx.getInput().holdKey(options -> options.keyAttack);
 		sp.getConnection().waitForServerboundPackets();
-		ctx.waitTicks(12);
+		// The wall waits for the water from the source.
+		server.runOnServer(s -> {
+			if (!walls(player(s)).isEmpty()) throw new AssertionError("Wall rose before the water arrived");
+		});
+		ctx.waitTicks(2);
 		ctx.takeScreenshot("elementals_water_wall_stream");
+		ctx.waitTicks(12);
 
 		float[] chiHeld = new float[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			float used = chiBefore[0] - Chi.get(p);
-			// 30 to raise plus about 0.6 s of holding at 5 per second (no regen while holding).
-			if (used < Abilities.WATER_WALL.chiCost() + 1f || used > Abilities.WATER_WALL.chiCost() + 6f) {
-				throw new AssertionError("Water Wall used " + used + " chi after holding about half a second");
+			if (used < Abilities.WATER_WALL.chiCost() || used > Abilities.WATER_WALL.chiCost() + 6f) {
+				throw new AssertionError("Water Wall used " + used + " chi after holding a moment");
 			}
 			if (walls(p).isEmpty()) throw new AssertionError("No held Water Wall entity");
-			if (!p.level().getFluidState(wallBase[0].above()).isEmpty()) throw new AssertionError("Water blocks placed at " + wallBase[0].above());
 			chiHeld[0] = Chi.get(p);
 		});
 		ctx.waitTicks(20);
@@ -156,6 +163,18 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			float drained = chiHeld[0] - Chi.get(p);
 			// 5 per second, no regen while holding.
 			if (drained < 4f || drained > 6f) throw new AssertionError("Holding for 1 s drained " + drained + " chi, expected 5");
+			checkWallInFront(p);
+		});
+
+		// Turn and tilt: the wall follows.
+		ctx.getInput().lookAt(90, 45);
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("elementals_water_wall_turned");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			checkWallInFront(p);
+			WaterWallEntity wall = walls(p).getFirst();
+			if (wall.getY() > p.getEyeY() - 1) throw new AssertionError("Wall not tilted down: wall y " + wall.getY() + ", eye y " + p.getEyeY());
 		});
 
 		// Let go: the wall falls and is gone, with no water left behind.
@@ -167,17 +186,60 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			if (!walls(p).isEmpty()) throw new AssertionError("Wall still there after letting go");
-			for (BlockPos pos : BlockPos.betweenClosed(wallBase[0].offset(-2, 0, -2), wallBase[0].offset(2, 3, 2))) {
+			BlockPos feet = p.blockPosition();
+			for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-3, 0, -3), feet.offset(3, 3, 3))) {
 				if (!p.level().getFluidState(pos).isEmpty()) throw new AssertionError("Water left behind at " + pos);
 			}
 		});
+		ctx.getInput().lookAt(0, 15);
+	}
+
+	/** The held wall must sit where the player is looking. */
+	private static void checkWallInFront(ServerPlayer p) {
+		WaterWallEntity wall = walls(p).getFirst();
+		Vec3 expected = WaterWallEntity.poseFor(p, 1).center();
+		if (wall.position().distanceTo(expected) > 0.6) {
+			throw new AssertionError("Wall at " + wall.position() + ", expected in front of the player at " + expected);
+		}
 	}
 
 	private static List<WaterWallEntity> walls(ServerPlayer p) {
 		return p.level().getEntitiesOfClass(WaterWallEntity.class, p.getBoundingBox().inflate(8));
 	}
 
-	/** Screenshots of the other water looks: the water ball in flight and the spill wave. */
+	/** The whip hits a few ticks after the click, once the water has arrived. Screenshot of it below the view. */
+	private static void checkWaterWhip(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		server.runCommand("elementals chi fill @a");
+		int[] target = new int[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			target[0] = cow(p.level(), p.getX(), p.getY(), p.getZ() + 4);
+		});
+		sp.getConnection().waitForClientboundPackets();
+		ctx.getInput().lookAt(0, 12);
+		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_WHIP));
+		ctx.waitTick();
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		ctx.getInput().pressKey(ModKeys.BEND_2);
+		ctx.waitTick();
+		ctx.getInput().pressKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		server.runOnServer(s -> {
+			LivingEntity cow = (LivingEntity) player(s).level().getEntity(target[0]);
+			if (cow.getHealth() < cow.getMaxHealth()) throw new AssertionError("Whip hit before the water arrived");
+		});
+		ctx.waitTicks(14);
+		ctx.takeScreenshot("elementals_water_whip");
+		server.runOnServer(s -> {
+			LivingEntity cow = (LivingEntity) player(s).level().getEntity(target[0]);
+			if (cow.getHealth() >= cow.getMaxHealth()) throw new AssertionError("Whip never hit the cow");
+			cow.discard();
+		});
+		ctx.waitTicks(20);
+	}
+
+	/** Screenshots of the water ball, and the spill wave running over a step up (stops) and into a trench (pools). */
 	private static void checkWaterLooks(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runCommand("elementals chi fill @a");
 		sp.getConnection().waitForClientboundPackets();
@@ -188,20 +250,62 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.waitTick();
 		ctx.getInput().pressKey(options -> options.keyAttack);
 		sp.getConnection().waitForServerboundPackets();
-		ctx.waitTicks(2);
+		ctx.waitTicks(7);
 		ctx.takeScreenshot("elementals_water_ball");
 		ctx.waitTicks(30);
 
+		// A step up 3 blocks to the east, and a 1-deep trench 2 blocks to the west.
+		int[] cows = new int[2];
+		Vec3[] center = new Vec3[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			BlockPos feet = p.blockPosition().north(10);
+			p.teleportTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+			ServerLevel level = p.level();
+			for (int z = -6; z <= 6; z++) {
+				level.setBlock(feet.offset(3, 0, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+				level.setBlock(feet.offset(-2, -1, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+			cows[0] = cow(level, feet.getX() + 4.5, feet.getY(), feet.getZ() + 0.5);
+			cows[1] = cow(level, feet.getX() - 1.5, feet.getY() - 1, feet.getZ() + 0.5);
+			center[0] = new Vec3(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+		});
+		sp.getConnection().waitForClientboundPackets();
+		ctx.getInput().lookAt(0, 60);
+		ctx.waitTicks(5);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			SpillWaveEntity wave = new SpillWaveEntity(ModEntities.SPILL_WAVE, p.level());
-			wave.setPos(p.getX(), p.getY(), p.getZ() + 3);
+			wave.setPos(center[0]);
 			p.level().addFreshEntity(wave);
 		});
-		ctx.waitTicks(12);
-		ctx.takeScreenshot("elementals_spill_wave");
-		ctx.waitTicks(40);
+		boolean[] trenchSlowed = new boolean[1];
+		for (int i = 0; i < 34; i++) {
+			ctx.waitTick();
+			server.runOnServer(s -> {
+				ServerLevel level = player(s).level();
+				LivingEntity behindStep = (LivingEntity) level.getEntity(cows[0]);
+				LivingEntity inTrench = (LivingEntity) level.getEntity(cows[1]);
+				if (behindStep.hasEffect(MobEffects.SLOWNESS)) throw new AssertionError("The wave went up the step");
+				if (inTrench.hasEffect(MobEffects.SLOWNESS)) trenchSlowed[0] = true;
+			});
+			if (i == 18) ctx.takeScreenshot("elementals_spill_wave");
+		}
+		if (!trenchSlowed[0]) throw new AssertionError("The wave never reached the cow in the trench");
+		server.runOnServer(s -> {
+			ServerLevel level = player(s).level();
+			for (int id : cows) level.getEntity(id).discard();
+		});
+		ctx.waitTicks(20);
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	private static int cow(ServerLevel level, double x, double y, double z) {
+		Cow cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+		cow.setNoAi(true);
+		cow.setPos(x, y, z);
+		level.addFreshEntity(cow);
+		return cow.getId();
 	}
 
 	private static void checkSkillBook(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
