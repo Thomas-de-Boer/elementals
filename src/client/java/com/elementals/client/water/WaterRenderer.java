@@ -3,6 +3,7 @@ package com.elementals.client.water;
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.WaterBallEntity;
 import com.elementals.entity.WaterWallEntity;
+import com.elementals.water.SpillFlow;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -155,31 +156,60 @@ public final class WaterRenderer {
 		}
 	}
 
+	/** The spill wave: a ring that follows the ground (see SpillFlow), plus puddles where water got stuck. */
 	private static void wave(SpillWaveEntity wave, float partial) {
 		float ageTicks = wave.tickCount + partial;
 		double tau = ageTicks / 20.0;
-		double r = SpillWaveEntity.radius(ageTicks);
+		SpillFlow flow = wave.flow();
+		int seed = wave.getId();
+
 		double fade = ageTicks > SpillWaveEntity.GROW_TICKS ? (ageTicks - SpillWaveEntity.GROW_TICKS) / SpillWaveEntity.FADE_TICKS : 0;
-		if (fade >= 1) return;
-		double band = SpillWaveEntity.BAND;
-		Vec3 c = wave.position();
-		int x0 = WaterVoxels.cell(c.x - r), x1 = WaterVoxels.cell(c.x + r);
-		int z0 = WaterVoxels.cell(c.z - r), z1 = WaterVoxels.cell(c.z + r);
-		int y0 = WaterVoxels.cell(c.y);
-		int cycle = wave.getId();
-		for (int ix = x0; ix <= x1; ix++) {
-			for (int iz = z0; iz <= z1; iz++) {
-				double dx = WaterVoxels.center(ix) - c.x, dz = WaterVoxels.center(iz) - c.z;
-				double d = Math.hypot(dx, dz);
-				if (d > r || d < r - band) continue;
-				double k = (d - (r - band)) / band;
-				double ang = Math.atan2(dz, dx);
-				double h = SpillWaveEntity.HEIGHT * (0.35 + 0.65 * Math.sin(Math.min(1, k * 1.15) * Math.PI * 0.85))
-						* (0.75 + 0.25 * W * Math.sin(ang * 7 + tau * 9));
-				h *= (1 - fade * 0.6) * Math.min(1, 0.4 + r);
-				for (int iy = 0; iy * S < h; iy++) {
-					if (fade > 0 && hash(ix, iy, iz, cycle) < fade) continue;
-					VOXELS.addCell(ix, y0 + iy, iz);
+		if (fade < 1) {
+			double r = SpillWaveEntity.radius(ageTicks);
+			double band = SpillWaveEntity.BAND;
+			Vec3 c = wave.position();
+			int x0 = WaterVoxels.cell(c.x - r), x1 = WaterVoxels.cell(c.x + r);
+			int z0 = WaterVoxels.cell(c.z - r), z1 = WaterVoxels.cell(c.z + r);
+			for (int ix = x0; ix <= x1; ix++) {
+				for (int iz = z0; iz <= z1; iz++) {
+					double x = WaterVoxels.center(ix), z = WaterVoxels.center(iz);
+					double dx = x - c.x, dz = z - c.z;
+					double d = Math.hypot(dx, dz);
+					if (d > r || d < r - band) continue;
+					double base = flow.levelAt(x, z);
+					if (Double.isNaN(base)) continue;
+					double k = (d - (r - band)) / band;
+					double ang = Math.atan2(dz, dx);
+					double h = SpillWaveEntity.HEIGHT * (0.35 + 0.65 * Math.sin(Math.min(1, k * 1.15) * Math.PI * 0.85))
+							* (0.75 + 0.25 * W * Math.sin(ang * 7 + tau * 9));
+					h *= (1 - fade * 0.6) * Math.min(1, 0.4 + r);
+					int yb = WaterVoxels.cell(base + 1.0E-3);
+					for (int iy = 0; iy * S < h; iy++) {
+						if (fade > 0 && hash(ix, iy, iz, seed) < fade) continue;
+						VOXELS.addCell(ix, yb + iy, iz);
+					}
+				}
+			}
+		}
+
+		for (SpillFlow.Pool pool : flow.pools()) {
+			if (!SpillWaveEntity.poolActive(pool, ageTicks)) continue;
+			double end = SpillWaveEntity.LIFE_TICKS - SpillWaveEntity.POOL_EXTRA_TICKS;
+			double poolFade = ageTicks > end ? (ageTicks - end) / SpillWaveEntity.POOL_EXTRA_TICKS : 0;
+			double grow = ease((SpillWaveEntity.radius(ageTicks) - pool.distance()) / 0.5 + 0.3);
+			double pr = SpillFlow.POOL_RADIUS * grow;
+			int x0 = WaterVoxels.cell(pool.x() - pr), x1 = WaterVoxels.cell(pool.x() + pr);
+			int z0 = WaterVoxels.cell(pool.z() - pr), z1 = WaterVoxels.cell(pool.z() + pr);
+			int yb = WaterVoxels.cell(pool.y() + 1.0E-3);
+			for (int ix = x0; ix <= x1; ix++) {
+				for (int iz = z0; iz <= z1; iz++) {
+					double d = Math.hypot(WaterVoxels.center(ix) - pool.x(), WaterVoxels.center(iz) - pool.z()) / Math.max(pr, 1.0E-3);
+					if (d > 1) continue;
+					double h = SpillFlow.POOL_HEIGHT * (1 - d * d) * (0.85 + 0.15 * W * Math.sin(d * 9 - tau * 6)) * (1 - poolFade);
+					for (int iy = 0; iy * S < h; iy++) {
+						if (poolFade > 0 && hash(ix, iy, iz, seed + 1) < poolFade) continue;
+						VOXELS.addCell(ix, yb + iy, iz);
+					}
 				}
 			}
 		}
