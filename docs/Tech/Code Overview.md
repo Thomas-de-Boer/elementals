@@ -6,9 +6,9 @@ How the mod code is organized. Package root: `com.elementals`. See [[Mod Setup]]
 - `bending/`: `BendingStyle` (water, earth, fire, air), `BendingData` (style, level, learned skills, mastered styles, whether the Bending Basics book was given), `BendingLevels` (level 1-50 and titles, see [[Progression]]), `BendingAttachments` (saves the data on the player and syncs it to that player only).
 - `chi/`: `Chi` (max chi, use and refill rules, see [[Chi]]), `ChiData` (current chi, saved and synced), `ChiRegen` (refill over time and meditating).
 - `ability/`: `Ability` (shared base for all abilities: style, chi cost, sequence, whether it must be learned from a book, and a check before firing), `Abilities` (list of all abilities, in wheel order), `SequenceInput` (the typed sequence per player, firing, the 15-second timer and burns), `AbilityHandler` (checks the fired sequence and runs the ability), `FailureOutcome` (what happens on a wrong sequence, see [[Controls]]), `BendKey` (the 3 bending keys).
-- `ability/water/`: the [[Water Abilities]]. `WaterAbility` is their shared base: it needs a water source, takes pouch uses and handles the wrong-sequence outcomes. One class per ability (`PushPullAbility`, `WaterWhipAbility`, `WaterBallAbility`, `WaterWallAbility`, `FreezeAbility`, `IceWallAbility`, `IceSpikesAbility`). `WaterFx` has the shared particles and aiming.
-- `water/`: `WaterSource` (finds world water in range, a bucket or the pouch, see [[Water Bending#Water sources]]), `BentBlocks` (tracks bent water and ice per dimension and makes them go away, saved with the world), `WaterPouch` (the worn pouch, saved on the player), `PouchSlot` and `PouchContainer` (the extra inventory slot).
-- `entity/`: `ModEntities`, `BendingProjectile` (base for thrown bending projectiles), `WaterBallEntity`, `IceShardEntity`.
+- `ability/water/`: the [[Water Abilities]]. `WaterAbility` is their shared base: it needs a water source, takes pouch uses and handles the wrong-sequence outcomes. One class per ability (`PushPullAbility`, `WaterWhipAbility`, `WaterBallAbility`, `WaterWallAbility`, `FreezeAbility`, `IceWallAbility`, `IceSpikesAbility`). `WaterFx` has the shared aiming, and sends the short water effects (stream, whip, surge, splash, drip) to nearby players as `PlayWaterFx` messages. The ice abilities still use particles.
+- `water/`: `WaterSource` (finds world water in range, a bucket or the pouch, see [[Water Bending#Water sources]]), `BentBlocks` (tracks bent ice, and the water left when it melts, per dimension and makes them go away, saved with the world; also stops projectiles in bent water), `WaterFxKind` (the kinds of short water effects), `WaterPouch` (the worn pouch, saved on the player), `PouchSlot` and `PouchContainer` (the extra inventory slot).
+- `entity/`: `ModEntities`, `BendingProjectile` (base for thrown bending projectiles), `WaterBallEntity`, `IceShardEntity`, `WaterWallEntity` (the held [[Water Wall]]: chi drain, 10 s limit, drop, stops projectiles), `SpillWaveEntity` (the slowing wave from a spilled water ability).
 - `network/ModNetworking`: client ↔ server messages (choose style, select ability, bending key press, fire, burn, open style picker, read the last page of a skill book).
 - `item/`: `ModItems` (item registration, skill book loot, giving books), `ModComponents` (pouch uses, skill book hint), `BendingBasicsItem`, `WaterPouchItem`, `SkillBookItem`.
 - `command/ElementalsCommands`: debug commands (see below).
@@ -19,13 +19,14 @@ How the mod code is organized. Package root: `com.elementals`. See [[Mod Setup]]
 - `ClientBending`: client copy of the selected ability and typed keys (for the HUD), left-click firing, burning when a screen opens.
 - `ChiHud`: the chi bar and the selected ability display.
 - `screen/AbilityWheelScreen`, `screen/StylePickerScreen`, `screen/SkillBookScreen` (reads a skill book and tells the server when the last page is opened).
-- `ElementalsClient`: also opens the [[Bending Basics]] book (with the water pages for waterbenders) and registers the projectile renderers.
+- `water/`: draws all bent water as water cubes, see [[Water Rendering]]. `WaterLook` (the look settings), `WaterVoxels` (the shared cube grid and shapes), `WaterEffects` (plays the short effects the server sends), `WaterRenderer` (shapes of the water entities, builds one mesh per frame and draws it).
+- `ElementalsClient`: also opens the [[Bending Basics]] book (with the water pages for waterbenders) and registers the entity renderers.
 - `mixin/MinecraftAttackMixin`: while a sequence is typed, left click fires it instead of hitting or mining (also blocks holding to mine).
 - `mixin/InventoryScreenMixin`, `mixin/CreativeModeInventoryScreenMixin`: draw the pouch slot, and place it in the creative inventory tab.
 - `datagen/EnglishLanguageProvider`: English text. `datagen/ModRecipeProvider`: crafting recipes. Run the `runDatagen` Gradle task after changing them. The output goes to `src/main/generated`.
 
 ## Tests (`src/gametest`)
-- `ElementalsClientGameTest`: opens a test world and checks the pouch slot, the Water Wall (chi used, wall placed, water gone again) and learning Freeze from its book. It saves screenshots to `build/run/clientGameTest/screenshots`.
+- `ElementalsClientGameTest`: opens a test world and checks the pouch slot, the held Water Wall (chi used and drained while held, no water blocks, gone after letting go), takes screenshots of the water cube look (wall, stream, wall dropping, water ball, spill wave) and learning Freeze from its book. It saves screenshots to `build/run/clientGameTest/screenshots`.
 - Run it with the `runClientGameTest` Gradle task.
 
 ## Data on the player

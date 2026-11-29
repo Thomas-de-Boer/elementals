@@ -27,9 +27,16 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.client.CameraType;
+import com.elementals.entity.ModEntities;
+import com.elementals.entity.SpillWaveEntity;
+import com.elementals.entity.WaterWallEntity;
+import java.util.List;
 
 /**
- * In-game checks for Phase 2: the pouch slot, a water ability end to end, bent water going away,
+ * In-game checks: the pouch slot, the held Water Wall end to end (no water left behind), screenshots of the
+ * water cube look,
  * and learning from a skill book. Run with ./gradlew runClientGameTest. Screenshots land in the run folder.
  */
 public class ElementalsClientGameTest implements FabricClientGameTest {
@@ -47,6 +54,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 			checkPouchSlot(ctx, sp, server);
 			checkWaterWall(ctx, sp, server);
+			checkWaterLooks(ctx, sp, server);
 			checkSkillBook(ctx, sp, server);
 		}
 	}
@@ -107,8 +115,11 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			p.setXRot(0);
 			chiBefore[0] = Chi.get(p);
 			wallBase[0] = p.blockPosition().south(2);
+			// A water source to the side, so the stream from the source shows up.
+			p.level().setBlock(p.blockPosition().east(4).below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
 		});
-		ctx.getInput().lookAt(0, 0);
+		ctx.getInput().lookAt(0, 15);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_WALL));
 		ctx.waitTick();
 		ctx.getInput().pressKey(ModKeys.BEND_3);
@@ -119,32 +130,78 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			if (ClientBending.selected() != Abilities.WATER_WALL) throw new AssertionError("Selected " + ClientBending.selected());
 			if (ClientBending.typed().size() != 3) throw new AssertionError("Typed " + ClientBending.typed());
 		});
-		ctx.getInput().pressKey(options -> options.keyAttack);
+		// Fire and keep holding left click: the wall stays up.
+		ctx.getInput().holdKey(options -> options.keyAttack);
 		sp.getConnection().waitForServerboundPackets();
-		ctx.waitTicks(2);
+		ctx.waitTicks(12);
+		ctx.takeScreenshot("elementals_water_wall_stream");
 
+		float[] chiHeld = new float[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			float used = chiBefore[0] - Chi.get(p);
-			if (Math.abs(used - Abilities.WATER_WALL.chiCost()) > 0.5f) {
-				throw new AssertionError("Water Wall used " + used + " chi (pouch uses " + WaterPouch.uses(p)
-						+ ", chi " + Chi.get(p) + "/" + Chi.max(p) + ")");
+			// Chi also regenerates (about 4 per second at level 1), so only check a range.
+			if (used < Abilities.WATER_WALL.chiCost() - 4f || used > Abilities.WATER_WALL.chiCost() + 6f) {
+				throw new AssertionError("Water Wall used " + used + " chi after holding about half a second");
 			}
-			if (!p.level().getBlockState(wallBase[0].above()).is(Blocks.WATER)) {
-				throw new AssertionError("No water wall at " + wallBase[0].above());
-			}
+			if (walls(p).isEmpty()) throw new AssertionError("No held Water Wall entity");
+			if (!p.level().getFluidState(wallBase[0].above()).isEmpty()) throw new AssertionError("Water blocks placed at " + wallBase[0].above());
+			chiHeld[0] = Chi.get(p);
 		});
-		ctx.takeScreenshot("elementals_water_wall");
-
-		// Bent water is removed after 3 seconds and then drains.
-		ctx.waitTicks(5 * 20);
+		ctx.waitTicks(20);
+		ctx.takeScreenshot("elementals_water_wall_held");
 		server.runOnServer(s -> {
-			for (int y = 0; y < 3; y++) {
-				if (player(s).level().getFluidState(wallBase[0].above(y)).isSource()) {
-					throw new AssertionError("Bent water source still there at " + wallBase[0].above(y));
-				}
+			ServerPlayer p = player(s);
+			if (walls(p).isEmpty()) throw new AssertionError("Wall dropped while still holding");
+			float drained = chiHeld[0] - Chi.get(p);
+			// 5 per second drained minus the normal regen.
+			if (drained < 0.3f || drained > 7f) throw new AssertionError("Holding for 1 s drained " + drained + " chi");
+		});
+
+		// Let go: the wall falls and is gone, with no water left behind.
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(4);
+		ctx.takeScreenshot("elementals_water_wall_drop");
+		ctx.waitTicks(20);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (!walls(p).isEmpty()) throw new AssertionError("Wall still there after letting go");
+			for (BlockPos pos : BlockPos.betweenClosed(wallBase[0].offset(-2, 0, -2), wallBase[0].offset(2, 3, 2))) {
+				if (!p.level().getFluidState(pos).isEmpty()) throw new AssertionError("Water left behind at " + pos);
 			}
 		});
+	}
+
+	private static List<WaterWallEntity> walls(ServerPlayer p) {
+		return p.level().getEntitiesOfClass(WaterWallEntity.class, p.getBoundingBox().inflate(8));
+	}
+
+	/** Screenshots of the other water looks: the water ball in flight and the spill wave. */
+	private static void checkWaterLooks(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		server.runCommand("elementals chi fill @a");
+		sp.getConnection().waitForClientboundPackets();
+		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_BALL));
+		ctx.waitTick();
+		ctx.getInput().pressKey(ModKeys.BEND_2);
+		ctx.getInput().pressKey(ModKeys.BEND_3);
+		ctx.waitTick();
+		ctx.getInput().pressKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(2);
+		ctx.takeScreenshot("elementals_water_ball");
+		ctx.waitTicks(30);
+
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			SpillWaveEntity wave = new SpillWaveEntity(ModEntities.SPILL_WAVE, p.level());
+			wave.setPos(p.getX(), p.getY(), p.getZ() + 3);
+			p.level().addFreshEntity(wave);
+		});
+		ctx.waitTicks(12);
+		ctx.takeScreenshot("elementals_spill_wave");
+		ctx.waitTicks(40);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 
 	private static void checkSkillBook(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {

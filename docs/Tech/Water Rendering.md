@@ -2,7 +2,7 @@
 
 How bent water looks in the game. Applies to all [[Water Abilities]]. Ice comes later.
 
-**Status:** decided, not built yet. Until it is built, the game still uses particles and water blocks.
+**Status:** built (2026-11-29). Ice still uses its old look.
 
 ## The look
 - **Blocky, but close to the series.** Bent water is not particles and not full water blocks. It is built from small water cubes, an **eighth of a block** each (2 pixels; 8 x 8 = 64 on one face of a block, 512 in a full block).
@@ -30,8 +30,10 @@ There are two groups. **Bent water** is used by [[Water Whip]], [[Water Ball]], 
 
 Other sizes, not set in the preview: the [[Water Ball]] has a radius of 0.4 blocks; the [[Water Wall]] is 1 block thick and its top ripples by up to 0.375 blocks.
 
-## How it is built (plan)
+## How it is built
 - Client side, the water is drawn as a custom mesh each frame, using Fabric's `LevelRenderEvents.COLLECT_SUBMITS` and `submitCustomGeometry`.
 - Short effects (the stream from a source, whip, push/pull, splashes, drips) are sent from the server to nearby players as one message each. The client plays the animation.
 - Things that last (the water ball, the held [[Water Wall]], the spill wave) are entities, so players who come close later still see them.
-- See [[Code Overview]] for where the code lives once it is built.
+- Each frame, all water cubes go on one grid, faces between two cubes are skipped, and cubes inside solid blocks are left out. The mesh uses the vanilla water sprite, the biome water color and the light at each block.
+- When left click is let go after firing, the client sends `ReleaseFire`, which drops the held wall.
+- See [[Code Overview]] for the files.
