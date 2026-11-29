@@ -1,6 +1,8 @@
 # Open Questions
 
-- **Abilities:** specific abilities for earth, fire and air. To be filled in later. Water: see [[Water Abilities]].
+- **Abilities:** specific abilities for fire and air. To be filled in later. Water: see [[Water Abilities]]. Earth: see [[Earth Abilities]].
+- **Earth numbers:** keys, chi, damage and range of the earth abilities, the earth range by level, and the earth failure outcomes. Not decided yet. See [[Earth Abilities]].
+- **Earth holes:** which later earth abilities leave a real hole, and whether it fills back in. Not decided yet. See [[Earth Bending#Bent earth]].
 - **Water Spout:** a later water book. When, and its numbers, not decided yet. See [[Water Abilities#Later]].
 - **Ring attack:** an attack version of the spill wave (higher, pushes away, a little damage). Name, sequence, numbers and how you get it not decided yet. See [[Water Abilities#Later]].
 - **Leveling:** how you gain bending levels in game (using abilities, quests, structures). Not decided yet; for now only the debug command. See [[Skill Learning]].

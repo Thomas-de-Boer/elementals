@@ -29,3 +29,18 @@ Status: **being built.**
 10. **Automated test:** a test world checks the pouch slot, the Water Wall and learning from a book (see [[Code Overview#Tests (`src/gametest`)]]). It passes.
 
 Still to do: play-test everything by hand and tune the numbers.
+
+## Phase 3: Earth bending
+See [[Earth Bending]] and [[Earth Abilities]].
+Status: **being planned.**
+
+0. **Finish Phase 2:** play-test water and tune the numbers.
+1. **Docs:** write down all Phase 3 decisions. In progress.
+2. **Earth blocks and range:** which blocks count as earth (decided), and how close they must be (not decided yet).
+3. **Earth look:** small voxel pieces scraped off the ground that gather into the attack, without changing the terrain (see [[Earth Bending#Bent earth]]).
+4. **Starter abilities:** [[Rock Throw]], [[Earth Wall]], [[Earth Pillar]], [[Shockwave]].
+5. **Book abilities:** [[Earth Armor]], [[Earth Trap]], [[Tunnel]], each with its own [[Skill Books|skill book]].
+6. **Wrong sequences:** the failure outcomes for earth.
+7. **Water Wall vs earth:** which earth attacks the [[Water Wall]] stops.
+8. **Earth tutorial** for the starter abilities in the [[Bending Basics]] book.
+9. **Automated tests** for the new parts.

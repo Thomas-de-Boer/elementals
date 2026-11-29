@@ -6,7 +6,7 @@ Short overview: [[Summary]]
 
 ## Overview
 - [[Progression]]: leveling up your bending, mastering, and choosing a new style
-- Main bending styles: [[Water Bending]] ([[Water Abilities]]: [[Push & Pull]], [[Water Whip]], [[Water Ball]], [[Water Wall]], [[Freeze]], [[Ice Wall]], [[Ice Spikes]]), [[Earth Bending]], [[Fire Bending]], [[Air Bending]]
+- Main bending styles: [[Water Bending]] ([[Water Abilities]]: [[Push & Pull]], [[Water Whip]], [[Water Ball]], [[Water Wall]], [[Freeze]], [[Ice Wall]], [[Ice Spikes]]), [[Earth Bending]] ([[Earth Abilities]]: [[Rock Throw]], [[Earth Wall]], [[Earth Pillar]], [[Shockwave]], [[Earth Armor]], [[Earth Trap]], [[Tunnel]]), [[Fire Bending]], [[Air Bending]]
 - [[Specials]]:
   - Lesser specials (after mastering one style):
     - Water: [[Healing]], [[Plant Bending]]
