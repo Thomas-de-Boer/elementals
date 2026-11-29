@@ -1,5 +1,6 @@
 package com.elementals.client.water;
 
+import com.elementals.ability.water.PushPullAbility;
 import com.elementals.network.ModNetworking;
 import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.WaterFxAnchor;
@@ -244,10 +245,12 @@ public final class WaterEffects {
 
 		@Override
 		boolean draw(WaterVoxels v, double tau) {
-			if (tau > 0.65) return false;
-			double front = Math.max(1.0, range * ease(tau / 0.4));
+			// The front moves at a steady speed, in step with the hits on the server (PushPullAbility.SPEED).
+			double reach = range / PushPullAbility.SPEED;
+			if (tau > reach + 0.25) return false;
+			double front = Math.max(1.0, range * Math.min(1, tau / reach));
 			double back = Math.max(0.5, front - LENGTH);
-			double fade = tau > 0.4 ? 1 - (tau - 0.4) / 0.25 : 1;
+			double fade = tau > reach ? 1 - (tau - reach) / 0.25 : 1;
 			double sx = -dir.z, sz = dir.x;
 			// Bounding box of the slab in world space.
 			double[] xs = {feet.x + dir.x * back + sx * HALF_WIDTH, feet.x + dir.x * back - sx * HALF_WIDTH, feet.x + dir.x * front + sx * HALF_WIDTH, feet.x + dir.x * front - sx * HALF_WIDTH};

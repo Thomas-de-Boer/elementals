@@ -7,7 +7,8 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 | 1, 2 (**Z X**) | 15 | 1 | known from the start |
 
 ## What it does
-- A wave 3 wide and about 6 blocks forward, along the ground in the direction you look.
+- A wave 3 wide and about **12 blocks** forward, along the ground in the direction you look.
+- The wave moves forward at about 15 blocks per second. A mob is hit when the wave reaches it, so mobs further away are hit a little later.
 - Knocks mobs back, 1 heart of damage.
 
 ## How it looks
