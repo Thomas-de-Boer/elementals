@@ -3,8 +3,12 @@ package com.elementals.ability.water;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import com.elementals.network.ModNetworking;
+import com.elementals.water.WaterFxKind;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -17,17 +21,43 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/** Shared effects and aiming helpers for water abilities. Server side. */
-final class WaterFx {
+/** Shared effects and aiming helpers for water abilities. Server side. Water effects are drawn by the client as water cubes. */
+public final class WaterFx {
 	private WaterFx() {
 	}
 
-	/** A line of water particles, e.g. water pulled from a source to the hand. */
-	static void stream(ServerLevel level, Vec3 from, Vec3 to) {
-		line(level, ParticleTypes.FALLING_WATER, from, to, 3);
+	/** How far away players see bent-water effects. */
+	private static final double FX_RANGE = 64;
+
+	/** Asks the clients near {@code at} to play a bent-water effect (drawn as water cubes, see docs/Tech/Water Rendering.md). */
+	public static void play(ServerLevel level, WaterFxKind kind, Vec3 at, Vec3 to, float extra) {
+		ModNetworking.PlayWaterFx payload = new ModNetworking.PlayWaterFx(kind, at, to, extra);
+		for (ServerPlayer p : PlayerLookup.around(level, at, FX_RANGE)) {
+			if (ServerPlayNetworking.canSend(p, ModNetworking.PlayWaterFx.TYPE)) ServerPlayNetworking.send(p, payload);
+		}
 	}
 
-	/** Particles along a line, {@code perBlock} per block. */
+	/** Water pulled from a source to the hand, as one solid tube. */
+	static void stream(ServerLevel level, Vec3 from, Vec3 to) {
+		play(level, WaterFxKind.STREAM, from, to, 0);
+	}
+
+	/** The Water Whip lashing from the hand to where it hits. */
+	static void whip(ServerLevel level, Vec3 hand, Vec3 end) {
+		play(level, WaterFxKind.WHIP, hand, end, 0);
+	}
+
+	/** The Push &amp; Pull surge along the ground. {@code direction} must be flat and unit length. */
+	static void surge(ServerLevel level, Vec3 feet, Vec3 direction, double range) {
+		play(level, WaterFxKind.SURGE, feet, direction, (float) range);
+	}
+
+	/** A few drops falling from the hand. */
+	static void drip(ServerLevel level, Vec3 hand) {
+		play(level, WaterFxKind.DRIP, hand, Vec3.ZERO, 0);
+	}
+
+	/** Particles along a line, {@code perBlock} per block. Used by the ice abilities, which keep particles for now. */
 	static void line(ServerLevel level, ParticleOptions particle, Vec3 from, Vec3 to, int perBlock) {
 		Vec3 delta = to.subtract(from);
 		int steps = Math.max(1, (int) (delta.length() * perBlock));
@@ -37,8 +67,9 @@ final class WaterFx {
 		}
 	}
 
-	static void splash(ServerLevel level, Vec3 at, int count) {
-		level.sendParticles(ParticleTypes.SPLASH, at.x, at.y, at.z, count, 0.4, 0.3, 0.4, 0.1);
+	/** Loose water cubes bursting out, with a splash sound. */
+	public static void splash(ServerLevel level, Vec3 at, int count) {
+		play(level, WaterFxKind.SPLASH, at, Vec3.ZERO, count);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.6f, 1.2f);
 	}
 

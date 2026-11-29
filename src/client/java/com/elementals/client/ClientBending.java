@@ -91,9 +91,13 @@ public final class ClientBending {
 		return !typed.isEmpty() || holdAfterFire;
 	}
 
-	/** Clears the "still holding after firing" block once left click is released. */
+	/** Once left click is released after firing: mining works again, and the server ends held abilities. */
 	private static void releaseCheck(Minecraft client) {
-		if (holdAfterFire && !client.options.keyAttack.isDown()) holdAfterFire = false;
+		if (holdAfterFire && !client.options.keyAttack.isDown()) {
+			holdAfterFire = false;
+			// Ends held abilities (the Water Wall).
+			if (client.getConnection() != null) ClientPlayNetworking.send(ModNetworking.ReleaseFire.INSTANCE);
+		}
 	}
 
 	private static void tick(Minecraft client) {

@@ -1,7 +1,6 @@
 package com.elementals.ability.water;
 
 import com.elementals.ability.BendKey;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -41,11 +40,7 @@ public final class PushPullAbility extends WaterAbility {
 			e.extinguishFire();
 		}
 
-		for (double d = 1; d <= range; d += 0.75) {
-			Vec3 p = origin.add(dir.scale(d));
-			level.sendParticles(ParticleTypes.SPLASH, p.x, p.y + 0.4, p.z, 12, HALF_WIDTH * 0.6, 0.3, HALF_WIDTH * 0.6, 0.1);
-			level.sendParticles(ParticleTypes.FALLING_WATER, p.x, p.y + 1, p.z, 4, HALF_WIDTH * 0.6, 0.3, HALF_WIDTH * 0.6, 0);
-		}
+		WaterFx.surge(level, origin, dir, range);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_SPLASH, SoundSource.PLAYERS, 0.8f, 1f);
 	}
 }

@@ -2,7 +2,6 @@ package com.elementals.ability.water;
 
 import com.elementals.ability.BendKey;
 import com.elementals.water.WaterSource;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -31,8 +30,7 @@ public final class WaterWhipAbility extends WaterAbility {
 				.orElseGet(() -> WaterFx.blockHit(player, from, from.add(direction.scale(RANGE))));
 
 		Vec3 hand = WaterSource.handPosition(player);
-		WaterFx.line(level, ParticleTypes.SPLASH, hand, end, 4);
-		WaterFx.line(level, ParticleTypes.FALLING_WATER, hand, end, 2);
+		WaterFx.whip(level, hand, end);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 0.6f, 1.4f);
 
 		target.ifPresent(e -> {
@@ -40,7 +38,8 @@ public final class WaterWhipAbility extends WaterAbility {
 			e.push(direction.x * 0.4, 0.1, direction.z * 0.4);
 			e.needsSync = true;
 			e.extinguishFire();
-			WaterFx.splash(level, end, 15);
+			// The client splashes when the whip reaches the target.
+			level.playSound(null, end.x, end.y, end.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.6f, 1.2f);
 		});
 	}
 }

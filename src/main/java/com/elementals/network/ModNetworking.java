@@ -14,6 +14,9 @@ import com.elementals.bending.BendingData;
 import com.elementals.bending.BendingStyle;
 import com.elementals.chi.Chi;
 import com.elementals.item.ModItems;
+import com.elementals.entity.WaterWallEntity;
+import com.elementals.water.WaterFxKind;
+import net.minecraft.world.phys.Vec3;
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -126,15 +129,45 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Server -> client: play a short bent-water effect. See docs/Tech/Water Rendering.md. */
+	public record PlayWaterFx(WaterFxKind kind, Vec3 from, Vec3 to, float extra) implements CustomPacketPayload {
+		public static final Type<PlayWaterFx> TYPE = new Type<>(Elementals.id("play_water_fx"));
+		public static final StreamCodec<ByteBuf, PlayWaterFx> CODEC = StreamCodec.composite(
+				ByteBufCodecs.idMapper(i -> WaterFxKind.values()[i], WaterFxKind::ordinal), PlayWaterFx::kind,
+				Vec3.STREAM_CODEC, PlayWaterFx::from,
+				Vec3.STREAM_CODEC, PlayWaterFx::to,
+				ByteBufCodecs.FLOAT, PlayWaterFx::extra,
+				PlayWaterFx::new);
+
+		@Override
+		public Type<PlayWaterFx> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: left click was let go after firing. Ends held abilities (the Water Wall). */
+	public record ReleaseFire() implements CustomPacketPayload {
+		public static final ReleaseFire INSTANCE = new ReleaseFire();
+		public static final Type<ReleaseFire> TYPE = new Type<>(Elementals.id("release_fire"));
+		public static final StreamCodec<ByteBuf, ReleaseFire> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<ReleaseFire> type() {
+			return TYPE;
+		}
+	}
+
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().register(OpenStylePicker.TYPE, OpenStylePicker.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SequenceBurned.TYPE, SequenceBurned.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PlayWaterFx.TYPE, PlayWaterFx.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStyle.TYPE, ChooseStyle.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SelectAbility.TYPE, SelectAbility.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PressBendKey.TYPE, PressBendKey.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(FireAbility.TYPE, FireAbility.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BurnSequence.TYPE, BurnSequence.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ReadSkillBook.TYPE, ReadSkillBook.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ReleaseFire.TYPE, ReleaseFire.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStyle.TYPE, (payload, context) -> chooseFirstStyle(context.player(), payload.style()));
 		ServerPlayNetworking.registerGlobalReceiver(SelectAbility.TYPE, (payload, context) -> SequenceInput.select(context.player(), payload.ability()));
@@ -143,6 +176,7 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(BurnSequence.TYPE, (payload, context) ->
 				SequenceInput.burn(context.player(), SequenceInput.BurnReason.CLIENT));
 		ServerPlayNetworking.registerGlobalReceiver(ReadSkillBook.TYPE, (payload, context) -> learnFromBook(context.player(), payload.ability()));
+		ServerPlayNetworking.registerGlobalReceiver(ReleaseFire.TYPE, (payload, context) -> WaterWallEntity.release(context.player()));
 
 		// First join: a player without a style must choose one.
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> openPickerIfNeeded(handler.getPlayer()));

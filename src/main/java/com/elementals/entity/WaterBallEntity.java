@@ -1,10 +1,8 @@
 package com.elementals.entity;
 
+import com.elementals.ability.water.WaterFx;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -17,8 +15,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** A thrown ball of water. Puts out burning mobs and fire where it lands. Drawn with particles only. */
+/**
+ * A thrown ball of water. Puts out burning mobs and fire where it lands.
+ * The client draws it as a wobbling ball of water cubes (see docs/Tech/Water Rendering.md).
+ */
 public class WaterBallEntity extends BendingProjectile {
+	/** Radius of the drawn ball, in blocks. */
+	public static final double RADIUS = 0.4;
+
 	public WaterBallEntity(EntityType<? extends WaterBallEntity> type, Level level) {
 		super(type, level);
 	}
@@ -33,17 +37,6 @@ public class WaterBallEntity extends BendingProjectile {
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
-		if (level().isClientSide()) {
-			for (int i = 0; i < 4; i++) {
-				level().addParticle(ParticleTypes.SPLASH, getRandomX(0.4), getRandomY(), getRandomZ(0.4), 0, 0, 0);
-			}
-			level().addParticle(ParticleTypes.FALLING_WATER, getX(), getY(), getZ(), 0, 0, 0);
-		}
-	}
-
-	@Override
 	protected void affect(ServerLevel level, Entity target) {
 		target.extinguishFire();
 	}
@@ -51,8 +44,7 @@ public class WaterBallEntity extends BendingProjectile {
 	@Override
 	protected void impact(ServerLevel level, HitResult hit) {
 		Vec3 at = hit.getLocation();
-		level.sendParticles(ParticleTypes.SPLASH, at.x, at.y, at.z, 25, 0.3, 0.3, 0.3, 0.1);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.8f, 1.2f);
+		WaterFx.splash(level, at, 30);
 		// Put out fire where it lands.
 		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(at).offset(-1, -1, -1), BlockPos.containing(at).offset(1, 1, 1))) {
 			if (level.getBlockState(pos).is(BlockTags.FIRE)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);

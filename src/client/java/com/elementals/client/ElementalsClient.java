@@ -4,6 +4,7 @@ import com.elementals.bending.BendingAttachments;
 import com.elementals.bending.BendingStyle;
 import com.elementals.client.screen.SkillBookScreen;
 import com.elementals.client.screen.StylePickerScreen;
+import com.elementals.client.water.WaterRenderer;
 import com.elementals.entity.ModEntities;
 import com.elementals.item.BendingBasicsItem;
 import com.elementals.item.ModItems;
@@ -29,8 +30,11 @@ public class ElementalsClient implements ClientModInitializer {
 		ClientBending.init();
 		ChiHud.init();
 
-		// The water ball is drawn with particles only.
+		// Water entities are drawn as water cubes by WaterRenderer, not by their entity renderers.
+		WaterRenderer.init();
 		EntityRendererRegistry.register(ModEntities.WATER_BALL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.WATER_WALL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SPILL_WAVE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.ICE_SHARD, ThrownItemRenderer::new);
 
 		BendingBasicsItem.openScreen = ElementalsClient::openBendingBasics;

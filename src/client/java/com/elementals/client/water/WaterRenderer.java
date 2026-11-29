@@ -1,0 +1,273 @@
+package com.elementals.client.water;
+
+import com.elementals.entity.SpillWaveEntity;
+import com.elementals.entity.WaterBallEntity;
+import com.elementals.entity.WaterWallEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
+
+import static com.elementals.client.water.WaterVoxels.ease;
+import static com.elementals.client.water.WaterVoxels.hash;
+
+/**
+ * Draws all bent water as one mesh of water cubes each frame: the short effects ({@link WaterEffects}) and the
+ * water entities (ball, held wall, spill wave). Only the outside faces are drawn, and each face shows the part of
+ * the vanilla water texture that belongs at that spot in the world, so the texture runs across cubes.
+ * See docs/Tech/Water Rendering.md.
+ */
+public final class WaterRenderer {
+	private static final double S = WaterLook.CUBE;
+	private static final int N = WaterLook.CELLS_PER_BLOCK;
+	private static final double W = WaterLook.WOBBLE;
+	/** Water entities farther from the camera than this are not drawn. */
+	private static final double ENTITY_RANGE = 96;
+	private static RenderType renderType;
+
+	private static final WaterVoxels VOXELS = new WaterVoxels();
+	private static final Long2IntOpenHashMap LIGHT = new Long2IntOpenHashMap();
+	private static final Long2IntOpenHashMap TINT = new Long2IntOpenHashMap();
+
+	/** Per face: neighbour step, normal, the 4 corners (as 0/1 cell offsets), and which axes the texture uses. */
+	private static final long[] NEIGHBOUR = {WaterVoxels.STEP_X, -WaterVoxels.STEP_X, WaterVoxels.STEP_Y, -WaterVoxels.STEP_Y, WaterVoxels.STEP_Z, -WaterVoxels.STEP_Z};
+	private static final int[][] NORMAL = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+	private static final int[][][] CORNERS = {
+			{{1, 0, 0}, {1, 1, 0}, {1, 1, 1}, {1, 0, 1}},
+			{{0, 0, 1}, {0, 1, 1}, {0, 1, 0}, {0, 0, 0}},
+			{{0, 1, 1}, {1, 1, 1}, {1, 1, 0}, {0, 1, 0}},
+			{{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}},
+			{{1, 0, 1}, {1, 1, 1}, {0, 1, 1}, {0, 0, 1}},
+			{{0, 0, 0}, {0, 1, 0}, {1, 1, 0}, {1, 0, 0}}};
+	/** Texture axes per face: 0 = x, 1 = y, 2 = z (u axis, v axis). */
+	private static final int[][] UV_AXES = {{2, 1}, {2, 1}, {0, 2}, {0, 2}, {0, 1}, {0, 1}};
+
+	private WaterRenderer() {
+	}
+
+	public static void init() {
+		WaterEffects.init();
+		LevelRenderEvents.COLLECT_SUBMITS.register(WaterRenderer::collect);
+	}
+
+	/** Client time in seconds, smooth between ticks. */
+	static double now(ClientLevel level) {
+		float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		return (level.getGameTime() + partial) / 20.0;
+	}
+
+	private static void collect(LevelRenderContext context) {
+		Minecraft mc = Minecraft.getInstance();
+		ClientLevel level = mc.level;
+		if (level == null) return;
+		Vec3 cam = context.levelState().cameraRenderState.pos;
+		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		double now = now(level);
+
+		VOXELS.begin(level, BlockPos.containing(cam));
+		WaterEffects.collect(VOXELS, level, now);
+		for (Entity e : level.entitiesForRendering()) {
+			if (e.position().distanceToSqr(cam) > ENTITY_RANGE * ENTITY_RANGE) continue;
+			if (e instanceof WaterBallEntity ball) ball(ball, partial, now);
+			else if (e instanceof WaterWallEntity wall) wall(wall, partial, now);
+			else if (e instanceof SpillWaveEntity wave) wave(wave, partial);
+		}
+		if (VOXELS.size() == 0) return;
+
+		Mesh mesh = Mesh.build(level, cam);
+		if (mesh.quads == 0) return;
+		if (renderType == null) renderType = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
+		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+	}
+
+	// ---- shapes of the water entities (same math as the look preview) ----
+
+	private static void ball(WaterBallEntity ball, float partial, double now) {
+		Vec3 p = ball.getPosition(partial).add(0, ball.getBbHeight() / 2, 0);
+		double grow = ease((ball.tickCount + partial) / 2.0);
+		VOXELS.sphere(p.x, p.y, p.z, WaterBallEntity.RADIUS * grow, W, now);
+	}
+
+	private static void wall(WaterWallEntity wall, float partial, double now) {
+		Direction facing = wall.facing(), side = facing.getClockWise();
+		double fx = facing.getStepX(), fz = facing.getStepZ(), sx = side.getStepX(), sz = side.getStepZ();
+		int height = wall.wallHeight();
+		float dropAge = wall.clientDropAge(partial);
+		boolean dropping = dropAge >= 0;
+		float age = wall.tickCount + partial;
+		double rise = dropping ? 1 : ease(age / WaterWallEntity.RISE_TICKS);
+		// While dropping, the shape freezes as it was when the drop started.
+		double tt = dropping ? now - dropAge / 20.0 : now;
+		double dT = dropping ? dropAge / 20.0 : 0;
+		double amp = 0.375 * W;
+		Vec3 base = wall.position();
+
+		var box = wall.wallBox();
+		int x0 = WaterVoxels.cell(box.minX), x1 = WaterVoxels.cell(box.maxX - 1e-6);
+		int z0 = WaterVoxels.cell(box.minZ), z1 = WaterVoxels.cell(box.maxZ - 1e-6);
+		int y0 = WaterVoxels.cell(base.y);
+		for (int ix = x0; ix <= x1; ix++) {
+			for (int iz = z0; iz <= z1; iz++) {
+				double rx = WaterVoxels.center(ix) - base.x, rz = WaterVoxels.center(iz) - base.z;
+				double a = rx * sx + rz * sz; // along the wall
+				double b = rx * fx + rz * fz; // through the wall
+				if (Math.abs(a) > WaterWallEntity.HALF_WIDTH || Math.abs(b) > WaterWallEntity.HALF_DEPTH) continue;
+				double top = height * rise - amp * (0.5 + 0.5 * Math.sin(1.7 * a + 3.1 * tt) * Math.cos(2.6 * b + 2.3 * tt));
+				double edge = WaterWallEntity.HALF_DEPTH - Math.abs(b);
+				double delay = 0.08 * hash(ix, iz, 0, 1);
+				double fall = dropping ? 0.5 * 30 * Math.pow(Math.max(0, dT - delay), 2) : 0;
+				for (int iy = 0; (iy + 0.5) * S < top; iy++) {
+					double cy = (iy + 0.5) * S;
+					double carve = 0.22 * W * (0.5 + 0.5 * Math.sin(2.1 * cy + 1.7 * a + 4 * tt));
+					if (edge < carve) continue;
+					double y = cy - fall;
+					if (y < 0) continue;
+					VOXELS.addCell(ix, y0 + (int) Math.floor(y / S), iz);
+				}
+			}
+		}
+	}
+
+	private static void wave(SpillWaveEntity wave, float partial) {
+		float ageTicks = wave.tickCount + partial;
+		double tau = ageTicks / 20.0;
+		double r = SpillWaveEntity.radius(ageTicks);
+		double fade = ageTicks > SpillWaveEntity.GROW_TICKS ? (ageTicks - SpillWaveEntity.GROW_TICKS) / SpillWaveEntity.FADE_TICKS : 0;
+		if (fade >= 1) return;
+		double band = SpillWaveEntity.BAND;
+		Vec3 c = wave.position();
+		int x0 = WaterVoxels.cell(c.x - r), x1 = WaterVoxels.cell(c.x + r);
+		int z0 = WaterVoxels.cell(c.z - r), z1 = WaterVoxels.cell(c.z + r);
+		int y0 = WaterVoxels.cell(c.y);
+		int cycle = wave.getId();
+		for (int ix = x0; ix <= x1; ix++) {
+			for (int iz = z0; iz <= z1; iz++) {
+				double dx = WaterVoxels.center(ix) - c.x, dz = WaterVoxels.center(iz) - c.z;
+				double d = Math.hypot(dx, dz);
+				if (d > r || d < r - band) continue;
+				double k = (d - (r - band)) / band;
+				double ang = Math.atan2(dz, dx);
+				double h = SpillWaveEntity.HEIGHT * (0.35 + 0.65 * Math.sin(Math.min(1, k * 1.15) * Math.PI * 0.85))
+						* (0.75 + 0.25 * W * Math.sin(ang * 7 + tau * 9));
+				h *= (1 - fade * 0.6) * Math.min(1, 0.4 + r);
+				for (int iy = 0; iy * S < h; iy++) {
+					if (fade > 0 && hash(ix, iy, iz, cycle) < fade) continue;
+					VOXELS.addCell(ix, y0 + iy, iz);
+				}
+			}
+		}
+	}
+
+	// ---- meshing ----
+
+	/** The faces to draw this frame, kept as plain arrays until the geometry is drawn. */
+	private static final class Mesh {
+		/** Per quad: 4 corners x (x, y, z, u, v) relative to the camera, plus face index, color and light. */
+		final float[] verts;
+		final int[] faceColorLight;
+		int quads;
+
+		private Mesh(int maxQuads) {
+			verts = new float[maxQuads * 20];
+			faceColorLight = new int[maxQuads * 3];
+		}
+
+		static Mesh build(ClientLevel level, Vec3 cam) {
+			WaterVoxels v = VOXELS;
+			LIGHT.clear();
+			TINT.clear();
+			TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
+					.get(Fluids.WATER.defaultFluidState()).stillMaterial().sprite();
+			Mesh mesh = new Mesh(countFaces(v));
+			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+			int[] cell = new int[3];
+			for (int i = 0; i < v.order.size(); i++) {
+				long k = v.order.getLong(i);
+				cell[0] = WaterVoxels.unpackX(k) + v.ox;
+				cell[1] = WaterVoxels.unpackY(k) + v.oy;
+				cell[2] = WaterVoxels.unpackZ(k) + v.oz;
+				pos.set(Math.floorDiv(cell[0], N), Math.floorDiv(cell[1], N), Math.floorDiv(cell[2], N));
+				int light = light(level, pos);
+				int color = (WaterLook.ALPHA << 24) | (tint(level, pos) & 0xFFFFFF);
+				for (int f = 0; f < 6; f++) {
+					if (v.set.contains(k + NEIGHBOUR[f])) continue;
+					int q = mesh.quads++;
+					int[] axes = UV_AXES[f];
+					for (int c = 0; c < 4; c++) {
+						int[] corner = CORNERS[f][c];
+						int o = q * 20 + c * 5;
+						mesh.verts[o] = (float) ((cell[0] + corner[0]) * S - cam.x);
+						mesh.verts[o + 1] = (float) ((cell[1] + corner[1]) * S - cam.y);
+						mesh.verts[o + 2] = (float) ((cell[2] + corner[2]) * S - cam.z);
+						// Position inside the block (0..1) picks the matching part of the texture.
+						float fu = (Math.floorMod(cell[axes[0]], N) + corner[axes[0]]) / (float) N;
+						float fv = (Math.floorMod(cell[axes[1]], N) + corner[axes[1]]) / (float) N;
+						mesh.verts[o + 3] = sprite.getU(fu);
+						mesh.verts[o + 4] = sprite.getV(1 - fv);
+					}
+					mesh.faceColorLight[q * 3] = f;
+					mesh.faceColorLight[q * 3 + 1] = color;
+					mesh.faceColorLight[q * 3 + 2] = light;
+				}
+			}
+			return mesh;
+		}
+
+		private static int countFaces(WaterVoxels v) {
+			int faces = 0;
+			for (int i = 0; i < v.order.size(); i++) {
+				long k = v.order.getLong(i);
+				for (long step : NEIGHBOUR) if (!v.set.contains(k + step)) faces++;
+			}
+			return faces;
+		}
+
+		private static int light(ClientLevel level, BlockPos pos) {
+			long key = pos.asLong();
+			if (LIGHT.containsKey(key)) return LIGHT.get(key);
+			int light = LightCoordsUtil.pack(level.getBrightness(LightLayer.BLOCK, pos), level.getBrightness(LightLayer.SKY, pos));
+			LIGHT.put(key, light);
+			return light;
+		}
+
+		private static int tint(ClientLevel level, BlockPos pos) {
+			long key = pos.asLong();
+			if (TINT.containsKey(key)) return TINT.get(key);
+			int tint = BiomeColors.getAverageWaterColor(level, pos);
+			TINT.put(key, tint);
+			return tint;
+		}
+
+		void emit(PoseStack.Pose pose, VertexConsumer buffer) {
+			for (int q = 0; q < quads; q++) {
+				int[] n = NORMAL[faceColorLight[q * 3]];
+				int color = faceColorLight[q * 3 + 1], light = faceColorLight[q * 3 + 2];
+				for (int c = 0; c < 4; c++) {
+					int o = q * 20 + c * 5;
+					buffer.addVertex(pose, verts[o], verts[o + 1], verts[o + 2])
+							.setColor(color)
+							.setUv(verts[o + 3], verts[o + 4])
+							.setOverlay(OverlayTexture.NO_OVERLAY)
+							.setLight(light)
+							.setNormal(pose, n[0], n[1], n[2]);
+				}
+			}
+		}
+	}
+}

@@ -147,7 +147,7 @@ public final class BentBlocks extends SavedData {
 			Entry e = it.next();
 			if (!level.isLoaded(e.pos())) continue;
 			BlockState state = level.getBlockState(e.pos());
-			if (e.kind() == Kind.WATER && state.is(Blocks.WATER)) stopProjectiles(level, e.pos());
+			if (e.kind() == Kind.WATER && state.is(Blocks.WATER)) stopProjectiles(level, new AABB(e.pos()));
 			if (now < e.expires()) continue;
 
 			it.remove();
@@ -171,9 +171,9 @@ public final class BentBlocks extends SavedData {
 		for (Entry e : retrack) entries.put(e.pos(), e);
 	}
 
-	/** Bent water (like a Water Wall) stops arrows and other projectiles that fly into it. */
-	private static void stopProjectiles(ServerLevel level, BlockPos pos) {
-		for (Projectile p : level.getEntitiesOfClass(Projectile.class, new AABB(pos))) {
+	/** Bent water (bent water blocks, the Water Wall) stops arrows and other projectiles that fly into it. */
+	public static void stopProjectiles(ServerLevel level, AABB box) {
+		for (Projectile p : level.getEntitiesOfClass(Projectile.class, box)) {
 			if (p instanceof BendingProjectile) continue;
 			p.setDeltaMovement(new Vec3(0, -0.05, 0));
 			p.needsSync = true;
