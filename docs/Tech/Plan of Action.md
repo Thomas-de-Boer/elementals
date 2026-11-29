@@ -44,3 +44,5 @@ Status: **being planned.**
 7. **Water Wall vs earth:** which earth attacks the [[Water Wall]] stops.
 8. **Earth tutorial** for the starter abilities in the [[Bending Basics]] book.
 9. **Automated tests** for the new parts.
+
+Not in Phase 3: [[Lava Bending]] and the earth lesser specials ([[Metal Bending]], [[Sand Bending]], [[Seismic Sense]]) come in a later phase.

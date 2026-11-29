@@ -9,7 +9,7 @@ Every earthbender knows these from the start, no book needed.
 |---|---|
 | **[[Rock Throw]]** | Lift a chunk of rock from the ground and throw it at the crosshair |
 | **[[Earth Wall]]** | Raise a wall from the ground that stays a few seconds, then crumbles |
-| **[[Earth Pillar]]** | A column shoots up under a target (or under you, to launch yourself) |
+| **[[Earth Pillar]]** | A column shoots up under a mob (thrown higher, takes fall damage) or under you (you stand on top) |
 | **[[Shockwave]]** | Stomp to send rock forward in a cone that knocks mobs back |
 
 ## Book abilities
@@ -19,7 +19,7 @@ Each one is learned from its own [[Skill Books|skill book]].
 |---|---|
 | **[[Earth Armor]]** | Cover yourself in rock: you take less damage but move slower |
 | **[[Earth Trap]]** | Trap a mob's feet in rock so it can't move for a few seconds |
-| **[[Tunnel]]** | Dig a tunnel through stone or dirt in front of you |
+| **[[Tunnel]]** | Dig a tunnel in front of you that closes again 3 blocks behind you |
 
 Not decided yet: the key sequences, chi costs, damage and other numbers. Starters get 2-3 keys, books get 4 keys (see [[Controls]]).
 

@@ -24,7 +24,7 @@ The same as water (see [[Water Bending#Range]]): the earth has to be close to yo
 - **Later:** some abilities that grab one big block may leave a real hole. Which ones, and whether the hole fills back in, is not decided yet.
 
 ## Special
-- [[Lava Bending]] comes with earth bending.
+- [[Lava Bending]] comes with earth bending. It is built in a later phase, not in Phase 3.
 
 ## Structures
 - [[Earth Temple]]

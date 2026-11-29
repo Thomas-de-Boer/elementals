@@ -7,7 +7,8 @@ A book ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 | Not decided yet | Not decided yet | Tunnel book |
 
 ## What it does
-- Dig a tunnel through stone or dirt in front of you. Not decided yet: whether this really removes blocks (see [[Earth Bending#Bent earth]]).
+- Dig a tunnel through stone or dirt in front of you.
+- The hole is **temporary**: the tunnel opens in front of you and **closes again 3 blocks behind you** as you walk forward. The terrain goes back to normal and no blocks drop.
 
 ## How it looks
 - Uses the shared earth look (see [[Earth Abilities#Shared look]]). The details are not decided yet.
