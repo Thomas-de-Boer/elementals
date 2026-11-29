@@ -1,19 +1,23 @@
 # Earth Armor
 
-A book ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
+A book ability of [[Earth Bending]], learned from the Earth Armor [[Skill Books|skill book]]. Overview: [[Earth Abilities]].
 
 | Keys | Chi | Learned from |
 |---|---|---|
-| 2, 2, 3, 1 (**X X C Z**) | Not decided yet | Earth Armor book |
+| 2, 2, 3, 1 (**X X C Z**) | 40 | Earth Armor book |
 
 ## What it does
-- Cover yourself in rock: you take less damage but move slower.
+- Cover yourself in rock for **30 seconds**: you take less damage but move slower.
+- **+8 armor** and **15% slower** while it lasts (an effect called Earth Armor shows with your effects).
+- Casting it again while you have it starts the 30 seconds over.
 
 ## How it looks
-- Uses the shared earth look (see [[Earth Abilities#Shared look]]). The details are not decided yet.
+- Pieces scraped off the ground fly to you and stick to your body as rock plates (on your chest, arms and legs, with gaps), in the texture of the earth they came from.
+- When it ends, the plates crumble and fall off.
 
 ## Failures
-See [[Earth Abilities#Wrong sequences]].
+- **Weak version:** 15 seconds.
+- Other failures: see [[Earth Abilities#Wrong sequences]].
 
 ## Open points
-- Chi, damage and other numbers: not decided yet.
+- All numbers are suggested starting values (2026-11-29). Change them if they feel off.

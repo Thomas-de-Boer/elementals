@@ -1,21 +1,25 @@
 # Tunnel
 
-A book ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
+A book ability of [[Earth Bending]], learned from the Tunnel [[Skill Books|skill book]]. Overview: [[Earth Abilities]].
 
 | Keys | Chi | Learned from |
 |---|---|---|
-| 3, 2, 1, 2 (**C X Z X**) | Not decided yet | Tunnel book |
+| 3, 2, 1, 2 (**C X Z X**) | 30 to start, then 3 per second while held | Tunnel book |
 
 ## What it does
-- Dig a tunnel through stone or dirt in front of you.
-- The hole is **temporary**: the tunnel opens in front of you and **closes again 3 blocks behind you** as you walk forward. The terrain goes back to normal and no blocks drop.
-- **You can see in the dark while tunneling:** the tunnel around you is lit (weak night vision). Lore: you feel the rock you move. Earthbenders don't get dark vision otherwise.
+- Dig a tunnel through earth in front of you. **Held ability:** fire it with left click and keep the button held, like the [[Water Wall]]. Letting go stops digging. At most **20 seconds**, and chi doesn't refill meanwhile.
+- While held, the earth in the direction you look opens up: a hole **1 wide and 2 high** (your size), up to **2 blocks ahead** of you. Look up or down to dig up or down.
+- Only [[Earth Bending#Earth blocks|earth blocks]] open. Other blocks (ores, sand, wood and so on) stop the tunnel.
+- The hole is **temporary**: the tunnel **closes again 3 blocks behind you** as you walk forward. When you stop, the rest closes as soon as you're out of it. A block never closes on someone standing in it. The terrain goes back to normal and **no blocks drop**.
+- **You can see in the dark while tunneling:** night vision while digging and 5 seconds after. Lore: you feel the rock you move. Earthbenders don't get dark vision otherwise.
+- The opened blocks are kept in the world save, so a crash or restart never leaves a hole.
 
 ## How it looks
-- Uses the shared earth look (see [[Earth Abilities#Shared look]]). The details are not decided yet.
+- The blocks in front of you crumble into pieces that fall away. Closing blocks come back with a few pieces around them.
 
 ## Failures
-See [[Earth Abilities#Wrong sequences]].
+- **Weak version:** 10 seconds at most.
+- Other failures: see [[Earth Abilities#Wrong sequences]].
 
 ## Open points
-- Chi, damage and other numbers: not decided yet.
+- All numbers are suggested starting values (2026-11-29). Change them if they feel off.

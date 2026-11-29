@@ -27,6 +27,14 @@ Each teaches one of the [[Water Abilities#Book abilities|water book abilities]]:
 
 Found in vanilla loot chests: each book has about a **10%** chance in igloo, ocean ruin (small and big, cold and warm use the same chests) and shipwreck supply chests. A starting point to tune later.
 
+## Phase 3 books
+Each teaches one of the [[Earth Abilities#Book abilities|earth book abilities]]:
+- Earth Armor
+- Earth Trap
+- Tunnel
+
+Found in vanilla loot chests (suggested): each book has about a **10%** chance in abandoned mineshaft, dungeon and stronghold corridor chests. A starting point to tune later.
+
 Debug: `/elementals books [players]` gives every skill book (see [[Code Overview#Debug commands]]).
 
 They use the vanilla enchanted book look for now.

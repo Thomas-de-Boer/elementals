@@ -1,7 +1,7 @@
 # Open Questions
 
 - **Abilities:** specific abilities for fire and air. To be filled in later. Water: see [[Water Abilities]]. Earth: see [[Earth Abilities]].
-- **Earth numbers:** chi, damage and range of the earth abilities, and the earth failure outcomes other than the spill. Not decided yet. See [[Earth Abilities]].
+- **Earth numbers:** all earth numbers and the earth failure outcomes are suggested starting values (2026-11-29). Check them when playing. See [[Earth Abilities]].
 - **Earth holes:** which later earth abilities leave a real hole, and whether it fills back in. Not decided yet. See [[Earth Bending#Bent earth]].
 - **Water Spout:** a later water book. When, and its numbers, not decided yet. See [[Water Abilities#Later]].
 - **Ring attack:** an attack version of the spill wave (higher, pushes away, a little damage). Name, sequence, numbers and how you get it not decided yet. See [[Water Abilities#Later]].
@@ -11,4 +11,4 @@
 - **Ice look:** Freeze and Ice Spikes keep their current look for now; the cube look for them is not decided yet. The [[Ice Wall]] numbers (30 seconds, 3 hits, 1/3 hit for small attacks) are starting points, and which attacks of the other elements count as big is decided when they are added.
 - **Water Wall and spill numbers:** 5 chi per second and 10 seconds max for holding the wall; spill wave 3.5 blocks per second, 5 blocks far, Slowness II. Starting points to tune. See [[Water Wall]] and [[Water Abilities#Wrong sequences]].
 - **Water timing and positions:** how fast the water travels from a source (now 20 blocks per second, 0.15 to 0.5 seconds), and how far the Water Wall is held in front of you (2.5 blocks). Starting points to tune.
-- **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Which attacks of earth, fire and air go through is decided when they are added. See [[Water Wall]].
+- **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Earth: see [[Earth Abilities#Earth and walls]]. Which attacks of fire and air go through is decided when they are added. See [[Water Wall]].

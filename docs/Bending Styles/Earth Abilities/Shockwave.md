@@ -4,17 +4,20 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
 | Keys | Chi | Learned from |
 |---|---|---|
-| 3, 2 (**C X**) | Not decided yet | known from the start |
+| 3, 2 (**C X**) | 20 | known from the start |
 
 ## What it does
 - Stomp to send rock out from you that knocks mobs back.
-- It spreads **forward in a cone** (a wedge in the direction you look).
+- It spreads **forward in a cone** (a wedge in the direction you look): **8 blocks** long and **60 degrees** wide.
+- The wave moves at about 15 blocks per second. Each mob is hit when the wave reaches it: **1.5 hearts** and a knockback away from you, a bit upwards.
+- It runs through the ground, so walls don't stop it.
 
 ## How it looks
-- Uses the shared earth look (see [[Earth Abilities#Shared look]]). The details are not decided yet.
+- Rock pieces with the texture of the ground jump up along the ground in a wedge, row after row, and fall back down.
 
 ## Failures
-See [[Earth Abilities#Wrong sequences]].
+- **Weak version:** half the length and half the damage.
+- Other failures: see [[Earth Abilities#Wrong sequences]].
 
 ## Open points
-- Chi, damage and other numbers: not decided yet.
+- All numbers are suggested starting values (2026-11-29). Change them if they feel off.

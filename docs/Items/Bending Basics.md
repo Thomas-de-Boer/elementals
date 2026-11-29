@@ -26,9 +26,14 @@ Waterbenders also get 3 water pages:
 10. The 4 [[Water Abilities#Starter abilities|starter abilities]] and their sequences.
 11. More moves come from [[Skill Books]] (igloos, ocean ruins, shipwrecks). Bent water and ice go away again.
 
-The water pages are added when the book is opened, depending on your style, so an old copy also shows them.
+Earthbenders get 3 earth pages instead:
+9. Earth: you need earth blocks close by (stone, dirt, gravel and so on, not sand). It is never used up and the ground doesn't change.
+10. The 4 [[Earth Abilities#Starter abilities|starter abilities]] and their sequences.
+11. More moves come from [[Skill Books]] (mineshafts, dungeons, strongholds).
+
+The style pages (water or earth) are added when the book is opened, depending on your style, so an old copy also shows them.
 
 The text lives in the English language datagen (`EnglishLanguageProvider`), so it can be edited there.
 
 ## Later
-- **Style tutorial** for earth, fire and air, like the water pages above.
+- **Style tutorial** for fire and air, like the water and earth pages above.
