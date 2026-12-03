@@ -33,6 +33,9 @@ public final class ModEntities {
 	public static final EntityType<EarthArmorEntity> EARTH_ARMOR = register("earth_armor",
 			EntityType.Builder.<EarthArmorEntity>of(EarthArmorEntity::new, MobCategory.MISC).sized(0.6f, 1.8f));
 
+	public static final EntityType<WaterPuddleEntity> WATER_PUDDLE = register("water_puddle",
+			EntityType.Builder.<WaterPuddleEntity>of(WaterPuddleEntity::new, MobCategory.MISC).sized(1.5f, 0.2f));
+
 	private ModEntities() {
 	}
 

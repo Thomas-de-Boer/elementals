@@ -8,6 +8,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import com.elementals.entity.WaterPuddleEntity;
+import com.elementals.water.SurgeFlow;
 
 import java.util.List;
 
@@ -39,21 +41,43 @@ public final class PushPullAbility extends WaterAbility {
 		Vec3 dir = WaterFx.flat(direction, player);
 		double range = RANGE * strength;
 		Vec3 origin = player.position();
+		// Where the wave gets to: it flows down freely, shrinks going up and stops at a step too high.
+		SurgeFlow flow = SurgeFlow.compute(level, origin, dir, range);
 
-		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range + 1),
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range + 1, 4, range + 1),
 				e -> e != player && e.isAlive() && !e.isSpectator())) {
 			Vec3 rel = e.position().subtract(origin);
 			double along = rel.x * dir.x + rel.z * dir.z;
-			double lateral = Math.abs(rel.x * dir.z - rel.z * dir.x);
-			if (along < 0.3 || along > range || lateral > halfWidthAt(along, range) || Math.abs(rel.y) > 2.5) continue;
+			double lateral = rel.x * -dir.z + rel.z * dir.x;
+			if (along < 0.3 || along > range || Math.abs(lateral) > halfWidthAt(along, range)) continue;
+			int lane = flow.lane(lateral);
+			if (along > flow.reach(lane) + 0.3) continue;
+			double ground = flow.groundAt(lane, along);
+			if (e.getY() > ground + 2.5 || e.getBoundingBox().maxY < ground) continue;
+			// A wave that climbed is smaller and hits softer.
+			double size = flow.sizeAt(lane, along);
 			int delay = (int) Math.round(along / SPEED * 20);
 			PendingCasts.schedule(player, delay, p -> {
 				if (!e.isAlive() || e.level() != level) return;
-				e.hurtServer(level, p.damageSources().playerAttack(p), DAMAGE * strength);
-				e.push(dir.x * PUSH * strength, 0.35 * strength, dir.z * PUSH * strength);
+				e.hurtServer(level, p.damageSources().playerAttack(p), (float) (DAMAGE * strength * size));
+				e.push(dir.x * PUSH * strength * size, 0.35 * strength * size, dir.z * PUSH * strength * size);
 				e.needsSync = true;
 				e.extinguishFire();
 			});
+		}
+
+		// Small puddles in the trail, where the wave got to, after the crest has passed.
+		var random = level.getRandom();
+		int puddles = (int) Math.round(range / 2);
+		for (int i = 0; i < puddles; i++) {
+			double d = 1.5 + random.nextDouble() * Math.max(0, range - 1.5);
+			double lat = (random.nextDouble() * 2 - 1) * 0.8 * halfWidthAt(d, range);
+			int lane = flow.lane(lat);
+			if (d > flow.reach(lane)) continue;
+			Vec3 at = flow.at(lane, d);
+			float radius = (float) (0.25 + random.nextDouble() * 0.5);
+			PendingCasts.schedule(player, (int) Math.round((d + 2) / SPEED * 20),
+					p -> level.addFreshEntity(WaterPuddleEntity.create(level, at, radius)));
 		}
 
 		WaterFx.surge(level, origin, dir, range);

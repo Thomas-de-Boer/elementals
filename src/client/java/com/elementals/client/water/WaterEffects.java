@@ -3,6 +3,7 @@ package com.elementals.client.water;
 import com.elementals.ability.water.PushPullAbility;
 import com.elementals.network.ModNetworking;
 import com.elementals.entity.WaterWallEntity;
+import com.elementals.water.SurgeFlow;
 import com.elementals.water.WaterFxAnchor;
 import com.elementals.water.WaterFxKind;
 import com.elementals.water.WaterSource;
@@ -266,20 +267,25 @@ public final class WaterEffects {
 	}
 
 	/**
-	 * Push &amp; Pull: a big wave rolling along the ground in front of you. It is tallest at the crest just behind the
-	 * front, which leans forward a little, and lower towards the back. It spreads from 3 to 5 wide as it goes (the
-	 * same width the server hits, {@link PushPullAbility#halfWidthAt}) and is rounded on the sides. Each column stands
-	 * on the ground under it, so it runs down slopes and steps. Spray flies off the crest, and it splashes down at
-	 * the end.
+	 * Push &amp; Pull: a breaking wave rolling along the ground in front of you. The crest is an arch at the front that
+	 * curls forward over a hollow, with a long, low trail stretching out behind. The front is curved (the sides lag
+	 * behind) and the sides get lower and ragged towards the edges. It spreads from 3 to 5 wide (the same width the
+	 * server hits, {@link PushPullAbility#halfWidthAt}). It runs over the terrain the way {@link SurgeFlow} works it out
+	 * (the same as the server): down freely, smaller per block up, and a lane that gets too low stops, splashes back
+	 * against the step and drains away. Spray flies off the crest, and it splashes down at the end.
 	 */
 	private static final class Surge extends Effect {
-		/** Length of the body behind the front, crest height, and how far the crest leans out past the front. */
-		private static final double LENGTH = 2.4, HEIGHT = 1.8, CURL = 0.45;
+		/** Trail length behind the crest, crest height, how far the lip curls out past the front, how far the sides lag. */
+		private static final double LENGTH = 5.5, HEIGHT = 1.9, CURL = 0.6, SIDE_LAG = 1.2;
+		/** Where along the body (0 = back, 1 = front) the crest is. */
+		private static final double CREST = 0.85;
 		/** How long it takes to sink away at the end, in seconds. */
 		private static final double SINK = 0.35;
 		private final Vec3 feet, dir;
 		private final double range;
+		private SurgeFlow flow;
 		private boolean splashed;
+		private final java.util.BitSet bounced = new java.util.BitSet();
 
 		Surge(double start, Vec3 feet, Vec3 dir, double range) {
 			super(start);
@@ -288,85 +294,101 @@ public final class WaterEffects {
 			this.range = range;
 		}
 
-		/** Height of the body at {@code k} (0 = back, 1 = front): rising to the crest, then a steep face. */
+		/** Height of the body at {@code k} (0 = back, 1 = front): a long thin trail rising to the crest, then a steep face. */
 		private static double profile(double k) {
-			if (k < 0.8) return 0.25 + 0.75 * Math.sin(k / 0.8 * Math.PI / 2);
-			return 1 - 0.35 * (k - 0.8) / 0.2;
+			if (k < CREST) return 0.08 + 0.92 * Math.pow(k / CREST, 2.2);
+			return 1 - 0.4 * (k - CREST) / (1 - CREST);
 		}
 
 		@Override
 		boolean draw(WaterVoxels v, double tau) {
+			if (level == null) return false;
+			if (flow == null) flow = SurgeFlow.compute(level, feet, dir, range);
 			// The front moves at a steady speed, in step with the hits on the server (PushPullAbility.SPEED).
 			double reach = range / PushPullAbility.SPEED;
 			if (tau > reach + SINK) return false;
 			double front = Math.max(1.2, range * Math.min(1, tau / reach));
-			double back = Math.max(0.3, front - LENGTH);
 			double fade = tau > reach ? 1 - (tau - reach) / SINK : 1;
 			// It grows to full height over the first blocks, so it doesn't pop up at your feet.
-			double grow = Math.min(1, 0.45 + front / 4);
+			double grow = Math.min(1, 0.4 + front / 4);
 			double sx = -dir.z, sz = dir.x;
 			double hwMax = PushPullAbility.halfWidthAt(front, range);
+			int frame = (int) Math.floor(tau * 12);
+
+			// Lanes that stopped against a step: splash back once when the front gets there.
+			for (int l = 0; l < flow.lanes(); l += 2) {
+				if (!flow.blocked(l) || bounced.get(l) || front < flow.reach(l)) continue;
+				double lat = flow.lateral(l);
+				if (Math.abs(lat) > PushPullAbility.halfWidthAt(flow.reach(l), range)) continue;
+				bounced.set(l);
+				Vec3 at = flow.at(l, flow.reach(l)).add(0, 0.2, 0);
+				splashBack(at, -dir.x, -dir.z, 2);
+			}
 			if (tau >= reach && !splashed) {
 				splashed = true;
-				for (double s = -hwMax; s <= hwMax; s += 0.4) {
-					Vec3 at = new Vec3(feet.x + dir.x * front + sx * s, groundAt(feet.x + dir.x * front + sx * s, feet.z + dir.z * front + sz * s) + 0.3, feet.z + dir.z * front + sz * s);
-					splash(at, 2, 1.6);
+				for (double s = -hwMax; s <= hwMax; s += 0.5) {
+					int l = flow.lane(s);
+					if (flow.reach(l) < front - 0.5) continue;
+					splash(flow.at(l, Math.min(front, flow.reach(l))).add(0, 0.3, 0), 2, 1.6);
 				}
 			}
-			// Bounding box of the wave in world space.
+
+			double back = Math.max(0.3, front - SIDE_LAG - LENGTH);
 			double ahead = front + CURL;
 			double[] xs = {feet.x + dir.x * back + sx * hwMax, feet.x + dir.x * back - sx * hwMax, feet.x + dir.x * ahead + sx * hwMax, feet.x + dir.x * ahead - sx * hwMax};
 			double[] zs = {feet.z + dir.z * back + sz * hwMax, feet.z + dir.z * back - sz * hwMax, feet.z + dir.z * ahead + sz * hwMax, feet.z + dir.z * ahead - sz * hwMax};
 			int x0 = WaterVoxels.cell(min(xs)), x1 = WaterVoxels.cell(max(xs));
 			int z0 = WaterVoxels.cell(min(zs)), z1 = WaterVoxels.cell(max(zs));
-			double crestK = 0.8;
 			for (int ix = x0; ix <= x1; ix++) {
 				for (int iz = z0; iz <= z1; iz++) {
-					double wx = WaterVoxels.center(ix), wz = WaterVoxels.center(iz);
-					double rx = wx - feet.x, rz = wz - feet.z;
+					double rx = WaterVoxels.center(ix) - feet.x, rz = WaterVoxels.center(iz) - feet.z;
 					double along = rx * dir.x + rz * dir.z, lat = rx * sx + rz * sz;
-					if (along < back || along > ahead) continue;
+					if (along < 0.2) continue;
 					double side = Math.abs(lat) / PushPullAbility.halfWidthAt(Math.min(along, front), range);
 					if (side > 1) continue;
-					// Rounded across: lower towards the edges instead of a cut-off side.
-					double across = Math.sqrt(1 - side * side);
-					double ripple = 0.85 + 0.15 * W * Math.sin(lat * 3 + tau * 10) * Math.cos(along * 2 - tau * 8);
-					double scale = HEIGHT * grow * fade * (0.3 + 0.7 * across) * ripple;
-					double base = groundAt(wx, wz);
-					int y0 = WaterVoxels.cell(base + 1.0E-3);
-					if (along <= front) {
-						double h = scale * profile((along - back) / (front - back));
+					// Ragged, foamy edges that change as it runs, instead of a clean cut.
+					if (side > 0.8 && WaterVoxels.hash(ix, frame, iz, 41) < (side - 0.8) * 3) continue;
+					int lane = flow.lane(lat);
+					double laneFront = front - SIDE_LAG * side * side;
+					double laneBack = laneFront - LENGTH;
+					double laneReach = flow.reach(lane);
+					boolean stopped = laneReach < laneFront;
+					// A lane that stopped drains away as the rest of the wave moves on.
+					double drain = stopped ? Math.max(0, 1 - (front - laneReach) / LENGTH) : 1;
+					if (drain <= 0) continue;
+					double end = Math.min(laneFront, laneReach);
+					if (along < laneBack || along > end + (stopped ? 0 : CURL)) continue;
+					double across = 0.35 + 0.65 * Math.sqrt(1 - side * side);
+					double ripple = 0.88 + 0.12 * W * Math.sin(lat * 3 + tau * 10) * Math.cos(along * 2 - tau * 8);
+					double sample = Math.min(along, laneReach);
+					double scale = HEIGHT * flow.sizeAt(lane, sample) * grow * fade * drain * across * ripple;
+					int y0 = WaterVoxels.cell(flow.groundAt(lane, sample) + 1.0E-3);
+					if (along <= end) {
+						double h = scale * profile((along - laneBack) / (laneFront - laneBack));
 						for (int iy = 0; iy * WaterLook.CUBE < h; iy++) v.addCell(ix, y0 + iy, iz);
 					} else {
-						// The crest leaning out past the front: only its upper part, thinner the further out.
-						double crest = scale * profile(crestK);
-						double out = (along - front) / CURL;
-						double from = crest * (0.55 + 0.4 * out), to = crest * (1 - 0.1 * out);
+						// The lip curling out past the front: only its upper part, over a hollow, thinner further out.
+						double crest = scale * profile(CREST);
+						double out = (along - laneFront) / CURL;
+						double from = crest * (0.5 + 0.45 * out), to = crest * (1.02 - 0.12 * out);
 						for (int iy = (int) (from / WaterLook.CUBE); iy * WaterLook.CUBE < to; iy++) v.addCell(ix, y0 + iy, iz);
 					}
 				}
 			}
-			// Spray off the crest.
+			// Spray off the crest of lanes that are still running.
 			if (fade >= 1 && RANDOM.nextDouble() < 0.7) {
 				double s = (RANDOM.nextDouble() * 2 - 1) * hwMax * 0.9;
-				double x = feet.x + dir.x * front + sx * s, z = feet.z + dir.z * front + sz * s;
-				double y = groundAt(x, z) + HEIGHT * grow * profile(crestK) * (0.6 + 0.4 * Math.sqrt(Math.max(0, 1 - (s / hwMax) * (s / hwMax))));
-				DROPS.add(new Drop(x, y, z, dir.x * (3 + RANDOM.nextDouble() * 2) + sx * (RANDOM.nextDouble() - 0.5),
-						2 + RANDOM.nextDouble() * 2.5, dir.z * (3 + RANDOM.nextDouble() * 2) + sz * (RANDOM.nextDouble() - 0.5),
-						0.4 + RANDOM.nextDouble() * 0.3));
+				int l = flow.lane(s);
+				double laneFront = front - SIDE_LAG * (s / hwMax) * (s / hwMax);
+				if (flow.reach(l) >= laneFront) {
+					Vec3 at = flow.at(l, laneFront);
+					double y = at.y + HEIGHT * grow * flow.sizeAt(l, laneFront) * (0.7 + 0.3 * Math.sqrt(Math.max(0, 1 - (s / hwMax) * (s / hwMax))));
+					DROPS.add(new Drop(at.x, y, at.z, dir.x * (3 + RANDOM.nextDouble() * 2) + sx * (RANDOM.nextDouble() - 0.5),
+							2 + RANDOM.nextDouble() * 2.5, dir.z * (3 + RANDOM.nextDouble() * 2) + sz * (RANDOM.nextDouble() - 0.5),
+							0.4 + RANDOM.nextDouble() * 0.3));
+				}
 			}
 			return true;
-		}
-
-		/** The top of the ground under (x, z): the first solid block from a bit above the feet down (4 blocks at most). */
-		private double groundAt(double x, double z) {
-			if (level == null) return feet.y;
-			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(feet.y + 1.5), Mth.floor(z));
-			for (int i = 0; i < 6; i++) {
-				if (level.getBlockState(pos).isSolid()) return pos.getY() + 1;
-				pos.move(0, -1, 0);
-			}
-			return feet.y;
 		}
 
 		private static double min(double[] a) {

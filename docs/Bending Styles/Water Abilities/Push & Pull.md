@@ -10,19 +10,25 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 - A wave about **12 blocks** forward, along the ground in the direction you look. It is **3 wide** at you and **spreads to 5 wide** at the end (suggested). It hits everything inside that widening path.
 - The wave moves forward at about 15 blocks per second. A mob is hit when the wave reaches it, so mobs further away are hit a little later.
 - Knocks mobs back, 1 heart of damage.
+- **It flows down, not up** (suggested):
+  - Going down slopes and steps is no problem.
+  - **Every block up makes it a lot smaller** (it loses 60% of its size per block). A smaller wave hits and pushes less hard.
+  - When it gets too low, that part of the wave **stops** and **splashes back** a little against the step, like the spill wave. Mobs past that point are not hit. So one block up is fine but weaker, two blocks up stops it.
+- **Puddles:** it leaves a few **small puddles** behind in its trail (about 6, half a block to 1.5 blocks wide). They last about **4 seconds**. Anyone standing in one is slowed (**Slowness II**, only while in it), **you too**.
 
 ## How it looks
 - The water from the source comes to you first, then the attack starts from there (see [[Water Abilities#Shared look]]). The attack happens when the water arrives.
-- A big wave of water cubes (see [[Water Rendering]]), as one solid body instead of particles (suggested values):
-  - About **1.8 blocks high** at the crest, lower towards the back, with the crest leaning forward a little.
-  - Rounded on the sides: it gets lower towards its edges instead of being cut off.
-  - It follows the ground: it runs down slopes and steps instead of floating or cutting into the ground.
+- A real wave of water cubes (see [[Water Rendering]]), as one solid body instead of particles (suggested values):
+  - **The arch at the front:** about **1.9 blocks high** at the crest, with the top curling forward over the front like a breaking wave.
+  - **A long trail behind:** the body stretches out about **5.5 blocks** behind the crest, getting lower and thinner towards the back.
+  - **The front is curved:** the middle runs ahead and the sides lag a little behind. The sides get lower towards the edges and are a bit ragged and foamy, not a clean cut.
+  - It follows the ground, running down slopes and steps.
   - Spray flies off the crest while it runs, and it splashes down where it ends.
+- Puddles: thin, flat round pools of water cubes on the ground that shrink away at the end.
 
 ## Failures
 - **Weak version:** a shorter wave.
 - Other failures: see [[Water Abilities#Wrong sequences]].
 
 ## Open points
-- All numbers are a starting point to tune.
-- The wave's size and shape above are suggested; change them if they feel off. Look values: [[Water Rendering#Look settings]].
+- All numbers are a starting point to tune; the wave's size, shape, how much it shrinks going up and the puddles are suggested. Change them if they feel off. Look values: [[Water Rendering#Look settings]].

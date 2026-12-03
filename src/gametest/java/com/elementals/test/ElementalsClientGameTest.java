@@ -472,6 +472,69 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			Entity cow = player(s).level().getEntity(sideCow[0]);
 			if (!(cow instanceof Cow c) || c.getHealth() >= c.getMaxHealth()) throw new AssertionError("Push & Pull missed a cow inside the wider end of the wave");
 			cow.discard();
+			ServerPlayer p = player(s);
+			if (p.level().getEntitiesOfClass(com.elementals.entity.WaterPuddleEntity.class, p.getBoundingBox().inflate(16)).isEmpty()) {
+				throw new AssertionError("Push & Pull left no puddles");
+			}
+		});
+
+		// A wall 2 blocks high stops the wave (the cow behind it is safe); a 1-block step only makes it smaller.
+		BlockPos[] wallAt = new BlockPos[1];
+		int[] waveCows = new int[2];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Vec3 flat = new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize();
+			Vec3 side = new Vec3(-flat.z, 0, flat.x);
+			for (int w = -4; w <= 4; w++) {
+				for (int y = 0; y < 2; y++) {
+					BlockPos pos = BlockPos.containing(p.position().add(flat.scale(5)).add(side.scale(w * 0.5))).above(y);
+					p.level().setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+			wallAt[0] = BlockPos.containing(p.position().add(flat.scale(5)));
+			Vec3 at = p.position().add(flat.scale(8));
+			waveCows[0] = cow(p.level(), at.x, p.getY(), at.z);
+		});
+		server.runCommand("elementals chi fill @a");
+		server.runCommand("elementals cast push_pull @a");
+		ctx.waitTicks(14);
+		ctx.takeScreenshot("elementals_push_pull_wall");
+		ctx.waitTicks(20);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Cow c = cowById(p, waveCows[0]);
+			if (c == null || c.getHealth() < c.getMaxHealth()) throw new AssertionError("Push & Pull went over a 2-high wall");
+			c.discard();
+			// Lower the wall to a 1-block step running on to the end, with a cow on top.
+			Vec3 flat = new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize();
+			Vec3 side = new Vec3(-flat.z, 0, flat.x);
+			for (int w = -4; w <= 4; w++) {
+				BlockPos top = BlockPos.containing(p.position().add(flat.scale(5)).add(side.scale(w * 0.5))).above(1);
+				p.level().setBlock(top, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+				for (int d = 6; d <= 9; d++) {
+					p.level().setBlock(BlockPos.containing(p.position().add(flat.scale(d)).add(side.scale(w * 0.5))), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+			Vec3 at = p.position().add(flat.scale(8));
+			waveCows[1] = cow(p.level(), at.x, p.getY() + 1, at.z);
+		});
+		server.runCommand("elementals chi fill @a");
+		server.runCommand("elementals cast push_pull @a");
+		ctx.waitTicks(14);
+		ctx.takeScreenshot("elementals_push_pull_step");
+		ctx.waitTicks(20);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Cow c = cowById(p, waveCows[1]);
+			if (c == null || c.getHealth() >= c.getMaxHealth()) throw new AssertionError("Push & Pull didn't get up a 1-block step");
+			c.discard();
+			Vec3 flat = new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize();
+			Vec3 side = new Vec3(-flat.z, 0, flat.x);
+			for (int w = -4; w <= 4; w++) {
+				for (int d = 5; d <= 9; d++) {
+					p.level().setBlock(BlockPos.containing(p.position().add(flat.scale(d)).add(side.scale(w * 0.5))), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
 		});
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 

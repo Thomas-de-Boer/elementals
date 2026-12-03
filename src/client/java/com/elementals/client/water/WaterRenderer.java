@@ -2,6 +2,7 @@ package com.elementals.client.water;
 
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.RockEntity;
+import com.elementals.entity.WaterPuddleEntity;
 import com.elementals.entity.EarthShapeEntity;
 import com.elementals.entity.EarthArmorEntity;
 import com.elementals.earth.EarthBlocks;
@@ -105,6 +106,7 @@ public final class WaterRenderer {
 			else if (e instanceof WaterWallEntity wall) wall(wall, partial, now);
 			else if (e instanceof SpillWaveEntity wave) wave(wave, partial);
 			else if (e instanceof RockEntity rock) rock(rock, partial);
+			else if (e instanceof WaterPuddleEntity puddle) puddle(puddle, partial, now);
 			else if (e instanceof EarthShapeEntity shape) earthShape(shape, partial);
 			else if (e instanceof EarthArmorEntity armor) earthArmor(armor, level, partial);
 		}
@@ -128,6 +130,24 @@ public final class WaterRenderer {
 			TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
 			Mesh mesh = Mesh.build(level, cam, v, sprite, 255, false);
 			if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+		}
+	}
+
+	/** A puddle left by Push & Pull: a flat round pool, 1 cube high at the rim and 2 in the middle, with a wobbly edge. */
+	private static void puddle(WaterPuddleEntity puddle, float partial, double now) {
+		double r = puddle.radiusNow(partial);
+		if (r < S) return;
+		Vec3 p = puddle.getPosition(partial);
+		int y0 = WaterVoxels.cell(p.y + 1.0E-3);
+		for (int ix = WaterVoxels.cell(p.x - r - S); ix <= WaterVoxels.cell(p.x + r + S); ix++) {
+			for (int iz = WaterVoxels.cell(p.z - r - S); iz <= WaterVoxels.cell(p.z + r + S); iz++) {
+				double dx = WaterVoxels.center(ix) - p.x, dz = WaterVoxels.center(iz) - p.z;
+				double d = Math.hypot(dx, dz) / r;
+				double edge = 1 + 0.15 * W * Math.sin(Math.atan2(dz, dx) * 5 + now * 3);
+				if (d > edge) continue;
+				VOXELS.addCell(ix, y0, iz);
+				if (d < 0.5 * edge) VOXELS.addCell(ix, y0 + 1, iz);
+			}
 		}
 	}
 
