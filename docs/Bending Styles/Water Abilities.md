@@ -20,12 +20,12 @@ If you changed the bending keys in Options > Controls: Z is bending key 1, X is 
 ## Starter abilities
 Every waterbender knows these from the start, no book needed.
 
-| Ability | Sequence | Chi | Pouch uses | Effect |
-|---|---|---|---|---|
-| **[[Push & Pull]]** | 1, 2 | 15 | 1 | A wave 3 wide and about 12 blocks forward. Knocks mobs back, 1 heart of damage |
-| **[[Water Whip]]** | 1, 1, 2 | 20 | 1 | Lashes the target in your crosshair, up to 12 blocks away, 2 hearts |
-| **[[Water Ball]]** | 2, 3 | 15 | 1 | A thrown ball of water, 1.5 hearts. Puts out fire and burning mobs |
-| **[[Water Wall]]** | 3, 3, 1 | 30, then 5 per second held | 3 | A 3x3 wall of water you hold up by holding left click. Stops projectiles |
+| Ability             | Sequence | Chi                        | Pouch uses | Effect                                                                         |
+| ------------------- | -------- | -------------------------- | ---------- | ------------------------------------------------------------------------------ |
+| **[[Push & Pull]]** | 1, 2     | 15                         | 1          | A wave 3 wide and about 12 blocks forward. Knocks mobs back, 1 heart of damage |
+| **[[Water Whip]]**  | 1, 1, 2  | 20                         | 1          | Lashes the target in your crosshair, up to 12 blocks away, 2 hearts            |
+| **[[Water Ball]]**  | 2, 3     | 15                         | 1          | A thrown ball of water, 1.5 hearts. Puts out fire and burning mobs             |
+| **[[Water Wall]]**  | 3, 3, 1  | 30, then 5 per second held | 3          | A 3x3 wall of water you hold up by holding left click. Stops projectiles       |
 
 ## Book abilities
 Each one is learned from its own [[Skill Books|skill book]].

@@ -15,3 +15,8 @@ There will be 4 types of temples:
 - **Inside:**
   - Better [[Skill Books]]
   - A big step towards mastery. You don't *need* it to become a master, but it helps a lot (see [[Progression]]).
+
+## Benders at the temples
+- There are [[NPCs|NPC benders]] at the temples.
+- **If you start attacking a temple, every bender there attacks you.**
+- [[Fire Temple|Fire temples]] are more aggressive than the others (see [[NPCs#Temples]]).

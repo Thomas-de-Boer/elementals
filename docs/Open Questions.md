@@ -12,3 +12,5 @@
 - **Water Wall and spill numbers:** 5 chi per second and 10 seconds max for holding the wall; spill wave 3.5 blocks per second, 5 blocks far, Slowness II. Starting points to tune. See [[Water Wall]] and [[Water Abilities#Wrong sequences]].
 - **Water timing and positions:** how fast the water travels from a source (now 20 blocks per second, 0.15 to 0.5 seconds), and how far the Water Wall is held in front of you (2.5 blocks). Starting points to tune.
 - **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Earth: see [[Earth Abilities#Earth and walls]]. Which attacks of fire and air go through is decided when they are added. See [[Water Wall]].
+- **NPCs:** where NPCs live besides temples, what non-benders do, how strong NPC benders are and which abilities they use, and what "more aggressive" means for fire temples. Not decided yet. See [[NPCs]].
+- **Arena:** whether it comes, the lore, where it is, how the bracket works and what you win. Not decided yet. See [[Arena]].

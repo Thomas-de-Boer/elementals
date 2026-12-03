@@ -35,6 +35,7 @@ Short overview: [[Summary]]
 - [[Skill Learning]]
 - [[Bosses]]
 - [[Controls]]
+- [[NPCs]]
 
 ## Dimensions
 - [[Nether Lock]]
@@ -48,6 +49,7 @@ Short overview: [[Summary]]
   - [[Fire Temple]]
   - [[Air Temple]]
 - [[Trials]]
+- [[Arena]] (maybe)
 - [[Boss Structures]]
 - [[End Challenge]]
 
