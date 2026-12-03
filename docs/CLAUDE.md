@@ -13,6 +13,8 @@ These apply whenever editing the docs or the actual mod.
    - Link notes with `[[wikilinks]]`.
    - Use the folders: Bending Styles, Paths, Dimensions, Items, Mechanics, Structures, Tech.
    - Link every new note from `Home.md`, except single abilities: link those only from their style's abilities note (like `Water Abilities.md`).
+   - Also link a new note from its topic note (its bending style, [[Specials]], [[Temples]], etc.), so it joins the right cluster in the graph.
+   - **Graph view:** Home, Summary, Open Questions, Plan of Action, Code Overview and Mod Setup are hidden from the graph (the filter in `.obsidian/graph.json`), so they don't tie everything together. Notes get their element's color from their name or folder (Water, Earth, Fire or Air in the path), so give element notes a name or folder with their element in it, or add them to the color groups.
    - Mark undecided things as "Not decided yet" in the note and list them in `Open Questions.md`.
 4. **Code: ask before extras.** When coding the mod, don't add features, items or mechanics that aren't in the docs without asking first.
 5. **Ask questions with the question tool.** Always ask questions with the multiple-choice question tool (AskUserQuestion, like in plan mode), never as plain text in a normal message.
