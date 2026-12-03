@@ -15,4 +15,4 @@
 - **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Earth: see [[Earth Abilities#Earth and walls]]. Which attacks of fire and air go through is decided when they are added. See [[Water Wall]].
 - **NPCs:** where NPCs live besides temples, what non-benders do, how strong NPC benders are and which abilities they use, and what "more aggressive" means for fire temples. Not decided yet. See [[NPCs]].
 - **Arena:** whether it comes, the lore, where it is, how the bracket works and what you win. Not decided yet. See [[Arena]].
-- **Earth remake:** where the stone in the earth shapes comes from, the level at which rocks start circling the [[Earth Armor]], and what happens to the popped-up [[Rock Throw]] boulder when the sequence burns or you walk away. Not decided yet. See [[Earth Abilities#Remake]].
+- **Earth remake:** the circling chance for [[Earth Armor]] (25 to 30) is suggested. See [[Earth Abilities#Remake]].

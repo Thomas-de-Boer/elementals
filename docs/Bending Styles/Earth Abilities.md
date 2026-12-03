@@ -53,8 +53,9 @@ The first version looks wrong: walls and pillars look like blocks with bits stic
 - **Rounded, with a strong base.** Earth shapes are a little rounded (not too round) and **wider at the bottom than at the top**: a strong base, a lighter top. No single cubes sticking out.
 - **Gather from a wider area.** The pieces come from the ground **1 to 7 blocks around the spot where the earth is bent** (for example around the spot where the wall rises), not from one block.
 - **Mixed materials.** Each shape takes its textures from the **actual blocks it gathers from**, mixed, not one pure texture. There should also be **some stone** in it.
-- **Layers like the ground.** A shape looks like a slice cut out of the ground: the surface material (grass, dirt) on top and on the outside, **stone deeper down and at the base**. Where the stone comes from (the pieces are gathered from the surface): not decided yet.
-- **[[Earth Armor]]:** much bigger and more impressive than a few cubes around you. Heavy plates on your body; from a certain level in the ability, a few rocks also circle you.
+- **Layers like the ground.** A shape looks like a slice cut out of the ground: the surface material (grass, dirt) on top and on the outside, **stone deeper down and at the base**. **The stone is ripped up from below:** benders don't just scrape the surface, they tear rock up from under it. The mod looks a few blocks below the gathering spots for the real stone there (stone, deepslate, granite and so on); plain stone if none is found. Pieces burst up through cracks in the ground.
+- **A bit of grass on top.** In a grassy area, the top of a wall or a thrown rock shows a little grass, so the top isn't all dirt.
+- **[[Earth Armor]]:** much bigger and more impressive than a few cubes around you. Heavy plates on your body; from level 25 to 30 in the ability, a growing chance that a few rocks also circle you; always from 30.
 - **[[Earth Trap]]:** a **cone of rock around the feet and ankles**, like in the series.
 - **[[Rock Throw]]:** a boulder **pops up out of the ground** in front of you while you type the sequence, and flies when you click. It gets **bigger at higher levels**.
 - **[[Shockwave]]:** a **rolling ridge**: a bump of earth rolls through the ground in the cone, like a wave under the ground.

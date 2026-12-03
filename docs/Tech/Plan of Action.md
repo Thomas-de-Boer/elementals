@@ -47,4 +47,19 @@ Status: **being built.**
 
 Still to do: play-test earth by hand and tune the numbers.
 
+### Earth remake
+The first earth look is being redone: look and feel, the abilities stay. Decisions: [[Earth Abilities#Remake]].
+Status: **planned.**
+
+1. **Shared earth shape:** one way to build rounded earth shapes from voxels: a little rounded, wider at the bottom than at the top, no cubes sticking out.
+2. **Materials:** gather from the ground 1 to 7 blocks around the bending spot. Layers like the ground: surface material on top and outside, a little grass on top in grassy areas, stone at the base, ripped up from a few blocks below (plain stone if none is found).
+3. **Weight:** rise and settle (overshoot and thud), dust clouds at the base, camera shake on big casts, heavy rumble and thud sounds. Shared by all earth abilities.
+4. **[[Earth Wall]] and [[Earth Pillar]]** on the new shape.
+5. **[[Rock Throw]]:** the boulder pops up on the first key, stays until you are 4 blocks away and then follows, flies where you aim, gets bigger with level, and is used by the failures.
+6. **[[Shockwave]]:** the rolling ridge.
+7. **[[Earth Armor]]:** heavy plates, and the circling rocks from level 25 to 30.
+8. **[[Earth Trap]]:** the cone of rock around the feet and ankles.
+9. **[[Tunnel]]** and the failure effects get the new pieces and materials too.
+10. **Tests** for the new parts, then play-test.
+
 Not in Phase 3: [[Lava Bending]] and the earth lesser specials ([[Metal Bending]], [[Sand Bending]], [[Seismic Sense]]) come in a later phase.
