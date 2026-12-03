@@ -74,7 +74,7 @@ public final class EarthWallAbility extends EarthAbility {
 		Vec3 flat = WaterFx.flat(direction, player);
 		float yaw = (float) Math.toDegrees(Math.atan2(-flat.x, flat.z));
 		Vec3 base = new Vec3(spot.x, ground.get().getY() + 1, spot.z);
-		level.addFreshEntity(EarthWallEntity.create(level, base, yaw, strength >= 1 ? 3 : 2, EarthBlocks.looks(look)));
+		level.addFreshEntity(EarthWallEntity.create(level, base, yaw, strength >= 1 ? 3 : 2, (int) Math.round(EarthWallEntity.LIFE_TICKS * size(player)), EarthBlocks.looks(look)));
 		EarthFx.burst(level, base, 1.5f, look);
 		level.playSound(null, base.x, base.y, base.z, SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1.2f, 0.6f);
 	}

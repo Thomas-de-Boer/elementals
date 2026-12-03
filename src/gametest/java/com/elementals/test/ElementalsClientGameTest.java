@@ -62,6 +62,9 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			server.runCommand("elementals style water @a");
 			server.runCommand("gamemode survival @a");
 			server.runCommand("time set day");
+			// The older checks expect the water via you and no circling water: level 20, and the route fixed.
+			server.runCommand("elementals level 20 @a");
+			com.elementals.ability.water.WaterAbility.forcedRoute = com.elementals.ability.water.WaterAbility.Route.VIA_YOU;
 			sp.getConnection().waitForClientboundPackets();
 			ctx.setScreen(() -> null);
 
@@ -70,6 +73,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			checkIceWall(ctx, sp, server);
 			checkWaterWhip(ctx, sp, server);
 			checkWaterLooks(ctx, sp, server);
+			checkWaterLevels(ctx, sp, server);
 			checkSkillBook(ctx, sp, server);
 			checkEarthStarters(ctx, sp, server);
 		}
@@ -435,6 +439,167 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.waitTick();
 		ctx.takeScreenshot("elementals_water_follows_player");
 		ctx.waitTicks(20);
+	}
+
+	private static com.elementals.bending.BendingData data(ServerPlayer p) {
+		return BendingAttachments.get(p);
+	}
+
+	/**
+	 * Ability levels and where the water comes from: XP and spillover, the bender level, weaker at level 1,
+	 * straight from the source, the circling water, the held bucket, and the pouch on the hip.
+	 */
+	private static void checkWaterLevels(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		Vec3[] source = new Vec3[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.getX() + 40, p.getY(), p.getZ());
+			BlockPos water = p.blockPosition().east(4).below();
+			p.level().setBlock(water, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+			source[0] = Vec3.atCenterOf(water);
+		});
+		server.runCommand("elementals chi infinite @a");
+		ctx.getInput().lookAt(0, 0);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		ctx.waitTicks(3);
+
+		// XP: a correct cast gives the ability 10, the other water abilities 2.
+		int[] before = new int[2];
+		server.runOnServer(s -> {
+			before[0] = data(player(s)).xp(Abilities.PUSH_PULL.id());
+			before[1] = data(player(s)).xp(Abilities.WATER_WHIP.id());
+		});
+		server.runCommand("elementals cast push_pull @a");
+		ctx.waitTicks(20);
+		server.runOnServer(s -> {
+			int gained = data(player(s)).xp(Abilities.PUSH_PULL.id()) - before[0];
+			int spill = data(player(s)).xp(Abilities.WATER_WHIP.id()) - before[1];
+			if (gained != 10) throw new AssertionError("Push & Pull got " + gained + " XP for a cast, expected 10");
+			if (spill != 2) throw new AssertionError("Water Whip got " + spill + " XP from a Push & Pull cast, expected 2");
+		});
+
+		// Bender level: the average of the best 5.
+		server.runCommand("elementals level 10 @a");
+		server.runCommand("elementals level water_whip 35 @a");
+		server.runOnServer(s -> {
+			int level = data(player(s)).level();
+			if (level != 15) throw new AssertionError("Bender level " + level + ", expected 15 (35 and four 10s)");
+		});
+
+		// Level 1 is much weaker than level 50: the same Push & Pull at a cow.
+		float[] lost = new float[2];
+		for (int i = 0; i < 2; i++) {
+			int level = i == 0 ? 1 : 50;
+			int slot = i;
+			int[] cow = new int[1];
+			server.runCommand("elementals level push_pull " + level + " @a");
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				cow[0] = cow(p.level(), p.getX(), p.getY(), p.getZ() + 3);
+			});
+			server.runCommand("elementals cast push_pull @a");
+			ctx.waitTicks(25);
+			server.runOnServer(s -> {
+				Cow c = cowById(player(s), cow[0]);
+				lost[slot] = c.getMaxHealth() - c.getHealth();
+				c.discard();
+			});
+		}
+		if (!(lost[0] > 0 && lost[0] < lost[1] * 0.6)) throw new AssertionError("Level 1 did " + lost[0] + " damage, level 50 did " + lost[1]);
+
+		// Straight from the source: the ball starts at the water, not at you.
+		com.elementals.ability.water.WaterAbility.forcedRoute = com.elementals.ability.water.WaterAbility.Route.DIRECT;
+		server.runCommand("elementals level 10 @a");
+		server.runCommand("elementals cast water_ball @a");
+		ctx.waitTicks(6);
+		ctx.takeScreenshot("elementals_water_direct");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			List<WaterBallEntity> balls = p.level().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(20));
+			if (balls.isEmpty()) throw new AssertionError("No water ball from the source");
+			WaterBallEntity ball = balls.getFirst();
+			if (ball.distanceToSqr(source[0]) >= ball.distanceToSqr(p.getEyePosition())) throw new AssertionError("Water ball didn't come from the source");
+		});
+		com.elementals.ability.water.WaterAbility.forcedRoute = com.elementals.ability.water.WaterAbility.Route.VIA_YOU;
+		ctx.waitTicks(20);
+
+		// Circling water at level 30: picked up on the first key, used when firing, dropped when switching away.
+		server.runCommand("elementals level water_whip 30 @a");
+		sp.getConnection().waitForClientboundPackets();
+		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_WHIP));
+		ctx.waitTick();
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(12);
+		ctx.takeScreenshot("elementals_water_orbit");
+		server.runOnServer(s -> {
+			if (com.elementals.entity.WaterOrbitEntity.of(player(s)).isEmpty()) throw new AssertionError("No circling water after the first key at level 30");
+		});
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		ctx.getInput().pressKey(ModKeys.BEND_2);
+		ctx.waitTick();
+		ctx.getInput().pressKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(3);
+		server.runOnServer(s -> {
+			if (com.elementals.entity.WaterOrbitEntity.of(player(s)).isPresent()) throw new AssertionError("Circling water still there after firing");
+		});
+		ctx.waitTicks(15);
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_BALL));
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(3);
+		server.runOnServer(s -> {
+			if (com.elementals.entity.WaterOrbitEntity.of(player(s)).isPresent()) throw new AssertionError("Circling water stayed after switching ability");
+		});
+
+		// The bucket only counts in your hand, and the cast empties it. Far from any water, no pouch.
+		ItemStack[] pouch = new ItemStack[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.getX() + 40, p.getY(), p.getZ());
+			pouch[0] = WaterPouch.worn(p);
+			WaterPouch.setWorn(p, ItemStack.EMPTY);
+			p.getInventory().setItem(0, ItemStack.EMPTY);
+			p.getInventory().setItem(1, new ItemStack(Items.WATER_BUCKET));
+			p.getInventory().setSelectedSlot(0);
+		});
+		sp.getConnection().waitForClientboundPackets();
+		ctx.waitTicks(3);
+		server.runCommand("elementals cast water_ball @a");
+		ctx.waitTicks(15);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (!p.level().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(30)).isEmpty()) throw new AssertionError("A bucket in the hotbar still worked");
+			p.getInventory().setSelectedSlot(1);
+		});
+		sp.getConnection().waitForClientboundPackets();
+		ctx.waitTicks(3);
+		server.runCommand("elementals cast water_ball @a");
+		ctx.waitTicks(12);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (!p.getMainHandItem().is(Items.BUCKET)) throw new AssertionError("Held bucket not emptied, holding " + p.getMainHandItem());
+			p.getInventory().setItem(1, ItemStack.EMPTY);
+			p.getInventory().setSelectedSlot(0);
+			WaterPouch.setWorn(p, pouch[0].isEmpty() ? new ItemStack(ModItems.WATER_POUCH) : pouch[0]);
+		});
+		sp.getConnection().waitForClientboundPackets();
+		ctx.waitTicks(5);
+
+		// The pouch on the hip.
+		ctx.runOnClient(mc -> {
+			if (!WaterPouch.shown(mc.player)) throw new AssertionError("Worn pouch isn't known on the client");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("elementals_pouch_on_hip");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runCommand("elementals level 20 @a");
+		server.runCommand("elementals chi infinite @a");
+		ctx.waitTicks(3);
 	}
 
 	/** Screenshots of the water ball, and the spill wave running over a step up (stops) and into a trench (splashes, no puddle). */
@@ -888,6 +1053,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 	private static void checkEarthStarters(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runCommand("elementals style earth @a");
 		server.runCommand("elementals chi infinite @a");
+		server.runCommand("elementals level 20 @a");
 		sp.getConnection().waitForClientboundPackets();
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		ctx.getInput().lookAt(0, 0);

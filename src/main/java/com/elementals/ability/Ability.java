@@ -75,6 +75,29 @@ public abstract class Ability {
 		return Component.translatable(translationKey());
 	}
 
+	/** The first key of a sequence for this ability was typed (water: the water may start circling you). */
+	public void onTypingStarted(ServerPlayer player) {
+	}
+
+	/** The typed sequence for this ability ended: fired, burned or switched away. */
+	public void onTypingEnded(ServerPlayer player) {
+	}
+
+	/** This player's level in this ability. */
+	public int level(net.minecraft.world.entity.player.Player player) {
+		return com.elementals.bending.BendingAttachments.get(player).abilityLevel(id);
+	}
+
+	/** Damage and strength factor at this player's level (about 37% at level 1, 100% at 50). See AbilityLevels. */
+	public double power(net.minecraft.world.entity.player.Player player) {
+		return com.elementals.bending.AbilityLevels.power(level(player));
+	}
+
+	/** Range and size factor at this player's level (about 61% at level 1, 100% at 50). */
+	public double size(net.minecraft.world.entity.player.Player player) {
+		return com.elementals.bending.AbilityLevels.size(level(player));
+	}
+
 	/** Whether this player can use the ability: it must be their style, and learned if it needs learning. */
 	public boolean isAvailableTo(BendingData data) {
 		if (data.style().isEmpty() || data.style().get() != style) return false;

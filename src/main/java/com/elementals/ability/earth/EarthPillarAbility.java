@@ -97,9 +97,10 @@ public final class EarthPillarAbility extends EarthAbility {
 
 		LivingEntity mob = target.get().mob();
 		if (mob != null) {
-			mob.hurtServer(level, player.damageSources().playerAttack(player), DAMAGE * strength);
+			mob.hurtServer(level, player.damageSources().playerAttack(player), (float) (DAMAGE * strength * power(player)));
+			com.elementals.bending.AbilityLevels.hit(player, this);
 			// Thrown to a bit above the pillar's top (the drag of the air eats some of the speed, hence the extra).
-			double rise = height + THROW_ABOVE + (base.y - mob.getY());
+			double rise = height + THROW_ABOVE * size(player) + (base.y - mob.getY());
 			double speed = Math.sqrt(2 * 0.08 * Math.max(1, rise)) * 1.15;
 			mob.setDeltaMovement(mob.getDeltaMovement().x * 0.2, speed, mob.getDeltaMovement().z * 0.2);
 			mob.needsSync = true;

@@ -31,7 +31,7 @@ public final class WaterWallAbility extends WaterAbility {
 	}
 
 	@Override
-	protected void cast(ServerPlayer player, Vec3 direction, float strength) {
+	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin) {
 		int height = strength >= 1 ? 3 : 2;
 		WaterWallEntity.raise(player, height);
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 1f, 0.8f);

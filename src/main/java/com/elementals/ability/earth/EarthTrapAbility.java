@@ -34,8 +34,10 @@ public final class EarthTrapAbility extends EarthAbility {
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, BlockState earth) {
 		ServerLevel level = player.level();
 		Optional<LivingEntity> target = WaterFx.firstEntity(player, player.getEyePosition(), direction, RANGE);
-		if (target.isEmpty() || !trap(level, target.get(), Math.round(TICKS * strength), earth)) {
+		if (target.isEmpty() || !trap(level, target.get(), (int) Math.round(TICKS * strength * size(player)), earth)) {
 			EarthFx.crumble(level, player.getEyePosition().add(direction.scale(2)), 8, earth);
+		} else {
+			com.elementals.bending.AbilityLevels.hit(player, this);
 		}
 	}
 

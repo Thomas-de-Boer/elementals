@@ -33,7 +33,7 @@ public final class EarthArmorAbility extends EarthAbility {
 	@Override
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, BlockState earth) {
 		ServerLevel level = player.level();
-		player.addEffect(new MobEffectInstance(ModEffects.EARTH_ARMOR, Math.round(TICKS * strength), 0, false, false, true));
+		player.addEffect(new MobEffectInstance(ModEffects.EARTH_ARMOR, (int) Math.round(TICKS * strength * size(player)), 0, false, false, true));
 		EarthArmorEntity.cover(level, player, earth);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1f, 0.6f);
 	}

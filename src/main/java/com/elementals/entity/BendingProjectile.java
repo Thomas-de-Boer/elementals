@@ -32,6 +32,8 @@ public abstract class BendingProjectile extends ThrowableItemProjectile {
 	public static final float PIERCE_DAMAGE = 0.5f;
 
 	private float damage;
+	/** The ability that made it (for the hit bonus, see AbilityLevels), or null. */
+	private com.elementals.ability.Ability ability;
 
 	protected BendingProjectile(EntityType<? extends BendingProjectile> type, Level level) {
 		super(type, level);
@@ -46,6 +48,12 @@ public abstract class BendingProjectile extends ThrowableItemProjectile {
 	public void tick() {
 		super.tick();
 		if (!level().isClientSide() && tickCount > MAX_AGE) discard();
+	}
+
+	/** Remembers the ability that made it, so a hit trains that ability. */
+	public BendingProjectile fromAbility(com.elementals.ability.Ability ability) {
+		this.ability = ability;
+		return this;
 	}
 
 	/** How a Water Wall treats this projectile. Water is stopped; hard things like ice break through. */
@@ -83,6 +91,7 @@ public abstract class BendingProjectile extends ThrowableItemProjectile {
 		Entity target = hitResult.getEntity();
 		target.hurtServer(level, damageSources().thrown(this, getOwner()), damage);
 		affect(level, target);
+		if (ability != null && getOwner() instanceof net.minecraft.server.level.ServerPlayer player) com.elementals.bending.AbilityLevels.hit(player, ability);
 	}
 
 	@Override

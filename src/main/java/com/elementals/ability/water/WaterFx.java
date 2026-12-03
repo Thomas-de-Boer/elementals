@@ -45,8 +45,13 @@ public final class WaterFx {
 	}
 
 	/** Water pulled from a source to where it is used, as one solid tube that arrives after {@code seconds}. */
-	static void stream(ServerLevel level, Vec3 from, Vec3 to, float seconds, Entity bender, WaterFxAnchor anchor) {
+	public static void stream(ServerLevel level, Vec3 from, Vec3 to, float seconds, Entity bender, WaterFxAnchor anchor) {
 		play(level, WaterFxKind.STREAM, from, to, seconds, bender.getId(), anchor);
+	}
+
+	/** The Water Whip lashing from a fixed point (straight from a source, or out of the circling water) to where it hits. */
+	public static void whipFrom(ServerLevel level, Vec3 start, Vec3 end) {
+		play(level, WaterFxKind.WHIP, start, end, 0, -1, WaterFxAnchor.NONE);
 	}
 
 	/** The Water Whip lashing from the bender's bending point (it follows them) to where it hits. */

@@ -2,6 +2,7 @@ package com.elementals.ability.water;
 
 import com.elementals.ability.BendKey;
 import com.elementals.ability.PendingCasts;
+import com.elementals.bending.AbilityLevels;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -35,11 +36,18 @@ public final class PushPullAbility extends WaterAbility {
 		return START_HALF_WIDTH + (END_HALF_WIDTH - START_HALF_WIDTH) * Math.max(0, Math.min(1, along / Math.max(1, range)));
 	}
 
+	/** The wave always starts at your feet, so the water always comes to you first. */
 	@Override
-	protected void cast(ServerPlayer player, Vec3 direction, float strength) {
+	protected boolean alwaysViaYou() {
+		return true;
+	}
+
+	@Override
+	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin water) {
 		ServerLevel level = player.level();
 		Vec3 dir = WaterFx.flat(direction, player);
-		double range = RANGE * strength;
+		double range = RANGE * strength * size(player);
+		double power = power(player);
 		Vec3 origin = player.position();
 		// Where the wave gets to: it flows down freely, shrinks going up and stops at a step too high.
 		SurgeFlow flow = SurgeFlow.compute(level, origin, dir, range);
@@ -59,8 +67,9 @@ public final class PushPullAbility extends WaterAbility {
 			int delay = (int) Math.round(along / SPEED * 20);
 			PendingCasts.schedule(player, delay, p -> {
 				if (!e.isAlive() || e.level() != level) return;
-				e.hurtServer(level, p.damageSources().playerAttack(p), (float) (DAMAGE * strength * size));
-				e.push(dir.x * PUSH * strength * size, 0.35 * strength * size, dir.z * PUSH * strength * size);
+				e.hurtServer(level, p.damageSources().playerAttack(p), (float) (DAMAGE * strength * power * size));
+				e.push(dir.x * PUSH * strength * power * size, 0.35 * strength * power * size, dir.z * PUSH * strength * power * size);
+				AbilityLevels.hit(p, this);
 				e.needsSync = true;
 				e.extinguishFire();
 			});

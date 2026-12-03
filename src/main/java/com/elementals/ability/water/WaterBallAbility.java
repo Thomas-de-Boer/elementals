@@ -28,17 +28,18 @@ public final class WaterBallAbility extends WaterAbility {
 	}
 
 	@Override
-	protected void cast(ServerPlayer player, Vec3 direction, float strength) {
+	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin) {
 		ServerLevel level = player.level();
 		Vec3 eye = player.getEyePosition();
 		Vec3 aim = WaterFx.firstEntity(player, eye, direction, AIM_RANGE)
 				.map(LivingEntity::getBoundingBox).map(box -> box.getCenter())
 				.orElseGet(() -> WaterFx.blockHit(player, eye, eye.add(direction.scale(AIM_RANGE))));
-		Vec3 start = WaterSource.bendingPoint(player);
+		Vec3 start = origin.at();
 		Vec3 toAim = aim.subtract(start);
 		Vec3 shot = toAim.lengthSqr() < 1.0E-4 ? direction : toAim.normalize();
 
-		WaterBallEntity ball = new WaterBallEntity(player, level, DAMAGE * strength);
+		WaterBallEntity ball = new WaterBallEntity(player, level, (float) (DAMAGE * strength * power(player)));
+		ball.fromAbility(this);
 		ball.setPos(start.x, start.y - ball.getBbHeight() / 2, start.z);
 		ball.shoot(shot.x, shot.y, shot.z, SPEED, 0.5f);
 		level.addFreshEntity(ball);

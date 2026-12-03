@@ -37,30 +37,35 @@ public final class FreezeAbility extends WaterAbility {
 	}
 
 	@Override
-	protected void cast(ServerPlayer player, Vec3 direction, float strength) {
+	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin) {
 		ServerLevel level = player.level();
 		Vec3 from = player.getEyePosition();
-		Optional<LivingEntity> target = WaterFx.firstEntity(player, from, direction, RANGE);
+		// The cold reaches out from where the water is: you, the source or the circling water.
+		Vec3 cold = origin.at();
+		double size = size(player);
+		double range = RANGE * size;
+		Optional<LivingEntity> target = WaterFx.firstEntity(player, from, direction, range);
 		if (target.isPresent()) {
-			WaterFx.line(level, ParticleTypes.SNOWFLAKE, from, target.get().getBoundingBox().getCenter(), 3);
-			freezeEntity(level, target.get(), Math.round(FREEZE_TICKS * strength));
+			WaterFx.line(level, ParticleTypes.SNOWFLAKE, cold, target.get().getBoundingBox().getCenter(), 3);
+			freezeEntity(level, target.get(), (int) Math.round(FREEZE_TICKS * strength * size));
+			com.elementals.bending.AbilityLevels.hit(player, this);
 			return;
 		}
 
-		BlockHitResult hit = level.clip(new ClipContext(from, from.add(direction.scale(RANGE)),
+		BlockHitResult hit = level.clip(new ClipContext(from, from.add(direction.scale(range)),
 				ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, player));
 		Optional<Vec3> wall = WaterWallEntity.strike(level, from, hit.getLocation(), WaterWallEntity.SMALL_HIT);
 		if (wall.isPresent()) {
 			// Stopped by the front of a Water Wall, or by an Ice Wall (which cracks a little).
-			WaterFx.line(level, ParticleTypes.SNOWFLAKE, from, wall.get(), 3);
+			WaterFx.line(level, ParticleTypes.SNOWFLAKE, cold, wall.get(), 3);
 			return;
 		}
-		WaterFx.line(level, ParticleTypes.SNOWFLAKE, from, hit.getLocation(), 3);
+		WaterFx.line(level, ParticleTypes.SNOWFLAKE, cold, hit.getLocation(), 3);
 		if (hit.getType() != HitResult.Type.BLOCK || !level.getFluidState(hit.getBlockPos()).isSourceOfType(Fluids.WATER)) return;
 
 		BentBlocks bent = BentBlocks.get(level);
 		BlockPos center = hit.getBlockPos();
-		double radius = Math.max(1.5, RADIUS * strength);
+		double radius = Math.max(1.5, RADIUS * strength * size);
 		int r = (int) Math.ceil(radius);
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
 			if (pos.distSqr(center) > radius * radius) continue;

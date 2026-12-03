@@ -1,6 +1,7 @@
 package com.elementals.ability;
 
 import com.elementals.Elementals;
+import com.elementals.bending.AbilityLevels;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.chi.Chi;
 import net.minecraft.network.chat.Component;
@@ -34,6 +35,8 @@ public final class AbilityHandler {
 
 		if (keys.equals(ability.sequence())) {
 			useChi(player, ability);
+			// A correct cast trains the ability (see docs/Mechanics/Ability Levels.md).
+			AbilityLevels.cast(player, ability);
 			ability.onSuccess(player);
 			return;
 		}
@@ -66,6 +69,7 @@ public final class AbilityHandler {
 			return;
 		}
 		useChi(player, ability);
+		AbilityLevels.cast(player, ability);
 		ability.onSuccess(player);
 	}
 

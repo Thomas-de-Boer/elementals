@@ -27,9 +27,9 @@ public class EarthWallEntity extends EarthShapeEntity implements AttackBlocker {
 		super(type, level);
 	}
 
-	public static EarthWallEntity create(Level level, Vec3 base, float yaw, float height, BlockState block) {
+	public static EarthWallEntity create(Level level, Vec3 base, float yaw, float height, int life, BlockState block) {
 		EarthWallEntity wall = new EarthWallEntity(ModEntities.EARTH_WALL, level);
-		wall.setup(base, yaw, height, LIFE_TICKS, block);
+		wall.setup(base, yaw, height, life, block);
 		return wall;
 	}
 

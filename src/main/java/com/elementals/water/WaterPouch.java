@@ -5,6 +5,9 @@ import com.elementals.item.ModComponents;
 import com.elementals.item.ModItems;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import com.mojang.serialization.Codec;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +28,12 @@ public final class WaterPouch {
 			.initializer(() -> ItemStack.EMPTY)
 			.persistent(ItemStack.OPTIONAL_CODEC));
 
+	/** Whether a pouch is worn, synced to everyone nearby so it can be drawn on the hip. Set on the server with {@link #setWorn}. */
+	public static final AttachmentType<Boolean> SHOWN = AttachmentRegistry.create(Elementals.id("pouch_shown"), b -> b
+			.initializer(() -> false)
+			.persistent(Codec.BOOL)
+			.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
 	private WaterPouch() {
 	}
 
@@ -39,6 +48,13 @@ public final class WaterPouch {
 			player.drop(worn, false, Prediction.SERVER_ONLY);
 		});
 		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> setWorn(newPlayer, worn(oldPlayer)));
+		// Older saves don't have the shown flag yet.
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> setWorn(handler.getPlayer(), worn(handler.getPlayer())));
+	}
+
+	/** True if this player wears a pouch (also known for other players, for drawing it). */
+	public static boolean shown(Player player) {
+		return Boolean.TRUE.equals(player.getAttached(SHOWN));
 	}
 
 	public static ItemStack worn(Player player) {
@@ -48,6 +64,7 @@ public final class WaterPouch {
 
 	public static void setWorn(Player player, ItemStack stack) {
 		player.setAttached(WORN, stack.isEmpty() ? ItemStack.EMPTY : stack);
+		if (!player.level().isClientSide()) player.setAttached(SHOWN, stack.is(ModItems.WATER_POUCH));
 	}
 
 	public static int uses(ItemStack stack) {

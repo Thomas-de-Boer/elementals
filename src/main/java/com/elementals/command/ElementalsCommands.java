@@ -4,6 +4,7 @@ import com.elementals.ability.Abilities;
 import com.elementals.ability.Ability;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.bending.BendingData;
+import com.elementals.bending.AbilityLevels;
 import com.elementals.bending.BendingLevels;
 import com.elementals.bending.BendingStyle;
 import com.elementals.chi.Chi;
@@ -44,7 +45,8 @@ import java.util.Locale;
  * <pre>
  * /elementals info [player]
  * /elementals style (water|earth|fire|air|none) [players]
- * /elementals level &lt;1-50&gt; [players]
+ * /elementals level &lt;1-50&gt; [players]   (every ability of the style)
+ * /elementals level &lt;ability&gt; &lt;1-50&gt; [players]
  * /elementals chi (fill|&lt;amount&gt;) [players]
  * /elementals guide [players]   (gives the Bending Basics book)
  * /elementals books [players]   (gives every skill book)
@@ -110,12 +112,21 @@ public final class ElementalsCommands {
 				.then(withTargets(literal("books"), ModItems::giveSkillBooks))
 				.then(literal("learn").then(withTargets(abilityArgument(), (ctx, p) -> setLearned(p, ability(ctx), true))))
 				.then(literal("forget").then(withTargets(abilityArgument(), (ctx, p) -> setLearned(p, ability(ctx), false))))
-				.then(literal("level").then(withTargets(
-						argument("level", IntegerArgumentType.integer(BendingLevels.MIN_LEVEL, BendingLevels.MAX_LEVEL)),
-						(ctx, p) -> {
-							BendingAttachments.set(p, BendingAttachments.get(p).withLevel(IntegerArgumentType.getInteger(ctx, "level")));
-							Chi.set(p, Chi.get(p)); // clamp to the new max
-						})))
+				// /elementals level <1-50> [players]: every ability of the style; level <ability> <1-50> [players]: one ability.
+				.then(literal("level")
+						.then(withTargets(argument("level", IntegerArgumentType.integer(BendingLevels.MIN_LEVEL, BendingLevels.MAX_LEVEL)),
+								(ctx, p) -> {
+									int level = IntegerArgumentType.getInteger(ctx, "level");
+									for (Ability a : AbilityLevels.known(BendingAttachments.get(p))) AbilityLevels.setLevel(p, a, level);
+									Chi.set(p, Chi.get(p)); // clamp to the new max
+								}))
+						.then(argument("ability", StringArgumentType.word())
+								.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Abilities.all().stream().map(a -> a.id().getPath()), builder))
+								.then(withTargets(argument("level", IntegerArgumentType.integer(BendingLevels.MIN_LEVEL, BendingLevels.MAX_LEVEL)),
+										(ctx, p) -> {
+											AbilityLevels.setLevel(p, ability(ctx), IntegerArgumentType.getInteger(ctx, "level"));
+											Chi.set(p, Chi.get(p));
+										}))))
 				.then(literal("chi")
 						.then(withTargets(literal("fill"), Chi::fill))
 						.then(withTargets(literal("infinite"), (ctx, p) -> {
@@ -179,6 +190,13 @@ public final class ElementalsCommands {
 		source.sendSuccess(() -> Component.translatable("commands.elementals.info",
 				player.getDisplayName(), styleName, data.level(), BendingLevels.title(data.level()),
 				(int) Chi.get(player), Chi.max(player)), false);
+		// The ability levels of the style, e.g. "Water Whip 5, Water Ball 3".
+		var line = Component.empty();
+		for (Ability a : AbilityLevels.known(data)) {
+			if (!line.getSiblings().isEmpty()) line.append(", ");
+			line.append(a.displayName()).append(" " + data.abilityLevel(a.id()));
+		}
+		if (!line.getSiblings().isEmpty()) source.sendSuccess(() -> line, false);
 		return 1;
 	}
 }

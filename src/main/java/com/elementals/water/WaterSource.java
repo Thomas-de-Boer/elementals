@@ -4,7 +4,11 @@ import com.elementals.bending.BendingAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -14,8 +18,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /**
- * Where a waterbender gets water from. World water and a bucket in the hotbar are free and never used up.
- * The Water Pouch is only used when there is nothing else. See docs/Bending Styles/Water Bending.md "Water sources".
+ * Where a waterbender gets water from. World water is free and never used up. A water bucket only counts when held
+ * (main or off hand) and is emptied by the cast. The Water Pouch, worn on the hip, is only used when there is nothing else. See docs/Bending Styles/Water Bending.md "Water sources".
  */
 public final class WaterSource {
 	public enum Kind {
@@ -40,8 +44,9 @@ public final class WaterSource {
 	public static Optional<Found> find(ServerPlayer player, int pouchUses) {
 		Optional<Vec3> world = nearestWorldWater(player);
 		if (world.isPresent()) return Optional.of(new Found(Kind.WORLD, world.get()));
-		if (hasWaterBucket(player)) return Optional.of(new Found(Kind.BUCKET, handPosition(player)));
-		if (WaterPouch.uses(player) >= pouchUses) return Optional.of(new Found(Kind.POUCH, player.position().add(0, 0.9, 0)));
+		InteractionHand hand = bucketHand(player);
+		if (hand != null) return Optional.of(new Found(Kind.BUCKET, handPosition(player, hand)));
+		if (WaterPouch.uses(player) >= pouchUses) return Optional.of(new Found(Kind.POUCH, pouchPosition(player, 1)));
 		return Optional.empty();
 	}
 
@@ -61,16 +66,41 @@ public final class WaterSource {
 		return player.getEyePosition(partialTick).add(fx * 0.7 + rx * 0.25, -0.65, fz * 0.7 + rz * 0.25);
 	}
 
-	public static Vec3 handPosition(ServerPlayer player) {
-		return player.getEyePosition().add(player.getLookAngle().scale(0.6)).add(0, -0.4, 0);
+	/** Where a held item is: in front of you, low, to the side of that hand. */
+	public static Vec3 handPosition(ServerPlayer player, InteractionHand hand) {
+		boolean right = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
+		double yaw = Math.toRadians(player.getYRot());
+		double rx = -Math.cos(yaw), rz = -Math.sin(yaw);
+		double side = right ? 0.35 : -0.35;
+		return player.getEyePosition().add(player.getLookAngle().scale(0.5)).add(rx * side, -0.55, rz * side);
 	}
 
-	private static boolean hasWaterBucket(ServerPlayer player) {
-		Inventory inv = player.getInventory();
-		for (int i = 0; i < Inventory.getSelectionSize(); i++) {
-			if (inv.getItem(i).is(Items.WATER_BUCKET)) return true;
+	/** The hand holding a water bucket (main first), or null. Only a held bucket counts. */
+	public static InteractionHand bucketHand(Player player) {
+		if (player.getMainHandItem().is(Items.WATER_BUCKET)) return InteractionHand.MAIN_HAND;
+		if (player.getOffhandItem().is(Items.WATER_BUCKET)) return InteractionHand.OFF_HAND;
+		return null;
+	}
+
+	/** Where the worn pouch hangs: on the right hip, turning with the body. Used for the water flying out of it and for drawing it. */
+	public static Vec3 pouchPosition(LivingEntity player, float partialTick) {
+		double yaw = Math.toRadians(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot));
+		double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+		double rx = -fz, rz = fx;
+		return player.getPosition(partialTick).add(rx * 0.3 + fx * 0.02, 0.78, rz * 0.3 + fz * 0.02);
+	}
+
+	/** Uses up what a cast took: a held bucket becomes an empty bucket, the pouch loses uses. World water stays. */
+	public static void useUp(ServerPlayer player, Kind kind, int pouchUses) {
+		switch (kind) {
+			case BUCKET -> {
+				InteractionHand hand = bucketHand(player);
+				if (hand != null && !player.getAbilities().instabuild) player.setItemInHand(hand, new ItemStack(Items.BUCKET));
+			}
+			case POUCH -> WaterPouch.use(player, pouchUses);
+			case WORLD -> {
+			}
 		}
-		return player.getOffhandItem().is(Items.WATER_BUCKET);
 	}
 
 	private static Optional<Vec3> nearestWorldWater(ServerPlayer player) {

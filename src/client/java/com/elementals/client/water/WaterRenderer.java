@@ -3,6 +3,7 @@ package com.elementals.client.water;
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.RockEntity;
 import com.elementals.entity.WaterPuddleEntity;
+import com.elementals.entity.WaterOrbitEntity;
 import com.elementals.entity.EarthShapeEntity;
 import com.elementals.entity.EarthArmorEntity;
 import com.elementals.earth.EarthBlocks;
@@ -107,6 +108,7 @@ public final class WaterRenderer {
 			else if (e instanceof SpillWaveEntity wave) wave(wave, partial);
 			else if (e instanceof RockEntity rock) rock(rock, partial);
 			else if (e instanceof WaterPuddleEntity puddle) puddle(puddle, partial, now);
+			else if (e instanceof WaterOrbitEntity orbit) orbit(orbit, level, partial, now);
 			else if (e instanceof EarthShapeEntity shape) earthShape(shape, partial);
 			else if (e instanceof EarthArmorEntity armor) earthArmor(armor, level, partial);
 		}
@@ -130,6 +132,26 @@ public final class WaterRenderer {
 			TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
 			Mesh mesh = Mesh.build(level, cam, v, sprite, 255, false);
 			if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+		}
+	}
+
+	/**
+	 * Water circling a bender's waist, ready to attack: a thick, wobbling band that slowly turns, thicker in a few
+	 * places. It fills up while the water arrives from the source.
+	 */
+	private static void orbit(WaterOrbitEntity orbit, ClientLevel level, float partial, double now) {
+		Entity owner = level.getEntity(orbit.ownerId());
+		if (owner == null) return;
+		Vec3 c = owner.getPosition(partial).add(0, WaterOrbitEntity.HEIGHT, 0);
+		double span = 2 * Math.PI * orbit.filled(partial);
+		if (span <= 0.05) return;
+		double turn = now * 1.6, r = WaterOrbitEntity.RADIUS;
+		// Spheres along the ring, close enough to make one band (a closed ring has no length between its ends for tube()).
+		int n = (int) Math.ceil(span * r / (S * 0.5));
+		for (int i = 0; i <= n; i++) {
+			double a = turn + span * i / n;
+			double thick = 0.15 + 0.07 * W * Math.sin(4 * a - now * 5);
+			VOXELS.sphere(c.x + Math.cos(a) * r, c.y + 0.12 * W * Math.sin(3 * a + now * 2), c.z + Math.sin(a) * r, thick, 0, 0);
 		}
 	}
 

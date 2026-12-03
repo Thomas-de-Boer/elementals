@@ -24,7 +24,7 @@ public final class TunnelAbility extends EarthAbility {
 
 	@Override
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, BlockState earth) {
-		Tunnels.start(player, Math.round(TICKS * strength));
+		Tunnels.start(player, (int) Math.round(TICKS * strength * size(player)));
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1f, 0.6f);
 	}
 }

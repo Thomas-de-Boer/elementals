@@ -36,7 +36,8 @@ public final class RockThrowAbility extends EarthAbility {
 		Vec3 toAim = aim.subtract(start);
 		Vec3 shot = toAim.lengthSqr() < 1.0E-4 ? direction : toAim.normalize();
 
-		RockEntity rock = new RockEntity(player, level, DAMAGE * strength, earth);
+		RockEntity rock = new RockEntity(player, level, (float) (DAMAGE * strength * power(player)), earth);
+		rock.fromAbility(this);
 		rock.setPos(start.x, start.y - rock.getBbHeight() / 2, start.z);
 		rock.shoot(shot.x, shot.y, shot.z, SPEED, 0.5f);
 		level.addFreshEntity(rock);

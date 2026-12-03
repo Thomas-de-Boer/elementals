@@ -45,7 +45,8 @@ public final class ShockwaveAbility extends EarthAbility {
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, BlockState earth) {
 		ServerLevel level = player.level();
 		Vec3 dir = WaterFx.flat(direction, player);
-		double range = RANGE * strength;
+		double range = RANGE * strength * size(player);
+		double power = power(player);
 		Vec3 origin = player.position();
 
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range + 1, 2.5, range + 1),
@@ -57,9 +58,10 @@ public final class ShockwaveAbility extends EarthAbility {
 			int delay = (int) Math.round(along / SPEED * 20);
 			PendingCasts.schedule(player, delay, p -> {
 				if (!e.isAlive() || e.level() != level) return;
-				e.hurtServer(level, p.damageSources().playerAttack(p), DAMAGE * strength);
+				e.hurtServer(level, p.damageSources().playerAttack(p), (float) (DAMAGE * strength * power));
 				Vec3 away = new Vec3(rel.x, 0, rel.z).normalize();
-				e.push(away.x * PUSH * strength, LIFT * strength, away.z * PUSH * strength);
+				e.push(away.x * PUSH * strength * power, LIFT * strength * power, away.z * PUSH * strength * power);
+				com.elementals.bending.AbilityLevels.hit(p, this);
 				e.needsSync = true;
 			});
 		}

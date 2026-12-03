@@ -373,6 +373,8 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 		if (!canFreeze(player)) return;
 		WaterWallEntity held = HELD.get(player.getUUID());
 		if (held != null && held.state() == State.HELD) {
+			// Freezing trains the Ice Wall (see docs/Mechanics/Ability Levels.md).
+			com.elementals.bending.AbilityLevels.cast(player, Abilities.ICE_WALL);
 			held.freeze();
 			return;
 		}

@@ -36,6 +36,9 @@ public final class ModEntities {
 	public static final EntityType<WaterPuddleEntity> WATER_PUDDLE = register("water_puddle",
 			EntityType.Builder.<WaterPuddleEntity>of(WaterPuddleEntity::new, MobCategory.MISC).sized(1.5f, 0.2f));
 
+	public static final EntityType<WaterOrbitEntity> WATER_ORBIT = register("water_orbit",
+			EntityType.Builder.<WaterOrbitEntity>of(WaterOrbitEntity::new, MobCategory.MISC).sized(2.4f, 0.5f));
+
 	private ModEntities() {
 	}
 

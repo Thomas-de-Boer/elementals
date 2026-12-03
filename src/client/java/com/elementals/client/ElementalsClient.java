@@ -32,6 +32,7 @@ public class ElementalsClient implements ClientModInitializer {
 
 		// Water entities are drawn as water cubes by WaterRenderer, not by their entity renderers.
 		WaterRenderer.init();
+		PouchRenderer.init();
 		EntityRendererRegistry.register(ModEntities.WATER_BALL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WATER_WALL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SPILL_WAVE, NoopRenderer::new);
@@ -42,6 +43,7 @@ public class ElementalsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.EARTH_TRAP, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.EARTH_ARMOR, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WATER_PUDDLE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.WATER_ORBIT, NoopRenderer::new);
 
 		BendingBasicsItem.openScreen = ElementalsClient::openBendingBasics;
 		SkillBookItem.openScreen = (book, stack) -> Minecraft.getInstance().gui.setScreen(SkillBookScreen.open(book, stack));

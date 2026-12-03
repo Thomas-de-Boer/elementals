@@ -60,8 +60,10 @@ public final class SequenceInput {
 	public static void select(ServerPlayer player, Optional<Identifier> ability) {
 		State state = state(player);
 		Identifier id = ability.orElse(null);
-		if (id != null && !id.equals(state.selected)) state.keys.clear();
-		if (id == null) state.keys.clear();
+		if ((id == null || !id.equals(state.selected)) && !state.keys.isEmpty()) {
+			state.keys.clear();
+			ended(player, state.selected);
+		}
 		state.selected = id;
 	}
 
@@ -70,6 +72,10 @@ public final class SequenceInput {
 		if (state.selected == null || state.keys.size() >= Ability.MAX_SEQUENCE_LENGTH) return;
 		state.keys.add(key);
 		state.lastKeyTick = player.level().getServer().getTickCount();
+		if (state.keys.size() == 1) {
+			Ability ability = Abilities.get(state.selected);
+			if (ability != null && ability.isAvailableTo(com.elementals.bending.BendingAttachments.get(player))) ability.onTypingStarted(player);
+		}
 	}
 
 	public static void fire(ServerPlayer player) {
@@ -78,6 +84,7 @@ public final class SequenceInput {
 		List<BendKey> keys = List.copyOf(state.keys);
 		state.keys.clear();
 		AbilityHandler.perform(player, state.selected, keys);
+		ended(player, state.selected);
 	}
 
 	/** Loses the typed keys. The selected ability stays. Tells the client unless the client asked for it. */
@@ -85,9 +92,16 @@ public final class SequenceInput {
 		State state = STATES.get(player.getUUID());
 		if (state == null || state.keys.isEmpty()) return;
 		state.keys.clear();
+		ended(player, state.selected);
 		if (reason != BurnReason.CLIENT && ServerPlayNetworking.canSend(player, ModNetworking.SequenceBurned.TYPE)) {
 			ServerPlayNetworking.send(player, new ModNetworking.SequenceBurned(reason));
 		}
+	}
+
+	/** Tells the ability its typed sequence is over (what it picked up while typing is used or dropped). */
+	private static void ended(ServerPlayer player, Identifier selected) {
+		Ability ability = selected == null ? null : Abilities.get(selected);
+		if (ability != null) ability.onTypingEnded(player);
 	}
 
 	private static void tick(MinecraftServer server) {

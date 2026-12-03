@@ -18,6 +18,6 @@ public final class IceWallAbility extends WaterAbility {
 
 	/** Never fired: there is no sequence (see {@link #hasSequence()}). */
 	@Override
-	protected void cast(ServerPlayer player, Vec3 direction, float strength) {
+	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin) {
 	}
 }

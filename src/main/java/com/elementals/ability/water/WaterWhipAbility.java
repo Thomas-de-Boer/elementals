@@ -23,23 +23,27 @@ public final class WaterWhipAbility extends WaterAbility {
 	}
 
 	@Override
-	protected void cast(ServerPlayer player, Vec3 direction, float strength) {
+	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin) {
 		ServerLevel level = player.level();
 		Vec3 from = player.getEyePosition();
-		Optional<LivingEntity> target = WaterFx.firstEntity(player, from, direction, RANGE);
+		double range = RANGE * size(player);
+		Optional<LivingEntity> target = WaterFx.firstEntity(player, from, direction, range);
 		Vec3 end = target.map(e -> e.getBoundingBox().getCenter())
-				.orElseGet(() -> WaterFx.blockHit(player, from, from.add(direction.scale(RANGE))));
+				.orElseGet(() -> WaterFx.blockHit(player, from, from.add(direction.scale(range))));
 
 		// A whip that ends on an Ice Wall cracks it a little.
 		if (target.isEmpty()) WaterWallEntity.strike(level, from, end.add(direction.scale(0.2)), WaterWallEntity.SMALL_HIT);
 
-		Vec3 hand = WaterSource.bendingPoint(player);
-		WaterFx.whip(level, hand, end, player);
+		// From you (it follows you), or from the source or the circling water.
+		if (origin.follows()) WaterFx.whip(level, WaterSource.bendingPoint(player), end, player);
+		else WaterFx.whipFrom(level, origin.at(), end);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 0.6f, 1.4f);
 
 		target.ifPresent(e -> {
-			e.hurtServer(level, player.damageSources().playerAttack(player), DAMAGE * strength);
-			e.push(direction.x * 0.4, 0.1, direction.z * 0.4);
+			double power = power(player);
+			e.hurtServer(level, player.damageSources().playerAttack(player), (float) (DAMAGE * strength * power));
+			e.push(direction.x * 0.4 * power, 0.1, direction.z * 0.4 * power);
+			com.elementals.bending.AbilityLevels.hit(player, this);
 			e.needsSync = true;
 			e.extinguishFire();
 			// The client splashes when the whip reaches the target.

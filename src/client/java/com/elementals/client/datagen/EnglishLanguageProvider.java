@@ -69,7 +69,7 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 
 		// Bending Basics: water tutorial, only for waterbenders (page count: ModItems.BENDING_BASICS_WATER_PAGES)
 		String water = "book.elementals.bending_basics.water.page.";
-		b.add(water + 1, "Water Bending\n\nYou need water close by (5 blocks at first, more at higher levels), a water bucket in your hotbar, or a worn Water Pouch.\n\nWorld and bucket water are never used up.");
+		b.add(water + 1, "Water Bending\n\nYou need water close by (5 blocks at first, more at higher levels), a water bucket in your hand, or a worn Water Pouch.\n\nWorld water is never used up. A bucket is emptied by each move.");
 		b.add(water + 2, "Your First Moves\n\nPush & Pull: Z X\nA wave that pushes mobs back.\n\nWater Whip: Z Z X\nLash the target you look at.\n\nWater Ball: X C\nThrow a ball of water. Puts out fire.\n\nWater Wall: C C Z\nA wall that stops arrows.");
 		b.add(water + 3, "More Moves\n\nFreeze, Ice Wall and Ice Spikes are taught by skill books. Look in igloos, ocean ruins and shipwrecks.\n\nBent water and ice don't last: they go away again after a while.");
 
@@ -88,6 +88,7 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(Abilities.ICE_WALL.translationKey(), "Ice Wall");
 		b.add(Abilities.ICE_SPIKES.translationKey(), "Ice Spikes");
 		b.add("message.elementals.no_water", "No water nearby");
+		b.add("message.elementals.ability_level_up", "%s reached level %s");
 
 		// Earth abilities. See docs/Bending Styles/Earth Abilities.md.
 		b.add(Abilities.ROCK_THROW.translationKey(), "Rock Throw");
