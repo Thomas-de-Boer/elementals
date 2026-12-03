@@ -452,6 +452,29 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.takeScreenshot("elementals_water_ball");
 		ctx.waitTicks(30);
 
+		// Push & Pull: the big wave, from behind, early and halfway; a cow at the side of the wider end is hit too.
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		int[] sideCow = new int[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			Vec3 flat = new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize();
+			Vec3 at = p.position().add(flat.scale(10)).add(new Vec3(-flat.z, 0, flat.x).scale(2.2));
+			sideCow[0] = cow(p.level(), at.x, p.getY(), at.z);
+		});
+		server.runCommand("elementals chi fill @a");
+		server.runCommand("elementals cast push_pull @a");
+		ctx.waitTicks(9);
+		ctx.takeScreenshot("elementals_push_pull");
+		ctx.waitTicks(6);
+		ctx.takeScreenshot("elementals_push_pull_far");
+		ctx.waitTicks(20);
+		server.runOnServer(s -> {
+			Entity cow = player(s).level().getEntity(sideCow[0]);
+			if (!(cow instanceof Cow c) || c.getHealth() >= c.getMaxHealth()) throw new AssertionError("Push & Pull missed a cow inside the wider end of the wave");
+			cow.discard();
+		});
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+
 		// A step up 3 blocks to the east, and a 1-deep trench 2 blocks to the west.
 		int[] cows = new int[2];
 		Vec3[] center = new Vec3[1];

@@ -12,12 +12,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Push &amp; Pull: a wave about 3 wide and 12 blocks forward that knocks mobs back (1 heart). The wave moves forward
+ * Push &amp; Pull: a wave 12 blocks forward, 3 wide spreading to 5, that knocks mobs back (1 heart). The wave moves forward
  * at {@link #SPEED}; each mob is hit when the front reaches it. Starter ability.
  */
 public final class PushPullAbility extends WaterAbility {
 	private static final double RANGE = 12;
-	private static final double HALF_WIDTH = 1.5;
+	/** Half the width of the wave at you and at the end of its range: it spreads as it goes. */
+	public static final double START_HALF_WIDTH = 1.5, END_HALF_WIDTH = 2.5;
 	private static final float DAMAGE = 2f;
 	private static final double PUSH = 1.2;
 	/** How fast the wave front moves, in blocks per second. The client draws it at the same speed. */
@@ -25,6 +26,11 @@ public final class PushPullAbility extends WaterAbility {
 
 	public PushPullAbility() {
 		super("push_pull", 15, 1, List.of(BendKey.FIRST, BendKey.SECOND), false);
+	}
+
+	/** Half the width of the wave {@code along} blocks out, for a wave reaching {@code range}. The client draws it the same. */
+	public static double halfWidthAt(double along, double range) {
+		return START_HALF_WIDTH + (END_HALF_WIDTH - START_HALF_WIDTH) * Math.max(0, Math.min(1, along / Math.max(1, range)));
 	}
 
 	@Override
@@ -39,7 +45,7 @@ public final class PushPullAbility extends WaterAbility {
 			Vec3 rel = e.position().subtract(origin);
 			double along = rel.x * dir.x + rel.z * dir.z;
 			double lateral = Math.abs(rel.x * dir.z - rel.z * dir.x);
-			if (along < 0.3 || along > range || lateral > HALF_WIDTH || Math.abs(rel.y) > 2.5) continue;
+			if (along < 0.3 || along > range || lateral > halfWidthAt(along, range) || Math.abs(rel.y) > 2.5) continue;
 			int delay = (int) Math.round(along / SPEED * 20);
 			PendingCasts.schedule(player, delay, p -> {
 				if (!e.isAlive() || e.level() != level) return;

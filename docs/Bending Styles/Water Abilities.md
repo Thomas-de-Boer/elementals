@@ -22,7 +22,7 @@ Every waterbender knows these from the start, no book needed.
 
 | Ability             | Sequence | Chi                        | Pouch uses | Effect                                                                         |
 | ------------------- | -------- | -------------------------- | ---------- | ------------------------------------------------------------------------------ |
-| **[[Push & Pull]]** | 1, 2     | 15                         | 1          | A wave 3 wide and about 12 blocks forward. Knocks mobs back, 1 heart of damage |
+| **[[Push & Pull]]** | 1, 2     | 15                         | 1          | A big wave about 12 blocks forward, 3 wide spreading to 5. Knocks mobs back, 1 heart of damage |
 | **[[Water Whip]]**  | 1, 1, 2  | 20                         | 1          | Lashes the target in your crosshair, up to 12 blocks away, 2 hearts            |
 | **[[Water Ball]]**  | 2, 3     | 15                         | 1          | A thrown ball of water, 1.5 hearts. Puts out fire and burning mobs             |
 | **[[Water Wall]]**  | 3, 3, 1  | 30, then 5 per second held | 3          | A 3x3 wall of water you hold up by holding left click. Stops projectiles       |

@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -264,11 +265,21 @@ public final class WaterEffects {
 		}
 	}
 
-	/** Push &amp; Pull: a 3-wide surge of water rolling along the ground in front of you. */
+	/**
+	 * Push &amp; Pull: a big wave rolling along the ground in front of you. It is tallest at the crest just behind the
+	 * front, which leans forward a little, and lower towards the back. It spreads from 3 to 5 wide as it goes (the
+	 * same width the server hits, {@link PushPullAbility#halfWidthAt}) and is rounded on the sides. Each column stands
+	 * on the ground under it, so it runs down slopes and steps. Spray flies off the crest, and it splashes down at
+	 * the end.
+	 */
 	private static final class Surge extends Effect {
-		private static final double HALF_WIDTH = 1.5, LENGTH = 1.4, HEIGHT = 0.9;
+		/** Length of the body behind the front, crest height, and how far the crest leans out past the front. */
+		private static final double LENGTH = 2.4, HEIGHT = 1.8, CURL = 0.45;
+		/** How long it takes to sink away at the end, in seconds. */
+		private static final double SINK = 0.35;
 		private final Vec3 feet, dir;
 		private final double range;
+		private boolean splashed;
 
 		Surge(double start, Vec3 feet, Vec3 dir, double range) {
 			super(start);
@@ -277,33 +288,85 @@ public final class WaterEffects {
 			this.range = range;
 		}
 
+		/** Height of the body at {@code k} (0 = back, 1 = front): rising to the crest, then a steep face. */
+		private static double profile(double k) {
+			if (k < 0.8) return 0.25 + 0.75 * Math.sin(k / 0.8 * Math.PI / 2);
+			return 1 - 0.35 * (k - 0.8) / 0.2;
+		}
+
 		@Override
 		boolean draw(WaterVoxels v, double tau) {
 			// The front moves at a steady speed, in step with the hits on the server (PushPullAbility.SPEED).
 			double reach = range / PushPullAbility.SPEED;
-			if (tau > reach + 0.25) return false;
-			double front = Math.max(1.0, range * Math.min(1, tau / reach));
-			double back = Math.max(0.5, front - LENGTH);
-			double fade = tau > reach ? 1 - (tau - reach) / 0.25 : 1;
+			if (tau > reach + SINK) return false;
+			double front = Math.max(1.2, range * Math.min(1, tau / reach));
+			double back = Math.max(0.3, front - LENGTH);
+			double fade = tau > reach ? 1 - (tau - reach) / SINK : 1;
+			// It grows to full height over the first blocks, so it doesn't pop up at your feet.
+			double grow = Math.min(1, 0.45 + front / 4);
 			double sx = -dir.z, sz = dir.x;
-			// Bounding box of the slab in world space.
-			double[] xs = {feet.x + dir.x * back + sx * HALF_WIDTH, feet.x + dir.x * back - sx * HALF_WIDTH, feet.x + dir.x * front + sx * HALF_WIDTH, feet.x + dir.x * front - sx * HALF_WIDTH};
-			double[] zs = {feet.z + dir.z * back + sz * HALF_WIDTH, feet.z + dir.z * back - sz * HALF_WIDTH, feet.z + dir.z * front + sz * HALF_WIDTH, feet.z + dir.z * front - sz * HALF_WIDTH};
-			int x0 = WaterVoxels.cell(min(xs)), x1 = WaterVoxels.cell(max(xs));
-			int z0 = WaterVoxels.cell(min(zs)), z1 = WaterVoxels.cell(max(zs));
-			int y0 = WaterVoxels.cell(feet.y);
-			for (int ix = x0; ix <= x1; ix++) {
-				for (int iz = z0; iz <= z1; iz++) {
-					double rx = WaterVoxels.center(ix) - feet.x, rz = WaterVoxels.center(iz) - feet.z;
-					double along = rx * dir.x + rz * dir.z, lat = rx * sx + rz * sz;
-					if (along < back || along > front || Math.abs(lat) > HALF_WIDTH) continue;
-					double k = (along - back) / (front - back);
-					double h = HEIGHT * (0.3 + 0.7 * Math.sin(Math.min(1, k * 1.1) * Math.PI * 0.85))
-							* (0.8 + 0.2 * W * Math.sin(lat * 3 + tau * 10)) * fade;
-					for (int iy = 0; iy * WaterLook.CUBE < h; iy++) v.addCell(ix, y0 + iy, iz);
+			double hwMax = PushPullAbility.halfWidthAt(front, range);
+			if (tau >= reach && !splashed) {
+				splashed = true;
+				for (double s = -hwMax; s <= hwMax; s += 0.4) {
+					Vec3 at = new Vec3(feet.x + dir.x * front + sx * s, groundAt(feet.x + dir.x * front + sx * s, feet.z + dir.z * front + sz * s) + 0.3, feet.z + dir.z * front + sz * s);
+					splash(at, 2, 1.6);
 				}
 			}
+			// Bounding box of the wave in world space.
+			double ahead = front + CURL;
+			double[] xs = {feet.x + dir.x * back + sx * hwMax, feet.x + dir.x * back - sx * hwMax, feet.x + dir.x * ahead + sx * hwMax, feet.x + dir.x * ahead - sx * hwMax};
+			double[] zs = {feet.z + dir.z * back + sz * hwMax, feet.z + dir.z * back - sz * hwMax, feet.z + dir.z * ahead + sz * hwMax, feet.z + dir.z * ahead - sz * hwMax};
+			int x0 = WaterVoxels.cell(min(xs)), x1 = WaterVoxels.cell(max(xs));
+			int z0 = WaterVoxels.cell(min(zs)), z1 = WaterVoxels.cell(max(zs));
+			double crestK = 0.8;
+			for (int ix = x0; ix <= x1; ix++) {
+				for (int iz = z0; iz <= z1; iz++) {
+					double wx = WaterVoxels.center(ix), wz = WaterVoxels.center(iz);
+					double rx = wx - feet.x, rz = wz - feet.z;
+					double along = rx * dir.x + rz * dir.z, lat = rx * sx + rz * sz;
+					if (along < back || along > ahead) continue;
+					double side = Math.abs(lat) / PushPullAbility.halfWidthAt(Math.min(along, front), range);
+					if (side > 1) continue;
+					// Rounded across: lower towards the edges instead of a cut-off side.
+					double across = Math.sqrt(1 - side * side);
+					double ripple = 0.85 + 0.15 * W * Math.sin(lat * 3 + tau * 10) * Math.cos(along * 2 - tau * 8);
+					double scale = HEIGHT * grow * fade * (0.3 + 0.7 * across) * ripple;
+					double base = groundAt(wx, wz);
+					int y0 = WaterVoxels.cell(base + 1.0E-3);
+					if (along <= front) {
+						double h = scale * profile((along - back) / (front - back));
+						for (int iy = 0; iy * WaterLook.CUBE < h; iy++) v.addCell(ix, y0 + iy, iz);
+					} else {
+						// The crest leaning out past the front: only its upper part, thinner the further out.
+						double crest = scale * profile(crestK);
+						double out = (along - front) / CURL;
+						double from = crest * (0.55 + 0.4 * out), to = crest * (1 - 0.1 * out);
+						for (int iy = (int) (from / WaterLook.CUBE); iy * WaterLook.CUBE < to; iy++) v.addCell(ix, y0 + iy, iz);
+					}
+				}
+			}
+			// Spray off the crest.
+			if (fade >= 1 && RANDOM.nextDouble() < 0.7) {
+				double s = (RANDOM.nextDouble() * 2 - 1) * hwMax * 0.9;
+				double x = feet.x + dir.x * front + sx * s, z = feet.z + dir.z * front + sz * s;
+				double y = groundAt(x, z) + HEIGHT * grow * profile(crestK) * (0.6 + 0.4 * Math.sqrt(Math.max(0, 1 - (s / hwMax) * (s / hwMax))));
+				DROPS.add(new Drop(x, y, z, dir.x * (3 + RANDOM.nextDouble() * 2) + sx * (RANDOM.nextDouble() - 0.5),
+						2 + RANDOM.nextDouble() * 2.5, dir.z * (3 + RANDOM.nextDouble() * 2) + sz * (RANDOM.nextDouble() - 0.5),
+						0.4 + RANDOM.nextDouble() * 0.3));
+			}
 			return true;
+		}
+
+		/** The top of the ground under (x, z): the first solid block from a bit above the feet down (4 blocks at most). */
+		private double groundAt(double x, double z) {
+			if (level == null) return feet.y;
+			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(feet.y + 1.5), Mth.floor(z));
+			for (int i = 0; i < 6; i++) {
+				if (level.getBlockState(pos).isSolid()) return pos.getY() + 1;
+				pos.move(0, -1, 0);
+			}
+			return feet.y;
 		}
 
 		private static double min(double[] a) {
