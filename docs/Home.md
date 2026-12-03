@@ -33,6 +33,7 @@ Short overview: [[Summary]]
 ## Mechanics
 - [[Chi]]
 - [[Skill Learning]]
+- [[Ability Levels]]
 - [[Bosses]]
 - [[Controls]]
 - [[NPCs]]

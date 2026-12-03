@@ -13,7 +13,7 @@
 - Your [[Chi]] bar does not reset when you get a new bending type, so you will already be better at the next type you learn.
 
 ## Levels and mastery
-Your bending level goes from **1 to 50**. Each level range has a title:
+Your bending level goes from **1 to 50**. It comes from your [[Ability Levels|ability levels]]: the average of your best 5 abilities of your current style. Each level range has a title:
 
 | Level | Title |
 |---|---|

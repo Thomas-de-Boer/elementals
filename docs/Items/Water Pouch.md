@@ -7,7 +7,8 @@ Used as a water source for [[Water Bending]].
 ## Wearing it
 - It goes in its **own extra slot** in the player inventory screen: right of your character, above the offhand slot. In the creative inventory tab it sits right of the armor.
 - Only a Water Pouch fits in the slot.
-- It is only used when there is no world water or water bucket in range (see [[Water Bending#Water sources]]).
+- It is only used when there is no world water in range and no water bucket in your hand (see [[Water Bending#Water sources]]).
+- **You can see it:** a worn pouch hangs on your right hip, for everyone to see. When you bend from it, the water flies out of the pouch.
 - It **drops on death**, like the rest of your inventory, unless the `keepInventory` game rule is on.
 
 ## Uses

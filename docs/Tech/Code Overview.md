@@ -43,7 +43,8 @@ How the mod code is organized. Package root: `com.elementals`. See [[Mod Setup]]
 Needs cheats/op. `[players]` is optional and defaults to yourself.
 - `/elementals info [player]`: show style, level, title and chi.
 - `/elementals style <water|earth|fire|air|none> [players]`: set the style. `none` opens the first-join screen again.
-- `/elementals level <1-50> [players]`: set the level.
+- `/elementals level <1-50> [players]`: set every ability of your style to that level (your bender level follows, see [[Ability Levels]]).
+- `/elementals level <ability> <1-50> [players]`: set one ability's level.
 - `/elementals chi <fill|amount> [players]`: set the chi.
 - `/elementals guide [players]`: give the [[Bending Basics]] book.
 - `/elementals books [players]`: give every [[Skill Books|skill book]].

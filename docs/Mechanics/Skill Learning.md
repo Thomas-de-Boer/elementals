@@ -5,7 +5,7 @@ Leveling up your bending is a combination of:
 - Quests / challenges
 - Finding things in structures (vanilla and maybe custom structures)
 
-For now (Phase 2), the level can only be set with the debug command (see [[Code Overview#Debug commands]]).
+**Using abilities** is built: every ability has its own level that grows by using it, and your bending level comes from those (see [[Ability Levels]]). Quests and structures come later.
 
 ## Learning abilities
 - **Starter abilities** of your style are known from the start (see [[Water Abilities#Starter abilities]]).

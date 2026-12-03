@@ -38,15 +38,15 @@ Each one is learned from its own [[Skill Books|skill book]].
 
 Keys: 1, 2, 3 are the 3 bending keys (default Z, X, C, see [[Controls]]). Starter abilities have 2-3 keys. Book abilities have 4 keys, so the book's vague hint works (see [[Skill Books]]). The exception is [[Ice Wall]], which has no sequence: you right click to freeze your Water Wall.
 
-All numbers are a starting point to tune later. The book abilities may change after testing.
+All numbers are a starting point to tune later. The book abilities may change after testing. The numbers are the values at ability level 50; lower levels are weaker (see [[Ability Levels]]).
 
 ## Shared look
 **Status:** built (see [[Water Rendering]]), including the held [[Water Wall]] and the spill wave.
 
 - All bent water is built from small water cubes, an eighth of a block each. The cubes use the vanilla water texture, which runs across the cubes so it reads as one body of water. See [[Water Rendering]].
-- **Pulling water from a source:** before each ability, the water flies from its source (the water block, or your hand for a bucket or pouch) as **one solid, unbroken tube** of water cubes.
+- **Pulling water from a source:** before each ability, the water flies from its source (the water block, the bucket in your hand, or the pouch on your hip) as **one solid, unbroken tube** of water cubes.
   - **The attack waits for the water.** Chi is used when you click, but the attack happens when the water arrives: quicker for a close source, at most about half a second. Where you look when it arrives is where it goes.
-  - **Via you:** for [[Water Whip]], [[Water Ball]] and [[Push & Pull]] the water first comes to you, then the attack starts from there.
+  - **Via you or straight from the source:** depends on your level in the ability, see [[#Where the water comes from]].
   - **Straight to the attack:** for the [[Water Wall]] the water flies straight to where the wall rises.
   - Failed sequences that use chi (backfire, miss, spill, weak, random direction) also wait for the water, which comes to you.
 - **The water sticks to you:** while it is on its way, the stream's end and the gathered water move with you (or with your wall). The whip starts from you too, also when you move.
@@ -54,11 +54,19 @@ All numbers are a starting point to tune later. The book abilities may change af
 - **Splashes** are loose water cubes that fall and disappear.
 - **Ice:** the [[Ice Wall]] is drawn as ice cubes on the same grid (see [[Water Rendering]]). [[Freeze]] and [[Ice Spikes]] keep their current look for now.
 
-## Where the water comes from (idea)
-Right now the water always comes to you first, then the attack starts from you. Ideas to make this more varied:
-- **Sometimes straight from the source:** each time you use a water ability, there is a chance the water goes straight from the source to the target instead of through you. For example, the whip could lash in from the side.
-- **Or: charged water circling you.** When you finish the sequence correctly, you pick up the water and it starts circling around you, ready to attack. When you click to fire, the attack comes from the circling water.
-- Not decided yet: which of these two (or both).
+## Where the water comes from
+It depends on your level in that ability (see [[Ability Levels]]):
+- **Below level 25: 50/50 each cast.**
+  - **Via you:** the water comes from the source to you, then the attack starts from you (as described above).
+  - **Straight from the source:** the water rises out of the source in a short spout, and the attack starts right there. The [[Water Whip]] lashes from the source, so it can come in from the side. The [[Water Ball]] and the [[Ice Spikes]] shards fly from the source to what you aim at. [[Freeze]] reaches out from the source.
+- **Level 25 to 30: a growing chance that the water circles you** (0% at 25, 100% at 30, suggested); otherwise the 50/50 above.
+- **From level 30: it always circles you.**
+  - **As soon as you type the first key** of the sequence, you pull the water from the source and it starts **circling around your waist**, ready to attack. This happens whether the sequence is right or wrong, so it doesn't tell you anything.
+  - When you click to fire, the attack comes out of the circling water, from the side you are looking at.
+  - If the sequence burns (see [[Controls#Burning the sequence]]), or you die, the circling water falls down and splashes.
+  - The pouch or bucket is still only used when you fire.
+- **Always the same:** [[Push & Pull]] always comes via you (the wave starts at your feet). The [[Water Wall]] always goes straight to the wall (or from the circling water to the wall).
+- This goes for all water abilities, also [[Freeze]] and [[Ice Spikes]]. Failed sequences come to you as before, or from the circling water if there is any.
 
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for water abilities:

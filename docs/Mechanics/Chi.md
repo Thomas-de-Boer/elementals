@@ -4,7 +4,7 @@ Bending abilities use a chi/energy bar.
 
 ## Size
 - Starts at **500** max chi.
-- **+10 max chi per level**, so 990 at level 50.
+- **+10 max chi per level**, so 990 at level 50. This is your bender level, which comes from your [[Ability Levels|ability levels]].
 - Abilities should cost only a little chi, so you can bend for quite long, but recovery also takes longer.
 - These numbers are a starting point to tune later.
 

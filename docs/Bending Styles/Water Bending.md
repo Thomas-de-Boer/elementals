@@ -5,15 +5,15 @@ Main bending style. See [[Progression]]. Abilities: [[Water Abilities]].
 ## Water sources
 You can only water bend with water close to you. Sources:
 - Water close to you
-- A water bucket in your hotbar (or offhand)
-- A [[Water Pouch]] that you can wear
+- A **water bucket in your hand** (main or off hand). Each cast **empties it**: the water pours out of the bucket and it becomes an empty bucket.
+- A [[Water Pouch]] that you wear. It hangs on your hip, and the water flies out of it when you bend.
 
-World water and bucket water are **never used up**. The pouch has a limited number of uses.
+World water is **never used up**. A bucket is one cast; the pouch has a limited number of uses.
 
-The game first looks for world water or a bucket in your hotbar (free), and uses the pouch last. With no source, nothing happens, no [[Chi]] is used and a message shows.
+The game first looks for world water, then a bucket in your hand, and uses the pouch last. With no source, nothing happens, no [[Chi]] is used and a message shows.
 
 ### Range
-How close the water has to be depends on your level (see [[Progression#Levels and mastery]]):
+How close the water has to be depends on your bender level, which comes from your [[Ability Levels|ability levels]] (see [[Progression#Levels and mastery]]):
 
 | Level | Range     |
 | ----- | --------- |
