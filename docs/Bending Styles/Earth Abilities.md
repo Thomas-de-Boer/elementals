@@ -39,10 +39,22 @@ Each one is learned from its own [[Skill Books|skill book]].
 | **[[Tunnel]]** | 3, 2, 1, 2 | 30, then 3 per second held | Hold left click to dig through earth; it closes again 3 blocks behind you |
 
 ## Shared look
+**Remake (2026-12-03):** the earth look is being redone, see [[Earth Abilities#Remake]]. The points below are the first version.
+
 - **Pieces of rock, not particles.** Earth is drawn with small cubes on the same 1/8-block grid as water (see [[Water Rendering]]), but solid (not see-through) and with the **texture of the block they came from**: stone looks like stone, dirt like dirt, gravel like gravel.
 - **Scraped off the ground:** when you bend, a few small chunks fly up from the earth blocks around you and gather into the attack. **The terrain doesn't change** (see [[Earth Bending#Bent earth]]).
 - **Timing:** like water, chi is used on the click and the attack happens when the pieces arrive (about 20 blocks per second, 0.15 to 0.5 seconds).
 - Rocks and walls are blocky but rough: the edges are a little uneven, not perfect boxes.
+
+## Remake
+The first version looks wrong: walls and pillars look like blocks with bits sticking out, the armor is just a few cubes around you, and the trap, Rock Throw and Shockwave don't feel like earth. The remake redoes the **look and the feel** of all 7 abilities. The abilities themselves stay.
+
+- **Keep the voxels.** The small-cube look stays, for earth and for all other elements.
+- **Rounded, with a strong base.** Earth shapes are a little rounded (not too round) and **wider at the bottom than at the top**: a strong base, a lighter top. No single cubes sticking out.
+- **Gather from a wider area.** The pieces come from the ground **1 to 7 blocks around the spot where the earth is bent** (for example around the spot where the wall rises), not from one block.
+- **Mixed materials.** Each shape takes its textures from the **actual blocks it gathers from**, mixed, not one pure texture. There should also be **some stone** in it. How the stone is mixed in: not decided yet.
+- **[[Earth Armor]]:** much bigger and more impressive than a few cubes around you.
+- **[[Earth Trap]]:** a **cone of rock around the feet and ankles**, like in the series.
 
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for earth abilities (suggested, the same idea as water):

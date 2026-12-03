@@ -15,6 +15,7 @@ A book ability of [[Earth Bending]], learned from the Tunnel [[Skill Books|skill
 - The opened blocks are kept in the world save, so a crash or restart never leaves a hole.
 
 ## How it looks
+**Remake:** being redone, see [[Earth Abilities#Remake]].
 - The blocks in front of you crumble into pieces that fall away. Closing blocks come back with a gravel sound.
 - actualy make voxel particles fall from in front of you
 

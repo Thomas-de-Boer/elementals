@@ -13,6 +13,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 - It runs through the ground, so walls don't stop it.
 
 ## How it looks
+**Remake:** being redone, see [[Earth Abilities#Remake]].
 - Rock pieces with the texture of the ground jump up along the ground in a wedge, row after row, and fall back down.
 
 ## Failures

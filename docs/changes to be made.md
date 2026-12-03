@@ -1,5 +1,3 @@
-# Changes to be made
-
 ## Water Wall: smooth arrival
 - While the Water Wall flies towards you, it is only an animation. When it arrives, it **snaps** into its real position. It should blend smoothly into place instead.
 - Right now you can't **Freeze** the wall while it is still on its way. That's probably fine, but not sure yet.
@@ -11,4 +9,4 @@ Right now the water always comes to you first, then the attack starts from you. 
 - Not decided yet: which of these two (or both).
 
 ## Earth
-- Remake earth bending.
+- Remake earth bending: see [[Earth Abilities#Remake]].

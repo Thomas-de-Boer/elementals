@@ -13,6 +13,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 - Against walls: it breaks through a [[Water Wall]] at half damage, and is a big hit on an [[Ice Wall]] or [[Earth Wall]] (see [[Earth Abilities#Earth and walls]]).
 
 ## How it looks
+**Remake:** being redone, see [[Earth Abilities#Remake]].
 - Pieces scraped off the ground gather at your bending point into a rough rock about 0.8 blocks wide, with the texture of the earth it came from. Then it is thrown.
 - When it hits, it breaks into loose rock pieces that bounce and disappear, with a stone breaking sound.
 

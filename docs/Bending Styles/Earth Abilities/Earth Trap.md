@@ -12,6 +12,7 @@ A book ability of [[Earth Bending]], learned from the Earth Trap [[Skill Books|s
 - It only works when the mob stands on (or just above) the ground.
 
 ## How it looks
+**Remake:** being redone, see [[Earth Abilities#Remake]].
 - Rock rises out of the ground around the mob's feet, about half a block high, in the texture of the ground. When the time is up, it crumbles.
 
 ## Failures
