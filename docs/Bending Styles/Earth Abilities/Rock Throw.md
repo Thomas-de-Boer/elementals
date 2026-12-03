@@ -14,6 +14,10 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
 ## How it looks
 **Remake:** being redone, see [[Earth Abilities#Remake]].
+- **Remake: the boulder pops up first.** It works like the circling water (see [[Water Abilities#Where the water comes from]]): **as soon as you type the first key** of the sequence (with Rock Throw picked on the wheel), a round boulder **pops up out of the ground** in front of you and hangs there. When you click, it flies.
+  - It flies **where you are looking when you click**, not the way it was facing when it popped up. If you walk around it before firing, it still goes where you aim.
+  - **Bigger at higher levels:** about **1.5 blocks** wide at level 50, scaled down at lower levels with the size factor (about 0.9 blocks at level 1, see [[Ability Levels]]). Being bigger, it flies a bit slower but hits hard.
+  - Not decided yet: what happens to the boulder when the sequence burns or is wrong, and how far you can walk away from it.
 - Pieces scraped off the ground gather at your bending point into a rough rock about 0.8 blocks wide, with the texture of the earth it came from. Then it is thrown.
 - When it hits, it breaks into loose rock pieces that bounce and disappear, with a stone breaking sound.
 

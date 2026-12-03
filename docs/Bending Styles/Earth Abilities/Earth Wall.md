@@ -16,6 +16,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
 ## How it looks
 **Remake:** being redone, see [[Earth Abilities#Remake]].
+- **Remake:** a little rounded, **wider at the bottom than at the top**, no cubes sticking out. Layers like the ground: surface material on top, stone at the base. It shoots up, overshoots a little and settles with a thud, with dust at the base and a small camera shake.
 - Rock cubes with the texture of the ground it rises from, a bit rough at the top edge. It grows up out of the ground.
 - Crumbling: the cubes fall down and disappear, with a gravel sound.
 

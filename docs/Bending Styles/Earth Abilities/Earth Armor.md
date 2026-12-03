@@ -13,6 +13,7 @@ A book ability of [[Earth Bending]], learned from the Earth Armor [[Skill Books|
 
 ## How it looks
 **Remake:** being redone, see [[Earth Abilities#Remake]].
+- **Remake:** heavy plates on your body (shoulders, chest, forearms, shins). From a certain level in this ability (see [[Ability Levels]]), a few rocks also **slowly circle you**. Which level: not decided yet.
 - Pieces scraped off the ground fly to you and stick to your body as rock plates (on your chest, arms and legs, with gaps), in the texture of the earth they came from.
 - When it ends, the plates crumble and fall off.
 
