@@ -1,12 +1,23 @@
 ## Water Wall: smooth arrival
-- While the Water Wall flies towards you, it is only an animation. When it arrives, it **snaps** into its real position. It should blend smoothly into place instead.
-- Right now you can't **Freeze** the wall while it is still on its way. That's probably fine, but not sure yet.
+- While the Water Wall flies towards you it is only an animation, and when it arrives it **snaps** into its real position. It should blend smoothly into place instead.
+- You can't **Freeze** the wall while it is still on its way. That's probably fine, but not sure yet.
+
+## Push & Pull: the wave doesn't look right yet
+- **Puddles:** they stay too long. They are only for the look, so they should be gone in **less than a second**.
+- **Diagonal steps:** when the wave goes up a block diagonally, strips of the wave go missing. It lowers correctly, but at the corners of the blocks it cuts the wave away completely instead of just lowering it.
+- **Particles on top:** too many. Remove them.
+- **Length:** the docs say 12 blocks, but in game it looks shorter. Make it **15 blocks**.
 
 ## Water abilities: where the water comes from
-Right now the water always comes to you first, then the attack starts from you. Ideas to make this more varied:
-- **Sometimes straight from the source:** each time you use a water ability, there is a chance the water goes straight from the source to the target instead of through you. For example, the whip could lash in from the side.
-- **Or: charged water circling you.** When you finish the sequence correctly, you pick up the water and it starts circling around you, ready to attack. When you click to fire, the attack comes from the circling water.
-- Not decided yet: which of these two (or both).
+Ideas to make it more varied than always coming to you first:
+- **Sometimes straight from the source:** a chance each cast that the water goes straight from the source to the target. For example, the whip lashes in from the side.
+- **Or charged water circling you:** after a correct sequence you pick up the water and it circles around you. When you click, the attack comes from the circling water.
+- Decided since: both, depending on your level in the ability. See [[Water Abilities#Where the water comes from]].
 
-## Earth
-- Remake earth bending: see [[Earth Abilities#Remake]].
+## Earth: remake
+- Remake how earth bending looks and feels. The plan: [[Earth Abilities#Remake]].
+
+## Earth: Tunnel changes
+The [[Tunnel]] note has changed. Build it the way the note says now, for example:
+- Looking up opens more blocks upwards than forwards, so you can always dig your way out of a hole.
+- Voxel pieces fall from the earth in front of you while digging.
