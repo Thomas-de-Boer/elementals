@@ -27,3 +27,4 @@ These apply whenever editing the docs or the actual mod.
    - **Colors come from the path.** Element notes get their color because Water, Earth, Fire or Air is in their name or folder. Give a new element note such a name or folder (like `Earth Abilities/`). If that doesn't fit, or you add a new folder, add it to the matching color group in `.obsidian/graph.json`.
    - **Close Obsidian before changing `.obsidian`.** While it's open, Obsidian saves its own settings over the files. Ask the user to close it first (with the question tool). Normal notes can be edited while it's open.
    - Don't change the graph's look, colors or forces without asking.
+9. **`Changes to be made.md` belongs to the user.** It's the user's own small to-do list. Read it, but only edit it when the user asks you to.
