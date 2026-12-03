@@ -33,6 +33,8 @@ You don't cast it on its own: you freeze your [[Water Wall]].
 - **Not snapped to blocks:** it freezes exactly where the water was and keeps its shape at that moment: the tilt, the rounded edges, the ripples and how it was squished against the ground or a ceiling.
 - When it freezes, the ice spreads from the middle out over a few ticks.
 - **Calling it back** (suggested): it melts like the timed melt (top and edges first) but in about 0.75 seconds. Each melted cube flies over on its own (0.4 to 1 second, depending on how far) to its place in the wall in front of you, so the wall builds up from the flying bits. The whole build takes about 1 to 1.75 seconds. You catch it (hold left click) when the last bits arrive.
+  - The bits land straight into the Water Wall you are holding, already in its real shape (rippling, squished against blocks), so it blends into place without a jump when the last bits arrive.
+  - While it flies back you can't freeze it again yet (right click does nothing until it has arrived). Not decided yet if that should change.
 - **Melting** (suggested, 2 seconds): the ice melts from the top and the edges inwards. Melting cubes turn to water for a moment and then are gone, water drips off and falls to the ground. Once it starts melting it no longer blocks or is solid. The same when a new Water Wall melts the old one.
 
 ## Failures

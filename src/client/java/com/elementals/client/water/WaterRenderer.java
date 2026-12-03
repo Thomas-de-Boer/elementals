@@ -297,7 +297,7 @@ public final class WaterRenderer {
 				double rise = ease((wall.tickCount + partial) / WaterWallEntity.RISE_TICKS);
 				WALL_SHAPE.squished(pose, halfHeight, rise, now, W, VOXELS::solidCell, VOXELS::addCell);
 			}
-			case RETURNING -> returningWall(wall, halfHeight, age, partial);
+			case RETURNING -> returningWall(wall, halfHeight, age, partial, now);
 			case FROZEN -> frozenWall(wall, pose, halfHeight, age);
 			case MELTING -> meltingWall(wall, pose, halfHeight, age);
 			case DROPPING -> {
@@ -358,7 +358,7 @@ public final class WaterRenderer {
 	 * Called back: the ice melts like the timed melt but faster (top and edges first), and each melted cube flies on
 	 * its own in a low arc to its place in the wall in front of the owner, so the wall builds up from the flying bits.
 	 */
-	private static void returningWall(WaterWallEntity wall, double halfHeight, float age, float partial) {
+	private static void returningWall(WaterWallEntity wall, double halfHeight, float age, float partial, double now) {
 		WaterWallEntity.Pose from = wall.frozenPose();
 		Entity owner = wall.level().getEntity(wall.ownerId());
 		WaterWallEntity.Pose to = owner != null ? WaterWallEntity.poseFor(owner, partial) : from;
@@ -378,14 +378,24 @@ public final class WaterRenderer {
 			// Its place in the new wall: the same spot relative to the wall.
 			Vec3 dest = to.center().add(to.side().scale(a)).add(to.up().scale(v)).add(to.forward().scale(b));
 			double k = (age - turn) / flight;
-			if (k >= 1) {
-				VOXELS.addAt(dest.x, dest.y, dest.z);
-				return;
-			}
+			// Landed: from here on it is part of the held wall below.
+			if (k >= 1) return;
 			double e = ease(k);
 			Vec3 start = new Vec3(WaterVoxels.center(x), WaterVoxels.center(y), WaterVoxels.center(z));
 			Vec3 p = start.lerp(dest, e);
 			VOXELS.addAt(p.x, p.y + Math.sin(Math.PI * k) * arc * (0.7 + 0.6 * hash(x, y, z, 23)), p.z);
+		});
+		// The wall being built up in front of you: the real held-wall shape (live ripples, squished against blocks), each cube
+		// showing once its share of the bits has landed, in the same order (top and edges first). When the last bits land
+		// it is exactly the held wall, so it blends into place instead of snapping.
+		Vec3 tc = to.center(), tsd = to.side(), tup = to.up();
+		WALL_SHAPE.squished(to, halfHeight, 1, now, W, VOXELS::solidCell, (x, y, z) -> {
+			double rx = WaterVoxels.center(x) - tc.x, ry = WaterVoxels.center(y) - tc.y, rz = WaterVoxels.center(z) - tc.z;
+			double a = rx * tsd.x + ry * tsd.y + rz * tsd.z, v = rx * tup.x + ry * tup.y + rz * tup.z;
+			double outside = Math.max(WaterVoxels.clamp01((v + hh) / (2 * hh)), Math.abs(a) / hw);
+			double landed = (0.05 + 0.7 * (1 - outside) + 0.2 * hash(x, y, z, 17)) * melt + flight;
+			// A little early, so nothing pops in when the held state arrives from the server a tick or two later.
+			if (age + 2 >= landed) VOXELS.addCell(x, y, z);
 		});
 	}
 

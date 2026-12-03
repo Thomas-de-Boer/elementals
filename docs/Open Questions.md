@@ -10,6 +10,7 @@
 - **Key clash in creative:** vanilla uses X and C for saving/loading hotbars in creative mode, the same as two of the default [[Controls|bending keys]]. Keep this, or change a default? Not decided yet.
 - **Ice look:** Freeze and Ice Spikes keep their current look for now; the cube look for them is not decided yet. The [[Ice Wall]] numbers (30 seconds, 3 hits, 1/3 hit for small attacks) are starting points, and which attacks of the other elements count as big is decided when they are added.
 - **Water Wall and spill numbers:** 5 chi per second and 10 seconds max for holding the wall; spill wave 3.5 blocks per second, 5 blocks far, Slowness II. Starting points to tune. See [[Water Wall]] and [[Water Abilities#Wrong sequences]].
+- **Ice Wall on its way back:** freezing it again while it flies back isn't possible now. Not decided yet if it should be. See [[Ice Wall]].
 - **Ability levels:** the XP, the strength curve, the bender level average and the circling chance are suggested starting values. See [[Ability Levels]].
 - **Water timing and positions:** how fast the water travels from a source (now 20 blocks per second, 0.15 to 0.5 seconds), and how far the Water Wall is held in front of you (2.5 blocks). Starting points to tune.
 - **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Earth: see [[Earth Abilities#Earth and walls]]. Which attacks of fire and air go through is decided when they are added. See [[Water Wall]].
