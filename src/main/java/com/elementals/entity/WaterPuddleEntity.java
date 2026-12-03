@@ -18,16 +18,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A small puddle left behind by a Push &amp; Pull wave. Everyone standing in it is slowed (Slowness II, only while in
- * it), the caster too. It shrinks away at the end. No water block is placed; the client draws it as water cubes.
+ * A small puddle left behind by a Push &amp; Pull wave, only for the look: it slows nobody and is gone in less than a
+ * second, shrinking away at the end. No water block is placed; the client draws it as water cubes.
  * See docs/Bending Styles/Water Abilities/Push &amp; Pull.md.
  */
 public class WaterPuddleEntity extends Entity {
-	public static final int LIFE_TICKS = 4 * 20;
+	/** Gone in less than a second (only for the look). */
+	public static final int LIFE_TICKS = 15;
 	/** It shrinks away over the last ticks. */
-	public static final int SHRINK_TICKS = 15;
-	private static final int SLOW_TICKS = 3;
-	private static final int SLOW_AMPLIFIER = 1;
+	public static final int SHRINK_TICKS = 8;
 
 	private static final EntityDataAccessor<Float> DATA_RADIUS = SynchedEntityData.defineId(WaterPuddleEntity.class, EntityDataSerializers.FLOAT);
 
@@ -50,7 +49,7 @@ public class WaterPuddleEntity extends Entity {
 	/** The radius now (shrinking at the end), with partial ticks. */
 	public double radiusNow(float partialTick) {
 		double age = tickCount + partialTick;
-		double grow = Math.min(1, age / 4);
+		double grow = Math.min(1, age / 3);
 		double shrink = Math.max(0, Math.min(1, (LIFE_TICKS - age) / SHRINK_TICKS));
 		return radius() * grow * shrink;
 	}
@@ -62,13 +61,6 @@ public class WaterPuddleEntity extends Entity {
 		if (tickCount >= LIFE_TICKS) {
 			discard();
 			return;
-		}
-		double r = radiusNow(0);
-		AABB area = new AABB(getX() - r, getY() - 0.2, getZ() - r, getX() + r, getY() + 0.4, getZ() + r);
-		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area.inflate(0.5), e -> e.isAlive() && !e.isSpectator())) {
-			double dist = Math.hypot(e.getX() - getX(), e.getZ() - getZ());
-			if (dist > r + e.getBbWidth() / 2 || e.getY() > getY() + 0.4 || e.getBoundingBox().maxY < getY()) continue;
-			e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SLOW_TICKS, SLOW_AMPLIFIER, false, false, false));
 		}
 	}
 

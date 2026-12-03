@@ -273,7 +273,7 @@ public final class WaterEffects {
 	 * behind) and the sides get lower and ragged towards the edges. It spreads from 3 to 5 wide (the same width the
 	 * server hits, {@link PushPullAbility#halfWidthAt}). It runs over the terrain the way {@link SurgeFlow} works it out
 	 * (the same as the server): down freely, smaller per block up, and a lane that gets too low stops, splashes back
-	 * against the step and drains away. Spray flies off the crest, and it splashes down at the end.
+	 * against the step and drains away. It splashes down at the end (no spray on top).
 	 */
 	private static final class Surge extends Effect {
 		/** Trail length behind the crest, crest height, how far the lip curls out past the front, how far the sides lag. */
@@ -364,6 +364,9 @@ public final class WaterEffects {
 					double sample = Math.min(along, laneReach);
 					double scale = HEIGHT * flow.sizeAt(lane, sample) * grow * fade * drain * across * ripple;
 					int y0 = WaterVoxels.cell(flow.groundAt(lane, sample) + 1.0E-3);
+					// The lane steps up a little later than this column may (crossing a block corner diagonally): stand on the
+					// block that is really there, instead of hiding inside it and leaving a strip out.
+					for (int k = 0; k < 3 && v.solidCell(ix, y0, iz); k++) y0 = (Math.floorDiv(y0, WaterLook.CELLS_PER_BLOCK) + 1) * WaterLook.CELLS_PER_BLOCK;
 					if (along <= end) {
 						double h = scale * profile((along - laneBack) / (laneFront - laneBack));
 						for (int iy = 0; iy * WaterLook.CUBE < h; iy++) v.addCell(ix, y0 + iy, iz);
@@ -374,19 +377,6 @@ public final class WaterEffects {
 						double from = crest * (0.5 + 0.45 * out), to = crest * (1.02 - 0.12 * out);
 						for (int iy = (int) (from / WaterLook.CUBE); iy * WaterLook.CUBE < to; iy++) v.addCell(ix, y0 + iy, iz);
 					}
-				}
-			}
-			// Spray off the crest of lanes that are still running.
-			if (fade >= 1 && RANDOM.nextDouble() < 0.7) {
-				double s = (RANDOM.nextDouble() * 2 - 1) * hwMax * 0.9;
-				int l = flow.lane(s);
-				double laneFront = front - SIDE_LAG * (s / hwMax) * (s / hwMax);
-				if (flow.reach(l) >= laneFront) {
-					Vec3 at = flow.at(l, laneFront);
-					double y = at.y + HEIGHT * grow * flow.sizeAt(l, laneFront) * (0.7 + 0.3 * Math.sqrt(Math.max(0, 1 - (s / hwMax) * (s / hwMax))));
-					DROPS.add(new Drop(at.x, y, at.z, dir.x * (3 + RANDOM.nextDouble() * 2) + sx * (RANDOM.nextDouble() - 0.5),
-							2 + RANDOM.nextDouble() * 2.5, dir.z * (3 + RANDOM.nextDouble() * 2) + sz * (RANDOM.nextDouble() - 0.5),
-							0.4 + RANDOM.nextDouble() * 0.3));
 				}
 			}
 			return true;

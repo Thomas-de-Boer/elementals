@@ -632,15 +632,17 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.takeScreenshot("elementals_push_pull");
 		ctx.waitTicks(6);
 		ctx.takeScreenshot("elementals_push_pull_far");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (p.level().getEntitiesOfClass(com.elementals.entity.WaterPuddleEntity.class, p.getBoundingBox().inflate(20)).isEmpty()) {
+				throw new AssertionError("Push & Pull left no puddles");
+			}
+		});
 		ctx.waitTicks(20);
 		server.runOnServer(s -> {
 			Entity cow = player(s).level().getEntity(sideCow[0]);
 			if (!(cow instanceof Cow c) || c.getHealth() >= c.getMaxHealth()) throw new AssertionError("Push & Pull missed a cow inside the wider end of the wave");
 			cow.discard();
-			ServerPlayer p = player(s);
-			if (p.level().getEntitiesOfClass(com.elementals.entity.WaterPuddleEntity.class, p.getBoundingBox().inflate(16)).isEmpty()) {
-				throw new AssertionError("Push & Pull left no puddles");
-			}
 		});
 
 		// A wall 2 blocks high stops the wave (the cow behind it is safe); a 1-block step only makes it smaller.
@@ -687,6 +689,15 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runCommand("elementals cast push_pull @a");
 		ctx.waitTicks(14);
 		ctx.takeScreenshot("elementals_push_pull_step");
+		ctx.waitTicks(20);
+		// The same step, crossed diagonally: the wave gets lower over the block corners, no strips cut out.
+		ctx.getInput().lookAt(35, 0);
+		ctx.waitTicks(2);
+		server.runCommand("elementals chi fill @a");
+		server.runCommand("elementals cast push_pull @a");
+		ctx.waitTicks(14);
+		ctx.takeScreenshot("elementals_push_pull_diagonal");
+		ctx.getInput().lookAt(0, 0);
 		ctx.waitTicks(20);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);

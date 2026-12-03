@@ -15,11 +15,11 @@ import com.elementals.water.SurgeFlow;
 import java.util.List;
 
 /**
- * Push &amp; Pull: a wave 12 blocks forward, 3 wide spreading to 5, that knocks mobs back (1 heart). The wave moves forward
+ * Push &amp; Pull: a wave 15 blocks forward, 3 wide spreading to 5, that knocks mobs back (1 heart). The wave moves forward
  * at {@link #SPEED}; each mob is hit when the front reaches it. Starter ability.
  */
 public final class PushPullAbility extends WaterAbility {
-	private static final double RANGE = 12;
+	private static final double RANGE = 15;
 	/** Half the width of the wave at you and at the end of its range: it spreads as it goes. */
 	public static final double START_HALF_WIDTH = 1.5, END_HALF_WIDTH = 2.5;
 	private static final float DAMAGE = 2f;
