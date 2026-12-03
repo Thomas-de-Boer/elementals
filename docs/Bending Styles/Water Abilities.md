@@ -54,6 +54,12 @@ All numbers are a starting point to tune later. The book abilities may change af
 - **Splashes** are loose water cubes that fall and disappear.
 - **Ice:** the [[Ice Wall]] is drawn as ice cubes on the same grid (see [[Water Rendering]]). [[Freeze]] and [[Ice Spikes]] keep their current look for now.
 
+## Where the water comes from (idea)
+Right now the water always comes to you first, then the attack starts from you. Ideas to make this more varied:
+- **Sometimes straight from the source:** each time you use a water ability, there is a chance the water goes straight from the source to the target instead of through you. For example, the whip could lash in from the side.
+- **Or: charged water circling you.** When you finish the sequence correctly, you pick up the water and it starts circling around you, ready to attack. When you click to fire, the attack comes from the circling water.
+- Not decided yet: which of these two (or both).
+
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for water abilities:
 - **Backfire:** the effect hits you: 1 heart of damage and a splash. A Freeze backfire freezes you instead.
