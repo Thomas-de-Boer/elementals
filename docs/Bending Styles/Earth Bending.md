@@ -29,6 +29,9 @@ The same as water (see [[Water Bending#Range]]): the earth has to be close to yo
 - The [[Tunnel]] is the one exception for now: it really opens blocks, but they close again behind you and are restored exactly (no drops).
 - **Later:** some abilities that grab one big block may leave a real hole. Which ones, and whether the hole fills back in, is not decided yet.
 
+## Lesser specials
+- [[Metal Bending]], [[Sand Bending]] and [[Seismic Sense]], after mastering earth bending (see [[Specials]]).
+
 ## Special
 - [[Lava Bending]] comes with earth bending. It is built in a later phase, not in Phase 3.
 

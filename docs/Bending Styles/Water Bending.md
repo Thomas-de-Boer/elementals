@@ -35,6 +35,9 @@ These times are a starting point to tune later.
 ## Master
 - Maybe: as a master you can get water from plants and stuff (that's also in the series).
 
+## Lesser specials
+- [[Healing]] and [[Plant Bending]], after mastering water bending (see [[Specials]]).
+
 ## Special
 - [[Blood Bending]] comes with water bending.
 
