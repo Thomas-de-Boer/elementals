@@ -41,4 +41,4 @@ The style pages (water, earth or air) are added when the book is opened, dependi
 The text lives in the English language datagen (`EnglishLanguageProvider`), so it can be edited there.
 
 ## Later
-- **Style tutorial** for fire, like the water, earth and air pages above.
+- **Style tutorial** for fire (the starter abilities [[Fire Blast]], [[Fire Stream]], [[Fire Arc]], [[Fire Jet]]), like the water, earth and air pages above. Built in Phase 5.

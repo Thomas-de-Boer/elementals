@@ -42,6 +42,14 @@ Each teaches one of the [[Air Abilities#Book abilities|air book abilities]]:
 
 Found in vanilla loot chests (decided 2026-12-04): each book has about a **10%** chance in desert pyramid and jungle temple chests. A starting point to tune later.
 
+## Phase 5 books
+Each teaches one of the [[Fire Abilities#Book abilities|fire book abilities]]:
+- Dancing Dragon
+- Fire Daggers
+- Fire Comet
+
+Found in vanilla loot chests (suggested): each book has about a **10%** chance in Nether fortress and bastion remnant chests. A starting point to tune later.
+
 Debug: `/elementals books [players]` gives every skill book (see [[Code Overview#Debug commands]]).
 
 They use the vanilla enchanted book look for now.

@@ -28,7 +28,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
   - **Hard attacks** ([[Ice Spikes]] shards, a [[Rock Throw]]): break through, but do **half damage**.
   - [[Shockwave]] runs through the ground and isn't stopped (see [[Earth and Walls]]).
   - Air attacks are stopped, but air can go around the wall (see [[Air Abilities#Air and walls]]).
-  - Each attack of fire gets the same choice (stopped, or through with less damage) when they are added.
+  - **Fire attacks:** stopped and put out, with a puff of steam (see [[Fire Abilities#Fire and walls]]).
 
 ## How it looks
 - Built from small water cubes, an eighth of a block each (see [[Water Rendering]]).

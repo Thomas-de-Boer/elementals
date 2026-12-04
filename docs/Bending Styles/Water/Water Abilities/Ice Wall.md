@@ -25,6 +25,7 @@ You don't cast it on its own: you freeze your [[Water Wall]].
 - **It cracks:**
   - A **big attack** (an ice shard, a [[Rock Throw]]) counts as **1 hit**.
   - A **small attack** (an arrow, a water ball, the whip, Freeze) counts as **1/3 of a hit**.
+  - **Fire melts it fast:** every fire hit counts as a big hit; a [[Fire Stream]] one big hit per second (see [[Fire Abilities#Fire and walls]]).
   - At **3 hits** it breaks: it shatters into falling ice cubes and attacks go through again.
   - Every hit chips some cubes out where it hit, and throws off a few ice cubes.
 - **Repair:** call it back (turn it to water) and freeze it again. The cracks are gone.
@@ -43,4 +44,4 @@ Freezing has no sequence, so it can't go wrong. The Water Wall you freeze can (s
 
 ## Open points
 - All numbers are a starting point to tune (30 seconds, 3 hits, 1/3 hit for small attacks).
-- Which attacks of the other elements count as big: decided when they are added.
+- Which attacks of the other elements count as big: earth in [[Earth and Walls]], fire in [[Fire Abilities#Fire and walls]] (all fire hits are big).

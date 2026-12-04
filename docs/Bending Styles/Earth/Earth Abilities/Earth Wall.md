@@ -12,6 +12,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 - It rises in about a quarter of a second and **stays for 8 seconds on its own** (you don't hold it, unlike the [[Water Wall]]), then crumbles.
 - It stops attacks from **both sides**. **Solid:** players and mobs can't walk through it.
 - **3 big hits** (a [[Rock Throw]], an ice shard) break it early; small hits (arrows, water) count as a third, like the [[Ice Wall]].
+- It stops fire attacks (see [[Fire Abilities#Fire and walls]]).
 - It doesn't change the terrain and leaves nothing behind.
 
 ## How it looks
