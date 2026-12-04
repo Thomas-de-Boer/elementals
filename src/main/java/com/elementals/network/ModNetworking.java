@@ -73,18 +73,6 @@ public final class ModNetworking {
 		}
 	}
 
-	/** Client -> server: ability picked on the wheel (empty = none). */
-	public record SelectAbility(Optional<Identifier> ability) implements CustomPacketPayload {
-		public static final Type<SelectAbility> TYPE = new Type<>(Elementals.id("select_ability"));
-		public static final StreamCodec<ByteBuf, SelectAbility> CODEC =
-				ByteBufCodecs.optional(Identifier.STREAM_CODEC).map(SelectAbility::new, SelectAbility::ability);
-
-		@Override
-		public Type<SelectAbility> type() {
-			return TYPE;
-		}
-	}
-
 	/** Client -> server: a bending key was pressed. */
 	public record PressBendKey(BendKey key) implements CustomPacketPayload {
 		public static final Type<PressBendKey> TYPE = new Type<>(Elementals.id("press_bend_key"));
@@ -215,7 +203,6 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(PlayWaterFx.TYPE, PlayWaterFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayEarthFx.TYPE, PlayEarthFx.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStyle.TYPE, ChooseStyle.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(SelectAbility.TYPE, SelectAbility.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PressBendKey.TYPE, PressBendKey.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(FireAbility.TYPE, FireAbility.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BurnSequence.TYPE, BurnSequence.CODEC);
@@ -225,7 +212,6 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(CatchWall.TYPE, CatchWall.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStyle.TYPE, (payload, context) -> chooseFirstStyle(context.player(), payload.style()));
-		ServerPlayNetworking.registerGlobalReceiver(SelectAbility.TYPE, (payload, context) -> SequenceInput.select(context.player(), payload.ability()));
 		ServerPlayNetworking.registerGlobalReceiver(PressBendKey.TYPE, (payload, context) -> SequenceInput.press(context.player(), payload.key()));
 		ServerPlayNetworking.registerGlobalReceiver(FireAbility.TYPE, (payload, context) -> {
 			WaterWallEntity.startHolding(context.player());

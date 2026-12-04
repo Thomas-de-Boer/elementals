@@ -3,6 +3,7 @@ package com.elementals.ability.water;
 import com.elementals.ability.BendKey;
 import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.BentBlocks;
+import com.elementals.water.WaterFxAnchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -22,9 +23,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Freeze: aimed at water, the water surface within about 3 blocks turns to ice right where it is (no water is picked
- * up, no source needed). Aimed at a mob, water flies straight from a source to it and freezes around it: the mob is
- * encased in ice for 3 seconds. Learned from a skill book. See docs/Bending Styles/Water Abilities/Freeze.md.
+ * Freeze: the water held in your hands is thrown at what you aim. At a mob it freezes around its legs: the mob can't
+ * move for 3 seconds. At water, the water surface within about 3 blocks of that spot turns to ice where it is. Learned from a skill book. See docs/Bending Styles/Water Abilities/Freeze.md.
  */
 public final class FreezeAbility extends WaterAbility {
 	private static final double RANGE = 10;
@@ -32,49 +32,29 @@ public final class FreezeAbility extends WaterAbility {
 	private static final int FREEZE_TICKS = 3 * 20;
 	/** How much later the middle of a frozen area melts than its edge. */
 	private static final int MELT_SPREAD_TICKS = 50;
+	/** How fast the thrown water flies (blocks per second). */
+	private static final double THROW_SPEED = 25;
 
 	public FreezeAbility() {
 		super("freeze", 40, 3, List.of(BendKey.SECOND, BendKey.FIRST, BendKey.THIRD, BendKey.FIRST), true);
-	}
-
-	/** The mob in the crosshair, if any. */
-	private Optional<LivingEntity> mob(ServerPlayer player) {
-		return WaterFx.firstEntity(player, player.getEyePosition(), player.getLookAngle(), RANGE * size(player));
-	}
-
-	/** Only a mob needs water (from a source); water in the world is frozen where it is. */
-	@Override
-	protected boolean pullsWater(ServerPlayer player) {
-		return mob(player).isPresent();
-	}
-
-	/** The water always flies straight from the source to the mob. */
-	@Override
-	protected Vec3 straightTo(ServerPlayer player) {
-		return mob(player).map(m -> m.getBoundingBox().getCenter()).orElse(null);
-	}
-
-	@Override
-	protected boolean usesOrbit() {
-		return false;
 	}
 
 	@Override
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin) {
 		ServerLevel level = player.level();
 		Vec3 from = player.getEyePosition();
-		// The cold reaches out from where the water is: you, the source or the circling water.
-		Vec3 cold = origin.at();
+		Vec3 hands = origin.at();
 		double size = size(player);
 		double range = RANGE * size;
-		// The water arrived at a mob (straight from the source): freeze the mob it reached, even if it moved a little.
-		Optional<LivingEntity> target = origin.route() == Route.DIRECT
-				? level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(cold, cold).inflate(1.5), e -> e != player && e.isAlive())
-						.stream().min(java.util.Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().distanceToSqr(cold)))
-				: WaterFx.firstEntity(player, from, direction, range);
+		// The held water is thrown at what you aim: a mob, or water. It freezes when it gets there.
+		Optional<LivingEntity> target = WaterFx.firstEntity(player, from, direction, range);
 		if (target.isPresent()) {
-			freezeEntity(level, target.get(), (int) Math.round(FREEZE_TICKS * strength * size));
-			com.elementals.bending.AbilityLevels.hit(player, this);
+			LivingEntity mob = target.get();
+			throwWater(player, hands, mob.getBoundingBox().getCenter(), p -> {
+				if (!mob.isAlive() || mob.level() != level) return;
+				freezeEntity(level, mob, (int) Math.round(FREEZE_TICKS * strength * size));
+				com.elementals.bending.AbilityLevels.hit(p, this);
+			});
 			return;
 		}
 
@@ -83,15 +63,28 @@ public final class FreezeAbility extends WaterAbility {
 		Optional<Vec3> wall = WaterWallEntity.strike(level, from, hit.getLocation(), WaterWallEntity.SMALL_HIT);
 		if (wall.isPresent()) {
 			// Stopped by the front of a Water Wall, or by an Ice Wall (which cracks a little).
-			WaterFx.line(level, ParticleTypes.SNOWFLAKE, cold, wall.get(), 3);
+			throwWater(player, hands, wall.get(), p -> WaterFx.line(level, ParticleTypes.SNOWFLAKE, wall.get(), wall.get(), 3));
 			return;
 		}
-		WaterFx.line(level, ParticleTypes.SNOWFLAKE, cold, hit.getLocation(), 3);
-		if (hit.getType() != HitResult.Type.BLOCK || !level.getFluidState(hit.getBlockPos()).isSourceOfType(Fluids.WATER)) return;
+		boolean water = hit.getType() == HitResult.Type.BLOCK && level.getFluidState(hit.getBlockPos()).isSourceOfType(Fluids.WATER);
+		BlockPos center = hit.getBlockPos().immutable();
+		throwWater(player, hands, hit.getLocation(), p -> {
+			if (water) freezeWater(level, center, Math.max(1.5, RADIUS * strength * size));
+			else WaterFx.splash(level, hit.getLocation(), 12);
+		});
+	}
 
+	/** The held water flies from your hands to {@code to}, then {@code then} runs. */
+	private static void throwWater(ServerPlayer player, Vec3 hands, Vec3 to, java.util.function.Consumer<ServerPlayer> then) {
+		int ticks = (int) Math.max(3, Math.min(10, Math.round(hands.distanceTo(to) / THROW_SPEED * 20)));
+		WaterFx.stream(player.level(), hands, to, ticks / 20f, player, WaterFxAnchor.NONE);
+		com.elementals.ability.PendingCasts.schedule(player, ticks, then);
+	}
+
+	/** The water surface within {@code radius} of {@code center} turns to ice where it is. */
+	private static void freezeWater(ServerLevel level, BlockPos center, double radius) {
+		if (!level.getFluidState(center).isSourceOfType(Fluids.WATER)) return;
 		BentBlocks bent = BentBlocks.get(level);
-		BlockPos center = hit.getBlockPos();
-		double radius = Math.max(1.5, RADIUS * strength * size);
 		int r = (int) Math.ceil(radius);
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
 			if (pos.distSqr(center) > radius * radius) continue;

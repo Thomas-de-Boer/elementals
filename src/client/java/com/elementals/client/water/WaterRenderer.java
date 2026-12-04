@@ -3,7 +3,8 @@ package com.elementals.client.water;
 import com.elementals.entity.SpillWaveEntity;
 import com.elementals.entity.RockEntity;
 import com.elementals.entity.WaterPuddleEntity;
-import com.elementals.entity.WaterOrbitEntity;
+import com.elementals.entity.HeldWaterEntity;
+import com.elementals.water.WaterSource;
 import com.elementals.entity.EarthShapeEntity;
 import com.elementals.entity.EarthArmorEntity;
 import com.elementals.earth.EarthBlocks;
@@ -108,7 +109,7 @@ public final class WaterRenderer {
 			else if (e instanceof SpillWaveEntity wave) wave(wave, partial);
 			else if (e instanceof RockEntity rock) rock(rock, partial);
 			else if (e instanceof WaterPuddleEntity puddle) puddle(puddle, partial, now);
-			else if (e instanceof WaterOrbitEntity orbit) orbit(orbit, level, partial, now);
+			else if (e instanceof HeldWaterEntity held) held(held, level, partial, now);
 			else if (e instanceof EarthShapeEntity shape) earthShape(shape, partial);
 			else if (e instanceof EarthArmorEntity armor) earthArmor(armor, level, partial);
 		}
@@ -136,69 +137,17 @@ public final class WaterRenderer {
 	}
 
 	/**
-	 * Water circling a bender, ready to attack: thick, wobbling rings that turn and twist on their own (worked out by
-	 * {@link WaterOrbitEntity#frame}, the same as the server). They grow with the level, from level 40 a second ring
-	 * crossing the first. The water spools in from where it came in, and spools out (the same, reversed) where the
-	 * attack leaves the ring, frozen there for ice; for Push &amp; Pull the rings drop and spread out instead. The second
-	 * ring fills and empties through the crossing point nearest to that spot, so all the water runs through one place.
-	 * See docs/Bending Styles/Water Abilities.md "Where the water comes from".
+	 * Water held at a bender's hands while they type: a wobbling blob at their bending point, bigger with their bender
+	 * level. It fills up as the stream from the source lands. See docs/Bending Styles/Water Abilities.md "Where the
+	 * water comes from".
 	 */
-	private static void orbit(WaterOrbitEntity orbit, ClientLevel level, float partial, double now) {
-		Entity owner = level.getEntity(orbit.ownerId());
+	private static void held(HeldWaterEntity held, ClientLevel level, float partial, double now) {
+		Entity owner = level.getEntity(held.ownerId());
 		if (owner == null) return;
-		int lvl = orbit.ringLevel();
-		double thick0 = WaterOrbitEntity.thickness(lvl), second = WaterOrbitEntity.secondRing(lvl);
-		WaterOrbitEntity.Frame f = orbit.frame(owner.getPosition(partial), orbit.spin(partial));
-		WaterOrbitEntity.Exit exit = orbit.exit();
-		boolean taken = orbit.taken();
-		double q = orbit.amount(partial);
-		double anchor = orbit.anchorAngle();
-		if (taken && exit == WaterOrbitEntity.Exit.FALL) {
-			// Push & Pull: the full rings drop down towards the exit side and spread out into the wave.
-			double d = WaterVoxels.ease(orbit.drained(partial));
-			if (d >= 1) return;
-			Vec3 out = f.point(0, anchor).subtract(f.center());
-			Vec3 c = f.center().add(out.x * 0.5 * d, -(WaterOrbitEntity.height(lvl) - 0.1) * d, out.z * 0.5 * d);
-			f = new WaterOrbitEntity.Frame(c, f.e(), f.side0(), f.side1(), f.r() * (1 + 0.4 * d));
-			thick0 *= 1 - 0.5 * d;
-			q = 1;
-		}
-		if (q <= 0.01) return;
-		boolean unspool = taken && exit != WaterOrbitEntity.Exit.FALL;
-		boolean iceExit = unspool && exit == WaterOrbitEntity.Exit.UNSPOOL_ICE;
-		double full = 2 * Math.PI;
-		// The second ring runs through the crossing point (angle 0 or pi) nearest behind the anchor on the first ring.
-		double d0 = mod(anchor, full), dPi = mod(anchor - Math.PI, full);
-		double cross = d0 <= dPi ? 0 : Math.PI, delta = Math.min(d0, dPi);
-		// The first ring holds water from the anchor back over q of its length; the second ring once that passes the crossing.
-		double q1 = second <= 0 ? 0 : Math.max(0, Math.min(1, (full * q - delta) / (full - delta)));
-		drawArc(f, 0, anchor - full * q, anchor, thick0, now, iceExit ? anchor : Double.NaN);
-		if (q1 > 0) drawArc(f, 1, cross - full * q1, cross, thick0 * (0.6 + 0.4 * second), now, Double.NaN);
-		if (unspool) {
-			// Where it leaves the ring, the water gathers into the attack.
-			Vec3 p = f.point(0, anchor);
-			double blob = thick0 * 1.6 * Math.sin(Math.PI * Math.min(1, orbit.drained(partial) * 1.2));
-			if (blob > S) (iceExit ? ICE : VOXELS).sphere(p.x, p.y, p.z, blob, 0, 0);
-		}
-	}
-
-	private static double mod(double a, double m) {
-		double r = a % m;
-		return r < 0 ? r + m : r;
-	}
-
-	/** One ring's water from angle {@code from} to {@code to}; within 0.9 blocks of {@code iceAt} it is ice. */
-	private static void drawArc(WaterOrbitEntity.Frame f, int ring, double from, double to, double thickRing, double now, double iceAt) {
-		if (to - from < 1.0E-3) return;
-		int n = (int) Math.ceil((to - from) * f.r() / (S * 0.5));
-		for (int i = 0; i <= n; i++) {
-			double a = from + (to - from) * i / Math.max(1, n);
-			// The wobble runs along the ring, so the water looks like it flows round.
-			double thick = thickRing * (1 + 0.45 * W * Math.sin(4 * a - now * 5));
-			Vec3 p = f.point(ring, a).add(0, 0.08 * W * Math.sin(3 * a + now * 2), 0);
-			boolean ice = !Double.isNaN(iceAt) && (iceAt - a) * f.r() < 0.9;
-			(ice ? ICE : VOXELS).sphere(p.x, p.y, p.z, thick, 0, 0);
-		}
+		double r = HeldWaterEntity.radius(held.benderLevel()) * ease(held.filled(partial));
+		if (r < S * 0.5) return;
+		Vec3 p = WaterSource.bendingPoint(owner, partial);
+		VOXELS.sphere(p.x, p.y, p.z, r, W, now);
 	}
 
 	/** A puddle left by Push & Pull: a flat round pool, 1 cube high at the rim and 2 in the middle, with a wobbly edge. */

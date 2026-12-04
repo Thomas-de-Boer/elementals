@@ -36,18 +36,6 @@ public final class PushPullAbility extends WaterAbility {
 		return START_HALF_WIDTH + (END_HALF_WIDTH - START_HALF_WIDTH) * Math.max(0, Math.min(1, along / Math.max(1, range)));
 	}
 
-	/** The wave always starts at your feet, so the water always comes to you first. */
-	@Override
-	protected com.elementals.entity.WaterOrbitEntity.Exit ringExit() {
-		// The ring drops down in front of you and spreads into the wave.
-		return com.elementals.entity.WaterOrbitEntity.Exit.FALL;
-	}
-
-	@Override
-	protected boolean alwaysViaYou() {
-		return true;
-	}
-
 	@Override
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin water) {
 		ServerLevel level = player.level();

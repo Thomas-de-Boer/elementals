@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * A thin chi bar above the XP bar, in the middle. Hearts and food move up to make room.
- * Also shows the selected ability and the keys entered so far, right of the hotbar.
+ * Also shows the keys entered so far, right of the hotbar (not which ability: there is no wheel).
  * See docs/Mechanics/Chi.md "HUD".
  */
 public final class ChiHud {
@@ -66,11 +66,7 @@ public final class ChiHud {
 	}
 
 	private static void extractSelection(GuiGraphicsExtractor graphics, Minecraft client, int x) {
-		Ability selected = ClientBending.selected();
-		if (selected == null) return;
-
 		int y = graphics.guiHeight() - 20;
-		graphics.text(client.font, selected.displayName(), x, y, 0xFFFFFFFF, true);
 
 		// Only the typed keys: the length doesn't show, so you can't spot a typo by it.
 		var typed = ClientBending.typed();

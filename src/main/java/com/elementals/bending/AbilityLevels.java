@@ -80,11 +80,6 @@ public final class AbilityLevels {
 		return 0.6 + 0.4 * curve(level);
 	}
 
-	/** Chance that a water ability's water circles you: 0 at level 25, 1 at level 30. */
-	public static double circleChance(int level) {
-		return Math.max(0, Math.min(1, (level - 25) / 5.0));
-	}
-
 	/**
 	 * The id an ability's XP is kept under: Ice Wall shares the Water Wall's level (the same water).
 	 */

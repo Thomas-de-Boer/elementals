@@ -1,29 +1,62 @@
 package com.elementals.ability;
 
-import com.elementals.Elementals;
 import com.elementals.bending.AbilityLevels;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.chi.Chi;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import com.elementals.bending.BendingData;
+import net.minecraft.util.RandomSource;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/** Server side: checks a key sequence the client sent and runs the ability. */
+/** Server side: finds the ability from the key sequence the client sent, and runs it. */
 public final class AbilityHandler {
 	private AbilityHandler() {
 	}
 
-	public static void perform(ServerPlayer player, Identifier abilityId, List<BendKey> keys) {
-		if (!player.isAlive() || player.isSpectator()) return;
+	/** Which ability a typed sequence is, and whether it was typed right. */
+	public record Match(Ability ability, boolean correct) {
+	}
 
-		Ability ability = Abilities.get(abilityId);
-		if (ability == null || !ability.hasSequence() || !ability.isAvailableTo(BendingAttachments.get(player))) {
-			Elementals.LOGGER.debug("{} tried unavailable ability {}", player.getName().getString(), abilityId);
-			return;
+	/**
+	 * The sequence decides the ability (there is no wheel): an exact match among the abilities you know in your style
+	 * is that ability, done right. Anything else is a wrong try of the closest one (fewest keys different, random on a
+	 * tie). The correct sequence of an ability you haven't learned counts as wrong too. Empty if you know nothing.
+	 */
+	public static Optional<Match> resolve(BendingData data, List<BendKey> keys, RandomSource random) {
+		List<Ability> known = new ArrayList<>();
+		for (Ability a : AbilityLevels.known(data)) if (a.hasSequence()) known.add(a);
+		for (Ability a : known) if (a.sequence().equals(keys)) return Optional.of(new Match(a, true));
+		List<Ability> closest = new ArrayList<>();
+		int best = Integer.MAX_VALUE;
+		for (Ability a : known) {
+			int d = distance(a.sequence(), keys);
+			if (d < best) {
+				best = d;
+				closest.clear();
+			}
+			if (d == best) closest.add(a);
 		}
+		if (closest.isEmpty()) return Optional.empty();
+		return Optional.of(new Match(closest.get(random.nextInt(closest.size())), false));
+	}
+
+	/** Keys different: the positions that differ, plus the difference in length. */
+	static int distance(List<BendKey> a, List<BendKey> b) {
+		int d = Math.abs(a.size() - b.size());
+		for (int i = 0; i < Math.min(a.size(), b.size()); i++) if (a.get(i) != b.get(i)) d++;
+		return d;
+	}
+
+	public static void perform(ServerPlayer player, List<BendKey> keys) {
+		if (!player.isAlive() || player.isSpectator()) return;
 		if (keys.isEmpty() || keys.size() > Ability.MAX_SEQUENCE_LENGTH) return;
+		Optional<Match> match = resolve(BendingAttachments.get(player), keys, player.getRandom());
+		if (match.isEmpty()) return;
+		Ability ability = match.get().ability();
 
 		// E.g. no water nearby: nothing happens and no chi is used. The ability tells the player why.
 		if (!ability.canFire(player)) return;
@@ -33,7 +66,7 @@ public final class AbilityHandler {
 			return;
 		}
 
-		if (keys.equals(ability.sequence())) {
+		if (match.get().correct()) {
 			useChi(player, ability);
 			// A correct cast trains the ability (see docs/Mechanics/Ability Levels.md).
 			AbilityLevels.cast(player, ability);

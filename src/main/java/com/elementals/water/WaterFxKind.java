@@ -17,8 +17,6 @@ public enum WaterFxKind {
 	DRIP,
 	/** Loose ice cubes knocked off an Ice Wall: {@code from} = where, {@code extra} = how many. */
 	ICE_CHIPS,
-	/** Water rising out of its source before an attack starts there: {@code from} = source, {@code to} = top, {@code extra} = seconds. */
-	RISE,
 	/** A shell of ice around an entity: {@code follow} = the entity, {@code extra} = seconds. */
 	ENCASE,
 	/** A block of ice melting away: {@code from} = the block's lower corner. */

@@ -58,6 +58,21 @@ public final class Abilities {
 		return ability;
 	}
 
+	/**
+	 * The sequence decides the ability (no wheel), so within one style no two sequences may be the same (one
+	 * may be the start of another: the ability is only decided on the click). Checked at startup.
+	 */
+	private static void checkSequences() {
+		for (Ability a : ABILITIES.values()) {
+			for (Ability b : ABILITIES.values()) {
+				if (a == b || a.style() != b.style() || !a.hasSequence() || !b.hasSequence()) continue;
+				if (a.sequence().equals(b.sequence())) {
+					throw new IllegalStateException("Sequence of " + a.id() + " is the same as " + b.id());
+				}
+			}
+		}
+	}
+
 	public static Ability get(Identifier id) {
 		return ABILITIES.get(id);
 	}
@@ -66,7 +81,7 @@ public final class Abilities {
 		return Collections.unmodifiableCollection(ABILITIES.values());
 	}
 
-	/** Abilities shown on this player's wheel. */
+	/** Abilities with a sequence this player can use. */
 	public static List<Ability> availableTo(BendingData data) {
 		List<Ability> list = new ArrayList<>();
 		for (Ability ability : ABILITIES.values()) {
@@ -77,5 +92,6 @@ public final class Abilities {
 
 	public static void init() {
 		// Loads the class so the abilities are registered.
+		checkSequences();
 	}
 }

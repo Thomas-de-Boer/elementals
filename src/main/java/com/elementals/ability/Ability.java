@@ -75,14 +75,6 @@ public abstract class Ability {
 		return Component.translatable(translationKey());
 	}
 
-	/** The first key of a sequence for this ability was typed (water: the water may start circling you). */
-	public void onTypingStarted(ServerPlayer player) {
-	}
-
-	/** The typed sequence for this ability ended: fired, burned or switched away. */
-	public void onTypingEnded(ServerPlayer player) {
-	}
-
 	/** This player's level in this ability. */
 	public int level(net.minecraft.world.entity.player.Player player) {
 		return com.elementals.bending.BendingAttachments.get(player).abilityLevel(id);

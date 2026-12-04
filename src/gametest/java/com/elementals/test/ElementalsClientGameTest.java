@@ -2,6 +2,11 @@ package com.elementals.test;
 
 import com.elementals.ability.Abilities;
 import com.elementals.ability.Ability;
+import com.elementals.ability.AbilityHandler;
+import com.elementals.ability.BendKey;
+import com.elementals.ability.SequenceInput;
+import com.elementals.bending.BendingData;
+import com.elementals.entity.HeldWaterEntity;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.chi.Chi;
 import com.elementals.client.ClientBending;
@@ -63,23 +68,20 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			server.runCommand("elementals style water @a");
 			server.runCommand("gamemode survival @a");
 			server.runCommand("time set day");
-			// The older checks expect the water via you and no circling water: level 20, and the route fixed.
 			server.runCommand("elementals level 20 @a");
-			com.elementals.ability.water.WaterAbility.forcedRoute = com.elementals.ability.water.WaterAbility.Route.VIA_YOU;
 			sp.getConnection().waitForClientboundPackets();
 			ctx.setScreen(() -> null);
 
 			// ELEMENTALS_TEST=push_pull runs only that part (quicker when working on one thing).
 			String only = System.getenv("ELEMENTALS_TEST");
-			if ("orbit".equals(only)) {
+			if ("held".equals(only)) {
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
 					p.level().setBlock(p.blockPosition().north(3).below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
 				});
-				com.elementals.ability.water.WaterAbility.forcedRoute = null;
 				ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 				ctx.waitTicks(3);
-				checkOrbitLook(ctx, sp, server);
+				checkHeldWater(ctx, sp, server);
 				return;
 			}
 			if ("push_pull".equals(System.getenv("ELEMENTALS_TEST"))) {
@@ -162,14 +164,12 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		});
 		ctx.getInput().lookAt(0, 15);
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_WALL));
 		ctx.waitTick();
 		ctx.getInput().pressKey(ModKeys.BEND_3);
 		ctx.getInput().pressKey(ModKeys.BEND_3);
 		ctx.getInput().pressKey(ModKeys.BEND_1);
 		ctx.waitTick();
 		ctx.runOnClient(mc -> {
-			if (ClientBending.selected() != Abilities.WATER_WALL) throw new AssertionError("Selected " + ClientBending.selected());
 			if (ClientBending.typed().size() != 3) throw new AssertionError("Typed " + ClientBending.typed());
 		});
 		// Fire and keep holding left click.
@@ -365,7 +365,10 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		return p.level().getEntitiesOfClass(WaterWallEntity.class, p.getBoundingBox().inflate(8));
 	}
 
-	/** The whip hits a few ticks after the click, once the water has arrived. Screenshot of it below the view. */
+	/**
+	 * The water comes to your hands while you type; with it already there, the whip hits right after the click.
+	 * Screenshot of it below the view.
+	 */
 	private static void checkWaterWhip(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runCommand("elementals chi fill @a");
 		int[] target = new int[1];
@@ -375,19 +378,18 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		});
 		sp.getConnection().waitForClientboundPackets();
 		ctx.getInput().lookAt(0, 12);
-		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_WHIP));
 		ctx.waitTick();
 		ctx.getInput().pressKey(ModKeys.BEND_1);
 		ctx.getInput().pressKey(ModKeys.BEND_1);
 		ctx.getInput().pressKey(ModKeys.BEND_2);
-		ctx.waitTick();
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(12);
+		server.runOnServer(s -> {
+			if (HeldWaterEntity.of(player(s)).isEmpty()) throw new AssertionError("No water in your hands while typing the whip");
+		});
 		ctx.getInput().pressKey(options -> options.keyAttack);
 		sp.getConnection().waitForServerboundPackets();
-		server.runOnServer(s -> {
-			LivingEntity cow = (LivingEntity) player(s).level().getEntity(target[0]);
-			if (cow.getHealth() < cow.getMaxHealth()) throw new AssertionError("Whip hit before the water arrived");
-		});
-		ctx.waitTicks(14);
+		ctx.waitTicks(4);
 		ctx.takeScreenshot("elementals_water_whip");
 		server.runOnServer(s -> {
 			LivingEntity cow = (LivingEntity) player(s).level().getEntity(target[0]);
@@ -543,54 +545,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		}
 		if (!(lost[0] > 0 && lost[0] < lost[1] * 0.6)) throw new AssertionError("Level 1 did " + lost[0] + " damage, level 50 did " + lost[1]);
 
-		// Straight from the source: the ball starts at the water, not at you.
-		com.elementals.ability.water.WaterAbility.forcedRoute = com.elementals.ability.water.WaterAbility.Route.DIRECT;
-		server.runCommand("elementals level 10 @a");
-		server.runCommand("elementals cast water_ball @a");
-		ctx.waitTicks(6);
-		ctx.takeScreenshot("elementals_water_direct");
-		server.runOnServer(s -> {
-			ServerPlayer p = player(s);
-			List<WaterBallEntity> balls = p.level().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(20));
-			if (balls.isEmpty()) throw new AssertionError("No water ball from the source");
-			WaterBallEntity ball = balls.getFirst();
-			if (ball.distanceToSqr(source[0]) >= ball.distanceToSqr(p.getEyePosition())) throw new AssertionError("Water ball didn't come from the source");
-		});
-		com.elementals.ability.water.WaterAbility.forcedRoute = com.elementals.ability.water.WaterAbility.Route.VIA_YOU;
-		ctx.waitTicks(20);
-
-		// Circling water at level 30: picked up on the first key, used when firing, dropped when switching away.
-		server.runCommand("elementals level water_whip 30 @a");
-		sp.getConnection().waitForClientboundPackets();
-		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_WHIP));
-		ctx.waitTick();
-		ctx.getInput().pressKey(ModKeys.BEND_1);
-		sp.getConnection().waitForServerboundPackets();
-		ctx.waitTicks(12);
-		ctx.takeScreenshot("elementals_water_orbit");
-		server.runOnServer(s -> {
-			if (com.elementals.entity.WaterOrbitEntity.of(player(s)).isEmpty()) throw new AssertionError("No circling water after the first key at level 30");
-		});
-		ctx.getInput().pressKey(ModKeys.BEND_1);
-		ctx.getInput().pressKey(ModKeys.BEND_2);
-		ctx.waitTick();
-		ctx.getInput().pressKey(options -> options.keyAttack);
-		sp.getConnection().waitForServerboundPackets();
-		ctx.waitTicks(3);
-		server.runOnServer(s -> {
-			if (com.elementals.entity.WaterOrbitEntity.of(player(s)).isPresent()) throw new AssertionError("Circling water still there after firing");
-		});
-		ctx.waitTicks(15);
-		ctx.getInput().pressKey(ModKeys.BEND_1);
-		sp.getConnection().waitForServerboundPackets();
-		ctx.waitTicks(3);
-		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_BALL));
-		sp.getConnection().waitForServerboundPackets();
-		ctx.waitTicks(3);
-		server.runOnServer(s -> {
-			if (com.elementals.entity.WaterOrbitEntity.of(player(s)).isPresent()) throw new AssertionError("Circling water stayed after switching ability");
-		});
-		checkOrbitLook(ctx, sp, server);
+		checkHeldWater(ctx, sp, server);
 
 		// The bucket only counts in your hand, and the cast empties it. Far from any water, no pouch.
 		ItemStack[] pouch = new ItemStack[1];
@@ -635,7 +590,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.takeScreenshot("elementals_pouch_on_hip");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 
-		// Freeze on water: frozen right where you aim, at once (nothing is picked up first).
+		// Freeze on water: the water comes to your hands and is thrown where you aim, which freezes.
 		server.runCommand("elementals learn freeze @a");
 		server.runCommand("elementals level freeze 20 @a");
 		BlockPos[] pool = new BlockPos[1];
@@ -649,11 +604,11 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.getInput().lookAt(0, 15);
 		ctx.waitTicks(3);
 		server.runCommand("elementals cast freeze @a");
-		ctx.waitTick();
+		ctx.waitTicks(25);
 		server.runOnServer(s -> {
-			if (!player(s).level().getBlockState(pool[0].south(1)).is(Blocks.ICE)) throw new AssertionError("Freeze didn't freeze the water right away");
+			if (!player(s).level().getBlockState(pool[0].south(1)).is(Blocks.ICE)) throw new AssertionError("Freeze didn't freeze the water");
 		});
-		// Freeze on a mob: the water flies straight from the source to it and it is encased.
+		// Freeze on a mob: the water comes to your hands, is thrown at it and freezes around its legs.
 		int[] cow = new int[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
@@ -680,63 +635,74 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 
 	/**
-	 * The circling ring at level 50 (a double ring, 3 blocks out, crossing in front) and how it unspools into a whip,
-	 * and drops into Push &amp; Pull. Needs water nearby and the camera behind you.
+	 * The held water (one rule: pulled to your hands on the first key, every attack leaves from there): it comes on
+	 * the first key, drops when the sequence burns, is used by the attack, and is bigger at level 50. The sequence
+	 * decides the ability: a typo is the closest ability done wrong, an unlearned ability's sequence counts as wrong.
+	 * Needs water nearby and the camera behind you.
 	 */
-	private static void checkOrbitLook(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
-		// Put the levels back afterwards: the rest of the test expects them.
-		int[] levels = new int[2];
-		server.runOnServer(s -> {
-			levels[0] = data(player(s)).abilityLevel(Abilities.WATER_WHIP.id());
-			levels[1] = data(player(s)).abilityLevel(Abilities.PUSH_PULL.id());
-		});
+	private static void checkHeldWater(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runCommand("elementals chi infinite @a");
-		ctx.getInput().lookAt(0, 25);
-		for (Ability ability : new Ability[] {Abilities.WATER_WHIP, Abilities.PUSH_PULL}) {
-			String name = ability.id().getPath();
-			server.runCommand("elementals level " + name + " 50 @a");
-			sp.getConnection().waitForClientboundPackets();
-			ctx.runOnClient(mc -> ClientBending.select(ability));
-			ctx.waitTick();
-			ctx.getInput().pressKey(ModKeys.BEND_1);
-			sp.getConnection().waitForServerboundPackets();
-			if (ability == Abilities.WATER_WHIP) {
-				// The water flies to the ring and spools in.
-				for (int i = 0; i < 4; i++) {
-					ctx.waitTicks(3);
-					ctx.takeScreenshot("elementals_orbit_in_" + i);
-				}
-				ctx.waitTicks(20);
-				ctx.takeScreenshot("elementals_orbit_50");
-			} else {
-				ctx.waitTicks(20);
+		ctx.getInput().lookAt(0, 20);
+		// Level 1: the first key pulls a small blob; a burn drops it.
+		server.runCommand("elementals level 1 @a");
+		sp.getConnection().waitForClientboundPackets();
+		ctx.getInput().pressKey(ModKeys.BEND_1);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(15);
+		ctx.takeScreenshot("elementals_held_1");
+		server.runOnServer(s -> {
+			if (HeldWaterEntity.of(player(s)).isEmpty()) throw new AssertionError("No held water after the first key");
+			SequenceInput.burn(player(s), SequenceInput.BurnReason.TIMEOUT);
+		});
+		ctx.waitTicks(3);
+		server.runOnServer(s -> {
+			if (HeldWaterEntity.of(player(s)).isPresent()) throw new AssertionError("Held water stayed after the sequence burned");
+		});
+
+		// Level 50: a bigger blob; firing a whip uses it (the whip leaves from your hands).
+		server.runCommand("elementals level 50 @a");
+		sp.getConnection().waitForClientboundPackets();
+		typeSequence(ctx, Abilities.WATER_WHIP);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(15);
+		ctx.takeScreenshot("elementals_held_50");
+		ctx.getInput().pressKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(2);
+		ctx.takeScreenshot("elementals_held_whip");
+		server.runOnServer(s -> {
+			if (HeldWaterEntity.of(player(s)).isPresent()) throw new AssertionError("Held water still there after firing");
+		});
+		ctx.waitTicks(15);
+
+		// The sequence decides the ability.
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			BendingData data = data(p);
+			List<BendKey> typo = List.of(BendKey.FIRST, BendKey.FIRST, BendKey.THIRD);
+			AbilityHandler.Match m = AbilityHandler.resolve(data, typo, p.getRandom()).orElseThrow();
+			if (m.correct() || m.ability() != Abilities.WATER_WHIP) throw new AssertionError("Typo Z Z C resolved to " + m);
+			AbilityHandler.Match ok = AbilityHandler.resolve(data, Abilities.WATER_BALL.sequence(), p.getRandom()).orElseThrow();
+			if (!ok.correct() || ok.ability() != Abilities.WATER_BALL) throw new AssertionError("Water Ball's sequence resolved to " + ok);
+			if (!data.learnedSkills().contains(Abilities.ICE_SPIKES.id())) {
+				AbilityHandler.Match unlearned = AbilityHandler.resolve(data, Abilities.ICE_SPIKES.sequence(), p.getRandom()).orElseThrow();
+				if (unlearned.correct()) throw new AssertionError("An unlearned ability's sequence counted as correct");
 			}
-			for (int i = 1; i < ability.sequence().size(); i++) ctx.getInput().pressKey(ModKeys.forBendKey(ability.sequence().get(i)));
-			ctx.waitTick();
-			ctx.getInput().pressKey(options -> options.keyAttack);
-			sp.getConnection().waitForServerboundPackets();
-			for (int i = 0; i < 3; i++) {
-				ctx.waitTicks(2);
-				ctx.takeScreenshot("elementals_orbit_" + name + "_" + i);
-			}
-			ctx.waitTicks(20);
-			server.runOnServer(s -> {
-				ServerPlayer p = player(s);
-				if (!p.level().getEntitiesOfClass(com.elementals.entity.WaterOrbitEntity.class, p.getBoundingBox().inflate(10)).isEmpty()) {
-					throw new AssertionError("The ring is still there after unspooling into " + name);
-				}
-			});
-		}
+		});
 		ctx.getInput().lookAt(0, 0);
-		server.runCommand("elementals level water_whip " + levels[0] + " @a");
-		server.runCommand("elementals level push_pull " + levels[1] + " @a");
+		server.runCommand("elementals level 20 @a");
+	}
+
+	/** Types an ability's sequence with the bending keys (there is no wheel: the sequence decides the ability). */
+	private static void typeSequence(ClientGameTestContext ctx, Ability ability) {
+		for (BendKey key : ability.sequence()) ctx.getInput().pressKey(ModKeys.forBendKey(key));
+		ctx.waitTick();
 	}
 
 	/** Screenshots of the water ball, and the spill wave running over a step up (stops) and into a trench (splashes, no puddle). */
 	private static void checkWaterLooks(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runCommand("elementals chi fill @a");
 		sp.getConnection().waitForClientboundPackets();
-		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_BALL));
 		ctx.waitTick();
 		ctx.getInput().pressKey(ModKeys.BEND_2);
 		ctx.getInput().pressKey(ModKeys.BEND_3);
@@ -966,7 +932,6 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 	private static void raiseWall(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runCommand("elementals chi fill @a");
 		sp.getConnection().waitForClientboundPackets();
-		ctx.runOnClient(mc -> ClientBending.select(Abilities.WATER_WALL));
 		ctx.waitTick();
 		ctx.getInput().pressKey(ModKeys.BEND_3);
 		ctx.getInput().pressKey(ModKeys.BEND_3);
@@ -1412,7 +1377,6 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 				}
 			}
 		});
-		ctx.runOnClient(mc -> ClientBending.select(Abilities.TUNNEL));
 		ctx.waitTick();
 		ctx.getInput().pressKey(ModKeys.BEND_3);
 		ctx.getInput().pressKey(ModKeys.BEND_2);

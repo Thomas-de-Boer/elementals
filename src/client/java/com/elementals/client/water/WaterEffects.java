@@ -72,7 +72,6 @@ public final class WaterEffects {
 			case DRIP -> drip(fx.from());
 			case ICE_CHIPS -> iceChips(fx.from(), Math.max(1, (int) fx.extra()));
 			case MELT -> MELTS.add(new Melt(now, fx.from()));
-			case RISE -> EFFECTS.add(new Rise(now, fx.from(), fx.to(), fx.extra()));
 			case ENCASE -> ENCASES.add(new Encase(now, fx.follow(), fx.extra()));
 		}
 	}
@@ -502,34 +501,6 @@ public final class WaterEffects {
 				double s = WaterLook.CUBE;
 				dripAt(new Vec3((x0 + RANDOM.nextInt(N) + 0.5) * s, (y0 + N * (1 - k)) * s, (z0 + RANDOM.nextInt(N) + 0.5) * s));
 			}
-			return true;
-		}
-	}
-
-	/**
-	 * Water rising out of its source in a short spout before an attack starts there (straight from the source).
-	 * The top grows up to the start point, then the column drains down into it.
-	 */
-	private static final class Rise extends Effect {
-		private final Vec3 from, to;
-		private final double seconds;
-
-		Rise(double start, Vec3 from, Vec3 to, double seconds) {
-			super(start);
-			this.from = from;
-			this.to = to;
-			this.seconds = seconds > 0 ? seconds : 0.2;
-		}
-
-		@Override
-		boolean draw(WaterVoxels v, double tau) {
-			if (tau > seconds + 0.25) return false;
-			double k = ease(tau / seconds), drain = tau > seconds ? ease((tau - seconds) / 0.25) : 0;
-			double[] a = {from.x, from.y, from.z};
-			double[] b = {from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, from.z + (to.z - from.z) * k};
-			v.tube(u -> new double[]{a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u}, drain, 1,
-					u -> WaterLook.PULL_TUBE_RADIUS * (1 + 0.3 * W * Math.sin(10 * u - 12 * tau)));
-			if (drain < 1) v.sphere(b[0], b[1], b[2], 0.3 * k * (1 - drain), W, start + tau);
 			return true;
 		}
 	}

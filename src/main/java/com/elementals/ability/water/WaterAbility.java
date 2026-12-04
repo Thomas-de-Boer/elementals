@@ -4,13 +4,12 @@ import com.elementals.Elementals;
 import com.elementals.ability.Ability;
 import com.elementals.ability.BendKey;
 import com.elementals.ability.PendingCasts;
-import com.elementals.bending.AbilityLevels;
+import com.elementals.bending.BendingAttachments;
 import com.elementals.bending.BendingStyle;
+import com.elementals.entity.HeldWaterEntity;
 import com.elementals.entity.ModEntities;
 import com.elementals.entity.SpillWaveEntity;
-import com.elementals.entity.WaterOrbitEntity;
 import com.elementals.water.WaterFxAnchor;
-import com.elementals.water.WaterFxKind;
 import com.elementals.water.WaterSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -28,13 +27,10 @@ import java.util.function.Consumer;
 
 /**
  * Base for water abilities. Every water ability needs a water source (see {@link WaterSource}); a held bucket is
- * emptied and the Water Pouch loses uses whenever chi is used. Where the attack comes from depends on the player's
- * level in the ability (see docs/Bending Styles/Water Abilities.md "Where the water comes from"):
- * <ul>
- *     <li>below 25: 50/50 via you (source, then you, then the attack) or straight from the source;</li>
- *     <li>25 to 30: a growing chance the water circles you, picked up on the first typed key ({@link WaterOrbitEntity});</li>
- *     <li>from 30: it always circles you.</li>
- * </ul>
+ * emptied and the Water Pouch loses uses whenever chi is used. One rule for where the water comes from (see
+ * docs/Bending Styles/Water Abilities.md "Where the water comes from"): the first typed key pulls the water to your
+ * hands ({@link HeldWaterEntity}), and every attack leaves from your hands when you fire.
+ * <p>
  * The wrong-sequence outcomes are shared: backfire hits you, miss is a harmless splash, random direction fires the
  * ability that way, spill sends a slowing wave of water out from you, weak is half strength.
  */
@@ -43,38 +39,22 @@ public abstract class WaterAbility extends Ability {
 	protected static final float BACKFIRE_DAMAGE = 2f;
 	protected static final float WEAK_STRENGTH = 0.5f;
 
-	/** How fast the water flies from its source, in blocks per second, and the travel time limits in ticks. */
+	/** Without held water (fired in the same tick, or /elementals cast): how fast the water flies from its source. */
 	private static final double WATER_SPEED = 20;
 	private static final int MIN_TRAVEL_TICKS = 3;
 	private static final int MAX_TRAVEL_TICKS = 10;
-	/** Straight from the source: the water rises out of it for this long first. */
-	private static final int RISE_TICKS = 4;
-
-	/** Where an attack comes from. */
-	public enum Route {
-		/** From the source to you, then the attack starts from you. */
-		VIA_YOU,
-		/** The attack starts at the source. */
-		DIRECT,
-		/** The attack comes out of the water circling you. */
-		ORBIT
-	}
 
 	/**
 	 * Where the attack starts.
 	 *
-	 * @param at      the point
-	 * @param route   how the water got there
+	 * @param at      the point (your hands: the bending point)
 	 * @param follows true if it sticks to the bender (their bending point) while the attack plays
 	 */
-	public record Origin(Vec3 at, Route route, boolean follows) {
+	public record Origin(Vec3 at, boolean follows) {
 	}
 
-	/** Tests only: always use this route (null = the normal choice). */
-	public static Route forcedRoute;
-
 	private final int pouchUses;
-	/** Where the water for the cast that is happening right now comes from (set in onChiUsed). */
+	/** Where the water for the cast that is happening right now comes from, when none was held (set in onChiUsed). */
 	private final Map<UUID, Vec3> pulled = new HashMap<>();
 
 	protected WaterAbility(String name, float chiCost, int pouchUses, List<BendKey> sequence, boolean requiresLearning) {
@@ -91,81 +71,51 @@ public abstract class WaterAbility extends Ability {
 	 *
 	 * @param direction unit vector to fire in (the look direction, or a random one)
 	 * @param strength  1 normally, {@link #WEAK_STRENGTH} for the weak version (the level is applied by each ability)
-	 * @param origin    where the attack starts (the bending point, the source or the circling water)
+	 * @param origin    where the attack starts (your hands)
 	 */
 	protected abstract void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin);
 
-	/** False if this cast doesn't pick up any water (Freeze aimed at water: it freezes where you aim). */
-	protected boolean pullsWater(ServerPlayer player) {
-		return true;
-	}
-
-	/** Where the water always flies straight to from the source (Freeze on a mob), or null for the normal routes. */
-	protected Vec3 straightTo(ServerPlayer player) {
-		return null;
-	}
-
-	/** False if this ability never uses circling water (Freeze). */
-	/** How the circling water leaves the ring into this attack (see docs: Water Abilities, From the ring into the attack). */
-	protected WaterOrbitEntity.Exit ringExit() {
-		return WaterOrbitEntity.Exit.UNSPOOL;
-	}
-
-	protected boolean usesOrbit() {
-		return true;
-	}
-
-	/** True if this ability always comes via you (Push &amp; Pull: the wave starts at your feet). */
-	protected boolean alwaysViaYou() {
-		return false;
-	}
-
 	@Override
 	protected boolean canFire(ServerPlayer player) {
-		if (!pullsWater(player) || WaterOrbitEntity.of(player).isPresent() || WaterSource.find(player, pouchUses).isPresent()) return true;
+		if (HeldWaterEntity.of(player).isPresent() || WaterSource.find(player, pouchUses).isPresent()) return true;
 		player.sendOverlayMessage(Component.translatable("message.elementals.no_water"));
 		return false;
 	}
 
-	// ---- the circling water ----
+	// ---- the held water ----
 
-	/** The first key of a sequence: at a high enough level the water is picked up and starts circling you. */
-	@Override
-	public void onTypingStarted(ServerPlayer player) {
-		if (!usesOrbit() || WaterOrbitEntity.of(player).isPresent()) return;
-		double chance = AbilityLevels.circleChance(level(player));
-		if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
-		WaterSource.find(player, pouchUses).ifPresent(found -> WaterOrbitEntity.start(player, found, level(player)));
+	/**
+	 * The first key of any sequence (the ability isn't known yet): the water is pulled from the nearest source to the
+	 * hands. Bigger and faster with the bender level. No chi; a bucket or the pouch is only used when firing.
+	 */
+	public static void pullToHands(ServerPlayer player) {
+		if (HeldWaterEntity.of(player).isPresent()) return;
+		WaterSource.find(player, 1).ifPresent(found -> HeldWaterEntity.start(player, found, BendingAttachments.get(player).level()));
 	}
 
-	/** The sequence ended without using the circling water (burned, or nothing happened): it falls and splashes. */
-	@Override
-	public void onTypingEnded(ServerPlayer player) {
-		WaterOrbitEntity.of(player).ifPresent(WaterOrbitEntity::drop);
+	/** The sequence ended without an attack using the held water (burned, or nothing happened): it drops and splashes. */
+	public static void dropHeld(ServerPlayer player) {
+		HeldWaterEntity.of(player).ifPresent(HeldWaterEntity::drop);
 	}
 
-	// ---- where the water comes from ----
+	// ---- where the attack starts ----
 
 	/** What {@link #streamTarget} sticks to while the water is on its way (it follows the bender). */
 	protected WaterFxAnchor streamAnchor() {
 		return WaterFxAnchor.BENDING_POINT;
 	}
 
-	/**
-	 * Where the water from the source flies to when it comes via you. Default: to you, at the bending point below
-	 * your view. The Water Wall sends it straight to the wall.
-	 */
+	/** Where the water flies to from your hands before the attack: nowhere by default; the Water Wall's wall. */
 	protected Vec3 streamTarget(ServerPlayer player) {
 		return WaterSource.bendingPoint(player);
 	}
 
 	@Override
 	protected void onChiUsed(ServerPlayer player) {
-		if (!pullsWater(player)) return;
-		// Circling water: its source is used up now (a bucket or the pouch), the water is already here.
-		Optional<WaterOrbitEntity> orbit = WaterOrbitEntity.of(player);
-		if (orbit.isPresent()) {
-			WaterSource.useUp(player, orbit.get().sourceKind(), pouchUses);
+		// Held water: its source is used up now (a bucket or the pouch), the water is already here.
+		Optional<HeldWaterEntity> held = HeldWaterEntity.of(player);
+		if (held.isPresent()) {
+			WaterSource.useUp(player, held.get().sourceKind(), pouchUses);
 			return;
 		}
 		Optional<WaterSource.Found> source = WaterSource.find(player, pouchUses);
@@ -175,58 +125,29 @@ public abstract class WaterAbility extends Ability {
 	}
 
 	/**
-	 * Runs {@code action} when the water is where the attack starts: right away out of the circling water, after a
-	 * short spout straight from the source, or after the stream from the source to you (or the wall).
+	 * Runs {@code action} when the water is in your hands: right away when it is held (after the rest of its flight if
+	 * it is still on its way), otherwise after a stream from the source. The Water Wall first streams it on to the wall.
 	 */
-	private void whenWaterReady(ServerPlayer player, boolean allowDirect, Consumer<Origin> action) {
-		ServerLevel level = player.level();
-		// Abilities that don't use the circling water (Freeze): if there is some, it just drops.
-		if (!usesOrbit()) WaterOrbitEntity.of(player).ifPresent(WaterOrbitEntity::drop);
-		if (!pullsWater(player)) {
-			// Nothing to pick up: it happens right where you aim.
-			action.accept(new Origin(WaterSource.bendingPoint(player), Route.VIA_YOU, true));
-			return;
-		}
-		Vec3 straight = straightTo(player);
-		if (straight != null) {
-			Vec3 src = pulled.remove(player.getUUID());
-			if (src == null) {
-				action.accept(new Origin(straight, Route.DIRECT, false));
-			} else {
-				stream(player, src, straight, WaterFxAnchor.NONE, p -> action.accept(new Origin(straight, Route.DIRECT, false)));
-			}
-			return;
-		}
-		Optional<WaterOrbitEntity> orbit = WaterOrbitEntity.of(player);
+	private void whenWaterReady(ServerPlayer player, boolean attack, Consumer<ServerPlayer> action) {
+		Optional<HeldWaterEntity> held = HeldWaterEntity.of(player);
 		Vec3 from = pulled.remove(player.getUUID());
-		if (orbit.isPresent()) {
-			Vec3 at = orbit.get().take(player.getLookAngle(), ringExit());
-			if (streamAnchor() == WaterFxAnchor.WALL) {
-				// From the circling water to the wall.
-				stream(player, at, streamTarget(player), WaterFxAnchor.WALL, p -> action.accept(new Origin(at, Route.ORBIT, false)));
+		Consumer<ServerPlayer> atHands = p -> {
+			if (attack && streamAnchor() == WaterFxAnchor.WALL) {
+				// From your hands on to the wall (not for failures: they happen at your hands).
+				stream(p, WaterSource.bendingPoint(p), streamTarget(p), WaterFxAnchor.WALL, action);
 			} else {
-				action.accept(new Origin(at, Route.ORBIT, false));
+				action.accept(p);
 			}
-			return;
+		};
+		if (held.isPresent()) {
+			int left = held.get().take();
+			if (left <= 0) atHands.accept(player);
+			else PendingCasts.schedule(player, left, atHands);
+		} else if (from == null) {
+			atHands.accept(player);
+		} else {
+			stream(player, from, WaterSource.bendingPoint(player), WaterFxAnchor.BENDING_POINT, atHands);
 		}
-		if (from == null) {
-			action.accept(new Origin(WaterSource.bendingPoint(player), Route.VIA_YOU, true));
-			return;
-		}
-		if (streamAnchor() == WaterFxAnchor.WALL) {
-			stream(player, from, streamTarget(player), WaterFxAnchor.WALL, p -> action.accept(new Origin(from, Route.DIRECT, false)));
-			return;
-		}
-		boolean direct = forcedRoute != null ? forcedRoute == Route.DIRECT : player.getRandom().nextBoolean();
-		if (allowDirect && !alwaysViaYou() && direct) {
-			// Straight from the source: the water rises out of it, then the attack starts there.
-			// About half a block above the water's surface (the source point is the middle of the water block).
-			Vec3 at = from.add(0, 1.1, 0);
-			WaterFx.play(level, WaterFxKind.RISE, from, at, RISE_TICKS / 20f);
-			PendingCasts.schedule(player, RISE_TICKS, p -> action.accept(new Origin(at, Route.DIRECT, false)));
-			return;
-		}
-		stream(player, from, streamTarget(player), streamAnchor(), p -> action.accept(new Origin(WaterSource.bendingPoint(p), Route.VIA_YOU, true)));
 	}
 
 	private void stream(ServerPlayer player, Vec3 from, Vec3 target, WaterFxAnchor anchor, Consumer<ServerPlayer> action) {
@@ -235,40 +156,30 @@ public abstract class WaterAbility extends Ability {
 		PendingCasts.schedule(player, ticks, action);
 	}
 
+	private static Origin hands(ServerPlayer player) {
+		return new Origin(WaterSource.bendingPoint(player), true);
+	}
+
 	// Every outcome that used chi waits for the water. The look direction is read when it is ready.
 
 	@Override
 	protected final void onSuccess(ServerPlayer player) {
-		whenWaterReady(player, true, o -> cast(player, player.getLookAngle(), 1f, o));
+		whenWaterReady(player, true, p -> cast(p, p.getLookAngle(), 1f, hands(p)));
 	}
 
 	@Override
 	protected final void onWeak(ServerPlayer player) {
-		whenWaterReady(player, true, o -> cast(player, player.getLookAngle(), WEAK_STRENGTH, o));
+		whenWaterReady(player, true, p -> cast(p, p.getLookAngle(), WEAK_STRENGTH, hands(p)));
 	}
 
 	@Override
 	protected final void onRandomDirection(ServerPlayer player, Vec3 direction) {
-		whenWaterReady(player, true, o -> cast(player, direction, 1f, o));
-	}
-
-	/** Failures come to you (or out of the circling water). */
-	private void toYouThen(ServerPlayer player, Consumer<ServerPlayer> action) {
-		Optional<WaterOrbitEntity> orbit = WaterOrbitEntity.of(player);
-		Vec3 from = pulled.remove(player.getUUID());
-		if (orbit.isPresent()) {
-			orbit.get().take(player.getLookAngle(), WaterOrbitEntity.Exit.UNSPOOL);
-			action.accept(player);
-		} else if (from == null) {
-			action.accept(player);
-		} else {
-			stream(player, from, WaterSource.bendingPoint(player), WaterFxAnchor.BENDING_POINT, action);
-		}
+		whenWaterReady(player, true, p -> cast(p, direction, 1f, hands(p)));
 	}
 
 	@Override
 	protected final void onBackfire(ServerPlayer player) {
-		toYouThen(player, this::backfire);
+		whenWaterReady(player, false, this::backfire);
 	}
 
 	/** The backfire effect: it hits you. Abilities can change it (Freeze freezes you instead). */
@@ -280,7 +191,7 @@ public abstract class WaterAbility extends Ability {
 
 	@Override
 	protected final void onMiss(ServerPlayer player) {
-		toYouThen(player, p -> {
+		whenWaterReady(player, false, p -> {
 			Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(2));
 			WaterFx.splash(p.level(), at, 15);
 		});
@@ -288,7 +199,7 @@ public abstract class WaterAbility extends Ability {
 
 	@Override
 	protected final void onSpill(ServerPlayer player) {
-		toYouThen(player, p -> {
+		whenWaterReady(player, false, p -> {
 			ServerLevel level = p.level();
 			SpillWaveEntity wave = new SpillWaveEntity(ModEntities.SPILL_WAVE, level);
 			wave.setPos(p.getX(), p.getY(), p.getZ());
@@ -299,6 +210,6 @@ public abstract class WaterAbility extends Ability {
 
 	@Override
 	protected final void onFizzle(ServerPlayer player) {
-		toYouThen(player, p -> WaterFx.drip(p.level(), WaterSource.bendingPoint(p)));
+		whenWaterReady(player, false, p -> WaterFx.drip(p.level(), WaterSource.bendingPoint(p)));
 	}
 }

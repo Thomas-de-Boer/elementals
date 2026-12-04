@@ -5,7 +5,10 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.resources.Identifier;
+import com.elementals.ability.water.WaterAbility;
+import com.elementals.bending.BendingAttachments;
+import com.elementals.bending.BendingData;
+import com.elementals.bending.BendingStyle;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -14,12 +17,11 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Server side: the ability each player selected and the keys they typed so far.
- * You type the sequence first, then left click to fire it. Until then it can be "burned" (lost).
+ * Server side: the keys each player typed so far. You type the sequence first, then left click to fire it; the
+ * sequence decides the ability (there is no wheel). The first key pulls water to a waterbender's hands. Until then it can be "burned" (lost).
  * Kept on the server so a modified client can't skip the burns. See docs/Mechanics/Controls.md.
  */
 public final class SequenceInput {
@@ -31,7 +33,6 @@ public final class SequenceInput {
 	}
 
 	private static final class State {
-		Identifier selected;
 		final List<BendKey> keys = new ArrayList<>();
 		int lastKeyTick;
 	}
@@ -56,52 +57,41 @@ public final class SequenceInput {
 		return STATES.computeIfAbsent(player.getUUID(), id -> new State());
 	}
 
-	/** Selecting a different ability burns the typed keys. */
-	public static void select(ServerPlayer player, Optional<Identifier> ability) {
-		State state = state(player);
-		Identifier id = ability.orElse(null);
-		if ((id == null || !id.equals(state.selected)) && !state.keys.isEmpty()) {
-			state.keys.clear();
-			ended(player, state.selected);
-		}
-		state.selected = id;
-	}
-
 	public static void press(ServerPlayer player, BendKey key) {
 		State state = state(player);
-		if (state.selected == null || state.keys.size() >= Ability.MAX_SEQUENCE_LENGTH) return;
+		BendingData data = BendingAttachments.get(player);
+		if (data.style().isEmpty() || state.keys.size() >= Ability.MAX_SEQUENCE_LENGTH) return;
 		state.keys.add(key);
 		state.lastKeyTick = player.level().getServer().getTickCount();
 		if (state.keys.size() == 1) {
-			Ability ability = Abilities.get(state.selected);
-			if (ability != null && ability.isAvailableTo(com.elementals.bending.BendingAttachments.get(player))) ability.onTypingStarted(player);
+			// Whatever is typed (right or wrong): water comes to a waterbender's hands.
+			if (data.style().get() == BendingStyle.WATER) WaterAbility.pullToHands(player);
 		}
 	}
 
 	public static void fire(ServerPlayer player) {
 		State state = state(player);
-		if (state.selected == null || state.keys.isEmpty()) return;
+		if (state.keys.isEmpty()) return;
 		List<BendKey> keys = List.copyOf(state.keys);
 		state.keys.clear();
-		AbilityHandler.perform(player, state.selected, keys);
-		ended(player, state.selected);
+		AbilityHandler.perform(player, keys);
+		ended(player);
 	}
 
-	/** Loses the typed keys. The selected ability stays. Tells the client unless the client asked for it. */
+	/** Loses the typed keys. Tells the client unless the client asked for it. */
 	public static void burn(ServerPlayer player, BurnReason reason) {
 		State state = STATES.get(player.getUUID());
 		if (state == null || state.keys.isEmpty()) return;
 		state.keys.clear();
-		ended(player, state.selected);
+		ended(player);
 		if (reason != BurnReason.CLIENT && ServerPlayNetworking.canSend(player, ModNetworking.SequenceBurned.TYPE)) {
 			ServerPlayNetworking.send(player, new ModNetworking.SequenceBurned(reason));
 		}
 	}
 
-	/** Tells the ability its typed sequence is over (what it picked up while typing is used or dropped). */
-	private static void ended(ServerPlayer player, Identifier selected) {
-		Ability ability = selected == null ? null : Abilities.get(selected);
-		if (ability != null) ability.onTypingEnded(player);
+	/** The typed sequence is over: water still held (not used by an attack) drops. */
+	private static void ended(ServerPlayer player) {
+		WaterAbility.dropHeld(player);
 	}
 
 	private static void tick(MinecraftServer server) {

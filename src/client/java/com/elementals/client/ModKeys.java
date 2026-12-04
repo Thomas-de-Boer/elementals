@@ -11,7 +11,6 @@ public final class ModKeys {
 	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Elementals.id("bending"));
 
 	/** Hold to open the ability wheel. */
-	public static final KeyMapping ABILITY_WHEEL = register("ability_wheel", InputConstants.KEY_R);
 	public static final KeyMapping BEND_1 = register("bend_1", InputConstants.KEY_Z);
 	public static final KeyMapping BEND_2 = register("bend_2", InputConstants.KEY_X);
 	public static final KeyMapping BEND_3 = register("bend_3", InputConstants.KEY_C);
