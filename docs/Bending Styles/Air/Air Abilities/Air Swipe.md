@@ -12,7 +12,7 @@ A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
 - Walls stop the part of the arc that hits them; the rest of the arc goes on around them (see [[Air Abilities#Air and walls]]).
 
 ## How it looks
-- A thin curved band of air wisps sweeping from one side to the other.
+- **Remake (decided 2026-12-04):** one **thick, bright crescent** blade of air sweeping out, leaving a fading trail, with **dust kicked up** from the ground below it.
 
 ## Failures
 - **Weak version:** half the range and half the damage.

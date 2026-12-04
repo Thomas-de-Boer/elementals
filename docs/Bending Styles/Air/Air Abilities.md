@@ -40,7 +40,13 @@ Each one is learned from its own [[Skill Books|skill book]].
 Decided 2026-12-04: **everything grows with the ability level** (see [[Ability Levels]]), fast at the first levels and slower later (the same curve as the strength). The numbers in the tables are level 1 to level 50. Damage and push grow from about 37% to 100%; ranges and sizes as written per ability.
 
 ## Shared look
-**Status:** built (2026-12-04).
+**Remake (decided 2026-12-04):** the first look was underwhelming ("everything just looks kinda meh", earth looks better). The redo is **bigger and brighter**:
+- **More wisps, longer trails, brighter and less see-through** than the first version. The tornadoes stay **fairly see-through**.
+- **Impact bursts:** a visible burst of dense air (a ring or puff) where an attack hits.
+- **Dust and leaves:** where air passes low over the ground it kicks up bits of that ground (dust, grass, leaves).
+- Each ability's own look is in its note.
+
+The first version (still the base):
 - **Voxel wisps.** Air is drawn with small cubes on the same 1/8-block grid as water and earth (see [[Water Rendering]]), but **faint, pale and see-through**, in streaks and spirals, and they **fade out quickly**.
 - **Nothing at your hands while typing.** Unlike water, nothing shows when you type the first key. The attack comes out of your hands when you click.
 

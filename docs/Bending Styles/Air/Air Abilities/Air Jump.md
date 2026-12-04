@@ -12,7 +12,7 @@ A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
 - **No fall damage** from the landing right after the jump.
 
 ## How it looks
-- A ring of air wisps bursts out from your feet as you take off.
+- **Remake (decided 2026-12-04):** a **big ring** of air and a **burst of dust** from the ground at your feet as you take off, and **wind streaks trailing** behind you while you fly.
 
 ## Failures
 - **Weak version:** half the height and distance.

@@ -13,7 +13,7 @@ A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
 - Walls stop it (see [[Air Abilities#Air and walls]]).
 
 ## How it looks
-- A short streak of air wisps (see [[Air Abilities#Shared look]]) shooting forward, with a puff where it hits.
+- **Remake (decided 2026-12-04):** a dense **swirling ball of air** with a long trail behind it, flying to the target, and **bursting into a ring** where it hits (see [[Air Abilities#Shared look]]).
 
 ## Failures
 - **Weak version:** half the damage and half the knockback.
