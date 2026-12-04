@@ -16,11 +16,15 @@ S
 ## Gliding (airbenders only)
 - With the staff in your hand, **press space while falling** and the wings open: you glide like with an elytra, steered by looking.
 - When you land it folds back into a staff.
-- **Boost:** press space while gliding for a gust that pushes you forward. It costs [[Chi]] and has a cooldown (suggested: **10 chi, 3 seconds**).
+- **Boost:** press space while gliding for a gust that pushes you forward. It costs [[Chi]] and has a cooldown (suggested: **10 chi, 3 seconds**). The cooldown shows on the staff in your hotbar, like an ender pearl's. The space press that opens the wings is not a boost.
+
+## How it looks
+- **In your hand and inventory:** a diagonal wooden staff with the orange cloth folded along its top and red caps.
+- **Gliding:** the glider opens on your back: the staff along your body, wide orange cloth wings with wooden ribs and red edges, and a small tail. Everyone sees it.
 
 ## Weapon (airbenders only)
 - Hits with **extra reach** and **extra knockback**, but **low damage**.
-- Each hit is a small **area hit** in front of you, so it's easy to hit someone. It looks like air bent from the staff (wisps, see [[Air Abilities#Shared look]]).
+- Each hit is a small **area hit** in front of you, so it's easy to hit someone. It looks like air bent from the staff (wisps, see [[Air Abilities#Shared look]]). It goes off on every left click with the staff, also when you click at nothing, at most about twice a second. Blocks and walls in the way stop it.
 - Suggested: **2 hearts**, **1.5 blocks** more reach, knockback like Knockback II, hits everyone in a cone about **1.5 blocks wide** in front.
 
 ## Other players

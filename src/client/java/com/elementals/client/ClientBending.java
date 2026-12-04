@@ -67,7 +67,10 @@ public final class ClientBending {
 	 */
 	public static boolean onAttackClick() {
 		if (typed.isEmpty() && catchWall(Minecraft.getInstance())) return true;
-		if (typed.isEmpty()) return holdAfterFire;
+		if (typed.isEmpty()) {
+			if (!holdAfterFire) GliderStaffClient.onSwing(Minecraft.getInstance());
+			return holdAfterFire;
+		}
 		typed.clear();
 		holdAfterFire = true;
 		ClientPlayNetworking.send(ModNetworking.FireAbility.INSTANCE);

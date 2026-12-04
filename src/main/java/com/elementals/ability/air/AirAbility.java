@@ -78,7 +78,7 @@ public abstract class AirAbility extends Ability {
 		player.hurtServer(level, player.damageSources().magic(), BACKFIRE_DAMAGE);
 		Vec3 back = player.getLookAngle().scale(-1);
 		player.push(back.x * 0.8, 0.3, back.z * 0.8);
-		player.needsSync = true;
+		com.elementals.air.Motion.sync(player);
 		AirFx.puff(level, player.getEyePosition(), 14);
 	}
 
@@ -106,7 +106,7 @@ public abstract class AirAbility extends Ability {
 				double push = SPILL_PUSH * (1 - 0.5 * d / SPILL_RADIUS);
 				e.push(away.x * push, 0.4, away.z * push);
 			}
-			e.needsSync = true;
+			com.elementals.air.Motion.sync(e);
 		}
 	}
 

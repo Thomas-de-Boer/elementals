@@ -31,9 +31,14 @@ Earthbenders get 3 earth pages instead:
 10. The 4 [[Earth Abilities#Starter abilities|starter abilities]] and their sequences.
 11. More moves come from [[Skill Books]] (mineshafts, dungeons, strongholds).
 
-The style pages (water or earth) are added when the book is opened, depending on your style, so an old copy also shows them.
+Airbenders get 3 air pages instead:
+9. Air: you need nothing nearby, but you can't bend underwater. How to glide with the [[Glider Staff]] and boost.
+10. The 3 [[Air Abilities#Starter abilities|starter abilities]] and their sequences.
+11. More moves come from [[Skill Books]] (desert pyramids, jungle temples). A lost staff is crafted from sticks and wool.
+
+The style pages (water, earth or air) are added when the book is opened, depending on your style, so an old copy also shows them.
 
 The text lives in the English language datagen (`EnglishLanguageProvider`), so it can be edited there.
 
 ## Later
-- **Style tutorial** for fire and air, like the water and earth pages above.
+- **Style tutorial** for fire, like the water, earth and air pages above.

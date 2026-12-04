@@ -225,6 +225,30 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: space while gliding with the Glider Staff: a boost. See docs/Items/Glider Staff.md. */
+	public record GliderBoost() implements CustomPacketPayload {
+		public static final GliderBoost INSTANCE = new GliderBoost();
+		public static final Type<GliderBoost> TYPE = new Type<>(Elementals.id("glider_boost"));
+		public static final StreamCodec<ByteBuf, GliderBoost> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<GliderBoost> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: left click with the Glider Staff (hitting something or not): the air hit in front. */
+	public record StaffSwing() implements CustomPacketPayload {
+		public static final StaffSwing INSTANCE = new StaffSwing();
+		public static final Type<StaffSwing> TYPE = new Type<>(Elementals.id("staff_swing"));
+		public static final StreamCodec<ByteBuf, StaffSwing> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<StaffSwing> type() {
+			return TYPE;
+		}
+	}
+
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().register(OpenStylePicker.TYPE, OpenStylePicker.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SequenceBurned.TYPE, SequenceBurned.CODEC);
@@ -240,6 +264,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(ReleaseFire.TYPE, ReleaseFire.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ToggleIce.TYPE, ToggleIce.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CatchWall.TYPE, CatchWall.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GliderBoost.TYPE, GliderBoost.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(StaffSwing.TYPE, StaffSwing.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStyle.TYPE, (payload, context) -> chooseFirstStyle(context.player(), payload.style()));
 		ServerPlayNetworking.registerGlobalReceiver(PressBendKey.TYPE, (payload, context) -> SequenceInput.press(context.player(), payload.key()));
@@ -256,6 +282,8 @@ public final class ModNetworking {
 			WaterWallEntity.toggleIce(context.player());
 		});
 		ServerPlayNetworking.registerGlobalReceiver(CatchWall.TYPE, (payload, context) -> WaterWallEntity.startHolding(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(GliderBoost.TYPE, (payload, context) -> com.elementals.item.GliderStaffItem.boost(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(StaffSwing.TYPE, (payload, context) -> com.elementals.item.GliderStaffItem.swing(context.player()));
 
 		// First join: a player without a style must choose one.
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> openPickerIfNeeded(handler.getPlayer()));
@@ -300,5 +328,6 @@ public final class ModNetworking {
 		BendingAttachments.set(player, data.withStyle(Optional.of(style)));
 		Chi.fill(player);
 		ModItems.giveBendingBasicsOnce(player);
+		if (style == BendingStyle.AIR) com.elementals.item.GliderStaffItem.giveIfMissing(player);
 	}
 }

@@ -64,7 +64,7 @@ public final class AirSwipeAbility extends AirAbility {
 				e.hurtServer(level, p.damageSources().playerAttack(p), damage);
 				Vec3 away = WaterFx.flat(rel, p);
 				e.push(away.x * push, lift, away.z * push);
-				e.needsSync = true;
+				com.elementals.air.Motion.sync(e);
 				if (ability != null) AbilityLevels.hit(p, ability);
 			});
 		}

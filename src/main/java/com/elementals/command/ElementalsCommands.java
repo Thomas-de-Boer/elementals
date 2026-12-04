@@ -181,6 +181,7 @@ public final class ElementalsCommands {
 
 	private static void setStyle(ServerPlayer player, Optional<BendingStyle> style) {
 		BendingAttachments.set(player, BendingAttachments.get(player).withStyle(style));
+		if (style.equals(Optional.of(BendingStyle.AIR))) com.elementals.item.GliderStaffItem.giveIfMissing(player);
 		if (style.isEmpty()) ModNetworking.openPickerIfNeeded(player);
 	}
 

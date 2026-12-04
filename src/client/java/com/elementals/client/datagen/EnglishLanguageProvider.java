@@ -113,6 +113,7 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 
 		// Water Pouch
 		b.add(ModItems.WATER_POUCH, "Water Pouch");
+		b.add(ModItems.GLIDER_STAFF, "Glider Staff");
 
 		// Skill books (text pages: SkillBookItem.TEXT_PAGES, then the hint page)
 		b.add(ModItems.FREEZE_BOOK, "Skill Book: Freeze");

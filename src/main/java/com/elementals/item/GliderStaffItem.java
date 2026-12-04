@@ -1,0 +1,122 @@
+package com.elementals.item;
+
+import com.elementals.ability.air.AirFx;
+import com.elementals.bending.BendingAttachments;
+import com.elementals.bending.BendingStyle;
+import com.elementals.chi.Chi;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Glider Staff: a wooden staff that opens into a glider, like Aang's. Every airbender gets one when they choose air.
+ * For an airbender holding it: press space while falling to glide like with an elytra, space while gliding for a
+ * boost (chi and a cooldown), and its hits reach further and hit everyone in a narrow cone in front with extra
+ * knockback but low damage. For anyone else it's just a stick. See docs/Items/Glider Staff.md.
+ */
+public class GliderStaffItem extends Item {
+	/** Boost: chi, cooldown (ticks) and how hard it pushes (suggested). */
+	public static final float BOOST_CHI = 10;
+	public static final int BOOST_COOLDOWN = 3 * 20;
+	private static final double BOOST_SPEED = 1.1, MAX_SPEED = 2.6;
+	/** Weapon: damage, reach, cone width, knockback, and the time between swings (suggested). */
+	private static final float HIT_DAMAGE = 4;
+	private static final double HIT_REACH = 3 + 1.5, HIT_HALF_WIDTH = 0.75, HIT_PUSH = 1.0, HIT_LIFT = 0.35;
+	private static final int SWING_TICKS = 12;
+
+	private static final Map<UUID, Integer> LAST_SWING = new HashMap<>();
+
+	public GliderStaffItem(Properties properties) {
+		super(properties);
+	}
+
+	public static boolean isAirbender(Player player) {
+		return BendingAttachments.get(player).style().equals(Optional.of(BendingStyle.AIR));
+	}
+
+	/** The staff in either hand, or an empty stack. */
+	public static ItemStack heldStaff(Player player) {
+		for (InteractionHand hand : InteractionHand.values()) {
+			ItemStack stack = player.getItemInHand(hand);
+			if (stack.getItem() instanceof GliderStaffItem) return stack;
+		}
+		return ItemStack.EMPTY;
+	}
+
+	/** True if this player may glide with a staff: an airbender holding one. */
+	public static boolean canGlide(Player player) {
+		return !heldStaff(player).isEmpty() && isAirbender(player);
+	}
+
+	/** Gives the staff to a new airbender, unless they already have one. */
+	public static void giveIfMissing(ServerPlayer player) {
+		if (player.getInventory().contains(s -> s.getItem() instanceof GliderStaffItem)) return;
+		ModItems.give(player, new ItemStack(ModItems.GLIDER_STAFF));
+	}
+
+	/** Space while gliding: a gust pushes you forward where you look. Costs chi and has a cooldown. */
+	public static void boost(ServerPlayer player) {
+		ItemStack staff = heldStaff(player);
+		if (!player.isFallFlying() || staff.isEmpty() || !isAirbender(player) || player.getCooldowns().isOnCooldown(staff)) return;
+		if (!Chi.tryUse(player, BOOST_CHI)) {
+			player.sendOverlayMessage(Component.translatable("message.elementals.not_enough_chi"));
+			return;
+		}
+		Vec3 look = player.getLookAngle();
+		Vec3 v = player.getDeltaMovement().add(look.scale(BOOST_SPEED));
+		if (v.length() > MAX_SPEED) v = v.normalize().scale(MAX_SPEED);
+		player.setDeltaMovement(v);
+		com.elementals.air.Motion.sync(player);
+		player.getCooldowns().addCooldown(staff, BOOST_COOLDOWN);
+		Vec3 behind = player.position().add(0, 0.5, 0);
+		AirFx.streak(player.level(), behind.add(look.scale(1.5)), behind.subtract(look.scale(4)), 0.3f);
+	}
+
+	/**
+	 * An airbender swings the staff (left click, hitting something or not): everyone in a narrow cone in front, up to
+	 * the staff's reach, is hit with low damage and extra knockback, drawn as air bent from the staff.
+	 */
+	public static void swing(ServerPlayer player) {
+		if (!(player.getMainHandItem().getItem() instanceof GliderStaffItem) || !isAirbender(player)) return;
+		ServerLevel level = player.level();
+		int now = level.getServer().getTickCount();
+		Integer last = LAST_SWING.get(player.getUUID());
+		if (last != null && now - last < SWING_TICKS) return;
+		LAST_SWING.put(player.getUUID(), now);
+
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getLookAngle();
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(HIT_REACH + 1),
+				e -> e != player && e.isAlive() && !e.isSpectator() && !e.isAlliedTo(player))) {
+			Vec3 c = e.getBoundingBox().getCenter();
+			Vec3 rel = c.subtract(eye);
+			double along = rel.dot(look);
+			if (along < 0 || along > HIT_REACH + e.getBbWidth() / 2) continue;
+			// Distance from the line you look along, measured to the edge of the mob.
+			double off = rel.subtract(look.scale(along)).length() - e.getBbWidth() / 2;
+			if (off > HIT_HALF_WIDTH + 0.4 * e.getBbHeight() / 2) continue;
+			if (level.clip(new ClipContext(eye, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
+			if (com.elementals.entity.AttackBlocker.frontHit(level, eye, c).isPresent()) continue;
+			e.hurtServer(level, player.damageSources().playerAttack(player), HIT_DAMAGE);
+			Vec3 away = com.elementals.ability.water.WaterFx.flat(look, player);
+			e.push(away.x * HIT_PUSH, HIT_LIFT, away.z * HIT_PUSH);
+			com.elementals.air.Motion.sync(e);
+		}
+		AirFx.play(level, com.elementals.air.AirFxKind.STREAK, eye.add(look.scale(0.8)).add(0, -0.3, 0),
+				eye.add(look.scale(HIT_REACH)).add(0, -0.3, 0), 0.12f);
+		AirFx.whoosh(level, eye, 1.5f);
+	}
+}

@@ -51,7 +51,7 @@ public final class AirBlastAbility extends AirAbility {
 			Vec3 away = WaterFx.flat(direction, p);
 			double push = PUSH * strength * power;
 			e.push(away.x * push, LIFT * strength, away.z * push);
-			e.needsSync = true;
+			com.elementals.air.Motion.sync(e);
 			AirFx.puff(level, e.getBoundingBox().getCenter(), 10);
 			AbilityLevels.hit(p, this);
 		});

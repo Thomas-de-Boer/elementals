@@ -56,13 +56,13 @@ public final class AirSuctionAbility extends AirAbility {
 		double dist = to.length();
 		if (dist < 0.6) {
 			e.setDeltaMovement(e.getDeltaMovement().scale(0.2));
-			e.needsSync = true;
+			com.elementals.air.Motion.sync(e);
 			return;
 		}
 		Vec3 v = to.scale(Math.min(PULL_SPEED, dist * 0.5) / dist);
 		e.setDeltaMovement(v.x, v.y + 0.08, v.z);
 		e.resetFallDistance();
-		e.needsSync = true;
+		com.elementals.air.Motion.sync(e);
 		PendingCasts.schedule(player, 1, p -> pull(p, e, fixed, tick + 1));
 	}
 

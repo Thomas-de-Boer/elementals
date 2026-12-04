@@ -32,6 +32,9 @@ public final class ModItems {
 	public static final Item WATER_POUCH = register("water_pouch", WaterPouchItem::new,
 			new Item.Properties().stacksTo(1).component(ModComponents.POUCH_USES, WaterPouch.MAX_USES));
 
+	/** Glider Staff: given to airbenders, glides and hits with air. See docs/Items/Glider Staff.md. */
+	public static final Item GLIDER_STAFF = register("glider_staff", GliderStaffItem::new, new Item.Properties().stacksTo(1));
+
 	/** Skill books, one per book ability. See docs/Items/Skill Books.md. */
 	public static final SkillBookItem FREEZE_BOOK = skillBook(Abilities.FREEZE);
 	public static final SkillBookItem ICE_WALL_BOOK = skillBook(Abilities.ICE_WALL);

@@ -76,16 +76,16 @@ Not in Phase 3: [[Lava Bending]] and the earth lesser specials ([[Metal Bending]
 
 ## Phase 4: Air bending
 See [[Air Bending]], [[Air Abilities]] and [[Glider Staff]].
-Status: **being built** (planned 2026-12-04).
+Status: **built** (2026-12-04). Still to do: play-test air by hand and tune the suggested numbers.
 
 1. **Docs:** write down all Phase 4 decisions. Done (the numbers are suggested starting values).
-2. **Air base and look:** no source, no bending underwater, the voxel wisps.
-3. **Starter abilities:** [[Air Blast]], [[Air Swipe]], [[Air Jump]].
-4. **Book abilities:** [[Tornado]], [[Air Suction]], [[Tornado Shield]], each with its own [[Skill Books|skill book]].
-5. **[[Glider Staff]]:** given when you choose air, crafting recipe, gliding with the boost, the weapon.
-6. **Wrong sequences:** the failure outcomes for air (the gust ring spill).
-7. **Walls vs air:** walls stop air going through, air goes around (see [[Air Abilities#Air and walls]]).
-8. **Air tutorial** for the starter abilities in the [[Bending Basics]] book.
-9. **Automated tests** for the new parts.
+2. **Air base and look:** no source, no bending underwater, the voxel wisps. Built.
+3. **Starter abilities:** [[Air Blast]], [[Air Swipe]], [[Air Jump]]. Built.
+4. **Book abilities:** [[Tornado]], [[Air Suction]], [[Tornado Shield]], each with its own [[Skill Books|skill book]] (desert pyramids and jungle temples). Built.
+5. **[[Glider Staff]]:** given when you choose air, crafting recipe, gliding with the boost, the weapon. Built.
+6. **Wrong sequences:** the failure outcomes for air (the gust ring spill). Built.
+7. **Walls vs air:** walls stop air going through, air goes around (see [[Air Abilities#Air and walls]]). Built.
+8. **Air tutorial** for the starter abilities in the [[Bending Basics]] book. Built.
+9. **Automated tests** for the new parts. Built, they pass.
 
 Not in Phase 4: [[Flight]] and [[Spiritual Projection]] come in a later phase.

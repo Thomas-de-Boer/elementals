@@ -34,6 +34,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
 						.define('L', Items.LEATHER)
 						.unlockedBy("has_leather", has(Items.LEATHER))
 						.save(output);
+
+				// Glider Staff: 3 sticks in a diagonal line, with 2 wool next to the top. See docs/Items/Glider Staff.md.
+				shaped(RecipeCategory.TOOLS, ModItems.GLIDER_STAFF)
+						.pattern(" WS")
+						.pattern(" SW")
+						.pattern("S  ")
+						.define('S', Items.STICK)
+						.define('W', net.minecraft.tags.ItemTags.WOOL)
+						.unlockedBy("has_wool", has(net.minecraft.tags.ItemTags.WOOL))
+						.save(output);
 			}
 		};
 	}

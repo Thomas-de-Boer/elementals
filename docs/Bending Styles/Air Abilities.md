@@ -37,6 +37,7 @@ Each one is learned from its own [[Skill Books|skill book]].
 | **[[Tornado Shield]]** | 3, 1, 2, 1 | 35, then 5 per second held | A tornado around you while you hold left click, 20 seconds at most. Projectiles and mobs spin up to the top and are flung out |
 
 ## Shared look
+**Status:** built (2026-12-04).
 - **Voxel wisps.** Air is drawn with small cubes on the same 1/8-block grid as water and earth (see [[Water Rendering]]), but **faint, pale and see-through**, in streaks and spirals, and they **fade out quickly**.
 - **Nothing at your hands while typing.** Unlike water, nothing shows when you type the first key. The attack comes out of your hands when you click.
 

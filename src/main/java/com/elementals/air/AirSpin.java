@@ -76,7 +76,7 @@ public final class AirSpin {
 				release(c);
 				Vec3 out = new Vec3(Math.cos(c.angle), 0, Math.sin(c.angle));
 				e.setDeltaMovement(out.x * flingSpeed, 0.35, out.z * flingSpeed);
-				e.needsSync = true;
+				com.elementals.air.Motion.sync(e);
 				flungAt.put(e.getId(), tick);
 				flung.accept(e);
 				continue;
@@ -89,7 +89,7 @@ public final class AirSpin {
 			if (e instanceof LivingEntity) move = move.add(0, 0.08, 0);
 			e.setDeltaMovement(move);
 			e.resetFallDistance();
-			e.needsSync = true;
+			com.elementals.air.Motion.sync(e);
 		}
 		flungAt.values().removeIf(at -> tick - at > RECATCH_TICKS);
 	}

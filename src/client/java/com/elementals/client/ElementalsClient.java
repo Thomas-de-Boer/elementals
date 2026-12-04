@@ -35,9 +35,13 @@ public class ElementalsClient implements ClientModInitializer {
 		PouchRenderer.init();
 		// Earth Armor: a model on the player that moves with the body (like vanilla armor).
 		net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(com.elementals.client.earth.EarthArmorModel.LAYER, com.elementals.client.earth.EarthArmorModel::createLayer);
+		// The open Glider Staff on a gliding airbender.
+		net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(com.elementals.client.air.GliderModel.LAYER, com.elementals.client.air.GliderModel::createLayer);
+		GliderStaffClient.init();
 		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatar) {
 				helper.register(new com.elementals.client.earth.EarthArmorLayer(avatar, context.getModelSet()));
+				helper.register(new com.elementals.client.air.GliderLayer(avatar, context.getModelSet()));
 			}
 		});
 		EntityRendererRegistry.register(ModEntities.WATER_BALL, NoopRenderer::new);

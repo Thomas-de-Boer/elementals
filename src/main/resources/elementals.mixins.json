@@ -6,6 +6,7 @@
 		"EntityCollisionMixin",
 		"FoodPropertiesMixin",
 		"InventoryMenuMixin",
+		"LivingEntityGlideMixin",
 		"ServerLevelMixin"
 	],
 	"injectors": {

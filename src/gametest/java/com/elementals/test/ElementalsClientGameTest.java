@@ -74,6 +74,10 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 			// ELEMENTALS_TEST=push_pull runs only that part (quicker when working on one thing).
 			String only = System.getenv("ELEMENTALS_TEST");
+			if ("air".equals(only)) {
+				AirTests.run(ctx, sp, server);
+				return;
+			}
 			if ("earth".equals(only)) {
 				checkEarthStarters(ctx, sp, server);
 				return;
@@ -108,6 +112,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			checkWaterLevels(ctx, sp, server);
 			checkSkillBook(ctx, sp, server);
 			checkEarthStarters(ctx, sp, server);
+			AirTests.run(ctx, sp, server);
 		}
 	}
 

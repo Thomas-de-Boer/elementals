@@ -28,7 +28,7 @@ public final class AirJumpAbility extends AirAbility {
 		double up = UP * Math.sqrt(strength * size), forward = FORWARD * strength * size;
 		Vec3 now = player.getDeltaMovement();
 		player.setDeltaMovement(flat.x * forward + now.x * 0.3, Math.max(up, now.y + up * 0.5), flat.z * forward + now.z * 0.3);
-		player.needsSync = true;
+		com.elementals.air.Motion.sync(player);
 		player.resetFallDistance();
 		SoftLanding.add(player);
 		AirFx.ring(player.level(), player.position().add(0, 0.2, 0), 2.5f);
