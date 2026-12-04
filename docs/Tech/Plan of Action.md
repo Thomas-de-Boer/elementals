@@ -49,7 +49,7 @@ Status: **being built.**
 2. **Earth blocks and range:** which blocks count as earth, and how close they must be (same as water: 5 / 7 / 10 blocks). Built.
 3. **Earth look:** small voxel pieces scraped off the ground that gather into the attack, without changing the terrain (see [[Earth Bending#Bent earth]]). Built.
 4. **Starter abilities:** [[Rock Throw]], [[Earth Wall]], [[Earth Pillar]], [[Shockwave]]. Built.
-5. **Book abilities:** [[Earth Armor]], [[Earth Trap]], [[Tunnel]], each with its own [[Skill Books|skill book]]. Built.
+5. **Book abilities:** [[Earth Armor]], [[Earth Trap]] (the Tunnel was removed on 2026-12-04), each with its own [[Skill Books|skill book]]. Built.
 6. **Wrong sequences:** the failure outcomes for earth. Built.
 7. **Water Wall vs earth:** which earth attacks the [[Water Wall]] stops. Built (see [[Earth Abilities#Earth and walls]]).
 8. **Earth tutorial** for the starter abilities in the [[Bending Basics]] book. Built.
@@ -69,7 +69,7 @@ Status: **built** (2026-12-04). Still to do: play-test it by hand and tune the s
 6. **[[Shockwave]]:** the rolling ridge.
 7. **[[Earth Armor]]:** heavy plates, and the circling rocks from level 25 to 30.
 8. **[[Earth Trap]]:** the cone of rock around the feet and ankles.
-9. **[[Tunnel]]:** looking up opens more blocks upwards than forwards (so you can always get out of a hole), and voxel pieces fall from the earth in front of you while digging. The failure effects get the new pieces and materials too.
+9. **Tunnel:** removed (2026-12-04): the user didn't like it. The failure effects got the new pieces and materials.
 10. **Tests** for the new parts, then play-test.
 
 Not in Phase 3: [[Lava Bending]] and the earth lesser specials ([[Metal Bending]], [[Sand Bending]], [[Seismic Sense]]) come in a later phase.

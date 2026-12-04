@@ -7,7 +7,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 | 2, 2, 1 (**X X Z**) | 25 | known from the start |
 
 ## What it does
-- A column of rock, **1 by 1 and 3 blocks high**, shoots up out of the ground in about a quarter of a second.
+- A column of rock, **4 blocks high** (changed from 3, 2026-12-04; 1.5 across at the base, 1 at the top), shoots up out of the ground in about a quarter of a second.
 - **On a mob** (the first mob in your crosshair, up to 15 blocks): it rises under the mob, which takes **1 heart** and is thrown up **about 1.5 blocks higher than the top of the pillar**, so it takes fall damage when it lands.
 - **On yourself** (look down, at the ground within 2 blocks of your feet): it rises under you and you end up **standing on top of the pillar**.
 - **At the ground** (no mob in the crosshair): it rises where you look, up to 15 blocks away. You can use it as a step.

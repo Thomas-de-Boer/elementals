@@ -31,7 +31,6 @@ Found in vanilla loot chests: each book has about a **10%** chance in igloo, oce
 Each teaches one of the [[Earth Abilities#Book abilities|earth book abilities]]:
 - Earth Armor
 - Earth Trap
-- Tunnel
 
 Found in vanilla loot chests (suggested): each book has about a **10%** chance in abandoned mineshaft, dungeon and stronghold corridor chests. A starting point to tune later.
 
