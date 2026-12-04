@@ -292,7 +292,8 @@ final class AirTests {
 		ctx.waitTicks(3);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			if (Chi.get(p) > chi[0] - GliderStaffItem.BOOST_CHI + 0.5f) fail("The boost didn't use chi: " + (chi[0] - Chi.get(p)));
+			// Chi refills in steps of a few points every 10 ticks, so allow one refill.
+			if (Chi.get(p) > chi[0] - GliderStaffItem.BOOST_CHI + 4f) fail("The boost didn't use chi: " + (chi[0] - Chi.get(p)));
 			if (!p.getCooldowns().isOnCooldown(p.getMainHandItem())) fail("No cooldown after the boost");
 			chi[0] = Chi.get(p);
 		});

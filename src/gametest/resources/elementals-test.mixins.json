@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "com.elementals.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"FastTicksMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

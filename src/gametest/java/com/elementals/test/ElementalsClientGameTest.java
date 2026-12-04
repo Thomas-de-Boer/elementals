@@ -62,12 +62,21 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		// No frame cap: with fast ticks (see FastTicksMixin) drawing the frames is what limits the speed.
+		ctx.runOnClient(mc -> {
+			mc.options.enableVsync().set(false);
+			mc.options.framerateLimit().set(260);
+			mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
+		});
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
 			TestServerContext server = sp.getServer();
 			server.runCommand("elementals style water @a");
 			server.runCommand("gamemode survival @a");
 			server.runCommand("time set day");
+			// Faster ticks (the checks count ticks, not seconds). ELEMENTALS_TICK_RATE=20 runs at normal speed.
+			String rate = System.getenv().getOrDefault("ELEMENTALS_TICK_RATE", "100");
+			server.runCommand("tick rate " + rate);
 			server.runCommand("elementals level 20 @a");
 			sp.getConnection().waitForClientboundPackets();
 			ctx.setScreen(() -> null);

@@ -9,6 +9,9 @@
 			"com.elementals.test.ElementalsClientGameTest"
 		]
 	},
+	"mixins": [
+		"elementals-test.mixins.json"
+	],
 	"depends": {
 		"elementals": "*"
 	}
