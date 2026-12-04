@@ -13,7 +13,7 @@ A book that explains the basics of bending.
 
 ## Contents
 1. Intro
-2. Choosing an ability (wheel) and typing the sequence ([[Controls]])
+2. Typing the sequence: the sequence decides the ability, there is no wheel ([[Controls]])
 3. Firing with left click, holding a sequence ready
 4. Burning: 15 seconds, opening screens, switching ability, damage, death
 5. Typos: up to 5 keys, the length isn't shown

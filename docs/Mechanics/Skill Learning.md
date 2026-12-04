@@ -9,7 +9,7 @@ Leveling up your bending is a combination of:
 
 ## Learning abilities
 - **Starter abilities** of your style are known from the start (see [[Water Abilities#Starter abilities]]).
-- **Other abilities** have to be learned from a [[Skill Books|skill book]] before they show on the ability wheel.
+- **Other abilities** have to be learned from a [[Skill Books|skill book]] before you can use them: typing the sequence of an ability you haven't learned counts as a wrong sequence (see [[Controls#Doing it wrong]]).
 
 ## Example
 You can find a [[Skill Books|book]] somewhere with instructions to learn a new skill.

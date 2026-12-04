@@ -9,7 +9,7 @@
 - Once all 4 styles are mastered, choose to become the [[Avatar]] (all bending back) or a special special (Blood, Lava, Blue Fire, Combustion or Flight). The [[End Challenge]] lets you switch later.
 
 ## Gameplay
-- **[[Controls]]:** pick an ability from a wheel, then press a key sequence of up to 5 keys. Doing it wrong can backfire, miss, go in a random direction, spill the element, fizzle or come out weak.
+- **[[Controls]]:** type a key sequence of up to 5 keys; the sequence decides the ability (there is no wheel). Doing it wrong can backfire, miss, go in a random direction, spill the element, fizzle or come out weak.
 - **[[Chi]]:** an energy bar that refills over time, faster when resting, and with a boost from eating. It grows as you improve.
 - **Water** needs a nearby source: water, a bucket or the [[Water Pouch]].
 

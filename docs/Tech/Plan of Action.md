@@ -30,6 +30,16 @@ Status: **being built.**
 
 Still to do: play-test everything by hand and tune the numbers.
 
+## Controls change: no ability wheel
+See [[Controls]]. Status: **planned** (decided 2026-12-04).
+
+1. **Remove the ability wheel** and its key (R).
+2. **The sequence picks the ability:** on left click, match the typed keys against the abilities you know in your current style.
+3. **Wrong sequences:** a failure of the closest ability (fewest keys different, random on a tie). The correct sequence of an unlearned ability counts as wrong.
+4. **Burning:** switching ability is no longer a reason. **HUD:** only the typed keys and the countdown.
+5. **Water:** the first key grabs the water into the ring (from the circling level), whatever you type.
+6. Update the [[Bending Basics]] book text.
+
 ## Phase 3: Earth bending
 See [[Earth Bending]] and [[Earth Abilities]].
 Status: **being built.**
