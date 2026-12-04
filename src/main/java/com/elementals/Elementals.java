@@ -38,6 +38,7 @@ public class Elementals implements ModInitializer {
 		ChiRegen.init();
 		PendingCasts.init();
 		com.elementals.air.SoftLanding.init();
+		com.elementals.item.GliderStaffItem.init();
 		com.elementals.entity.TornadoShieldEntity.init();
 		DebugDummies.init();
 		ElementalsCommands.init();

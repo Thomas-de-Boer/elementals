@@ -34,12 +34,30 @@ public class GliderStaffItem extends Item {
 	/** The boost at bender level 10; it grows with your bender level (about 0.8 times at level 1, 1.3 times at 50). */
 	private static final double BOOST_SPEED = 1.1, MAX_SPEED = 2.6;
 	private static final int BOOST_BASE_LEVEL = 10;
-	/** Weapon: damage, reach, cone width, knockback, and the time between swings (suggested). */
-	private static final float HIT_DAMAGE = 4;
-	private static final double HIT_REACH = 3 + 1.5, HIT_HALF_WIDTH = 0.75, HIT_PUSH = 1.0, HIT_LIFT = 0.35;
+	/** Weapon: half a heart, 6 blocks reach, how close to the air's path it hits, knockback, and the time between swings (a sword's). */
+	private static final float HIT_DAMAGE = 1;
+	private static final double HIT_REACH = 6, HIT_HALF_WIDTH = 0.75, HIT_PUSH = 1.0, HIT_LIFT = 0.35;
 	private static final int SWING_TICKS = 12;
 
 	private static final Map<UUID, Integer> LAST_SWING = new HashMap<>();
+	/** A sword's attack speed for an airbender holding the staff, so the attack-charge indicator shows when the next hit is ready. */
+	private static final net.minecraft.resources.Identifier SWORD_SPEED = com.elementals.Elementals.id("glider_staff_attack_speed");
+
+	public static void init() {
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+				var speed = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
+				if (speed == null) continue;
+				boolean staff = p.getMainHandItem().getItem() instanceof GliderStaffItem && isAirbender(p);
+				if (staff && !speed.hasModifier(SWORD_SPEED)) {
+					speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SWORD_SPEED, -2.4,
+							net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+				} else if (!staff && speed.hasModifier(SWORD_SPEED)) {
+					speed.removeModifier(SWORD_SPEED);
+				}
+			}
+		});
+	}
 
 	public GliderStaffItem(Properties properties) {
 		super(properties);

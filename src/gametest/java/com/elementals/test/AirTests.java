@@ -150,14 +150,18 @@ final class AirTests {
 				if (cow != null) highest[0] = Math.max(highest[0], cow.getY() - start[1]);
 			});
 		}
+		// Bending anything else makes the tornado disappear.
+		server.runCommand("elementals cast air_blast @a");
+		ctx.waitTicks(2);
+		server.runOnServer(s -> {
+			if (!player(s).level().getEntitiesOfClass(com.elementals.entity.TornadoEntity.class, player(s).getBoundingBox().inflate(40)).isEmpty()) fail("The tornado stayed after bending something else");
+		});
 		ctx.waitTicks(80);
 		server.runOnServer(s -> {
 			Cow cow = cowById(player(s), ids[0]);
 			if (highest[0] < 1.5) fail("Tornado didn't lift the cow: highest " + highest[0]);
 			if (cow != null && cow.getHealth() >= cow.getMaxHealth()) fail("Tornado didn't hurt the cow");
 			if (cow != null) cow.discard();
-			// A tornado lasts longer at a higher level: clear it away for the next checks.
-			player(s).level().getEntitiesOfClass(com.elementals.entity.TornadoEntity.class, player(s).getBoundingBox().inflate(40)).forEach(Entity::discard);
 		});
 		ctx.getInput().lookAt(0, 0);
 
@@ -177,10 +181,11 @@ final class AirTests {
 		ctx.waitTicks(40);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
+			// Pulled all the way and picked up.
 			Entity drop = p.level().getEntity(item[0]);
-			if (drop == null) fail("The pulled item is gone");
-			if (drop.distanceTo(p) > 4) fail("Air Suction didn't pull the item: " + drop.distanceTo(p) + " blocks away");
-			drop.discard();
+			if (!p.getInventory().contains(st -> st.is(Items.DIAMOND))) fail("Air Suction didn't pick up the item: "
+					+ (drop == null ? "gone" : drop.position().subtract(p.position()) + " alive " + drop.isAlive()));
+			if (drop != null) drop.discard();
 		});
 		ctx.getInput().lookAt(0, 0);
 
@@ -196,6 +201,7 @@ final class AirTests {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			if (!TornadoShieldEntity.isHolding(p)) fail("No Tornado Shield while holding");
+			if (!p.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS)) fail("No slowness with the Tornado Shield up");
 			Arrow a = new Arrow(p.level(), start[0], p.getEyeY() - 0.3, start[2] + 9, new ItemStack(Items.ARROW), null);
 			a.shoot(0, 0, -1, 1.6f, 0);
 			p.level().addFreshEntity(a);
@@ -264,7 +270,7 @@ final class AirTests {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			ids[0] = cow(p.level(), start[0] - 0.4, start[1], start[2] + 2.5);
-			ids[1] = cow(p.level(), start[0] + 0.5, start[1], start[2] + 3.6);
+			ids[1] = cow(p.level(), start[0] + 0.5, start[1], start[2] + 5.3);
 		});
 		ctx.getInput().lookAt(0, 15);
 		ctx.waitTicks(3);
@@ -278,7 +284,7 @@ final class AirTests {
 			for (int id : ids) {
 				Cow cow = cowById(p, id);
 				if (cow == null || cow.getHealth() >= cow.getMaxHealth()) fail("The staff hit missed a cow");
-				if (cow.getMaxHealth() - cow.getHealth() > 4.01f) fail("The staff hit too hard: " + (cow.getMaxHealth() - cow.getHealth()));
+				if (cow.getMaxHealth() - cow.getHealth() > 1.01f) fail("The staff hit too hard: " + (cow.getMaxHealth() - cow.getHealth()));
 				cow.discard();
 			}
 		});

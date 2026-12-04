@@ -44,6 +44,9 @@ public class TornadoEntity extends Entity {
 	/** It grows at the start and dies down at the end (ticks). */
 	public static final int GROW_TICKS = 8;
 
+	/** Server side: each player's tornado (one at a time). */
+	private static final java.util.Map<UUID, TornadoEntity> TORNADOES = new java.util.HashMap<>();
+
 	private UUID owner;
 	private Ability ability;
 	private float damage;
@@ -58,6 +61,7 @@ public class TornadoEntity extends Entity {
 	}
 
 	public static TornadoEntity spawn(ServerPlayer owner, Ability ability, Vec3 at, int life, float height, float scale, float damage, double maxDistance) {
+		dismiss(owner);
 		TornadoEntity t = new TornadoEntity(ModEntities.TORNADO, owner.level());
 		t.owner = owner.getUUID();
 		t.ability = ability;
@@ -68,7 +72,17 @@ public class TornadoEntity extends Entity {
 		t.entityData.set(DATA_SCALE, scale);
 		t.setPos(at);
 		owner.level().addFreshEntity(t);
+		TORNADOES.put(owner.getUUID(), t);
 		return t;
+	}
+
+	/** The player's tornado disappears (they bend something else, or make a new one). */
+	public static void dismiss(ServerPlayer owner) {
+		TornadoEntity t = TORNADOES.remove(owner.getUUID());
+		if (t != null && !t.isRemoved()) {
+			if (t.level() instanceof ServerLevel level) AirFx.puff(level, t.position().add(0, 1, 0), 20);
+			t.discard();
+		}
 	}
 
 	public float height() {
@@ -199,6 +213,7 @@ public class TornadoEntity extends Entity {
 	@Override
 	public void remove(Entity.RemovalReason reason) {
 		spin.releaseAll();
+		if (owner != null) TORNADOES.remove(owner, this);
 		super.remove(reason);
 	}
 

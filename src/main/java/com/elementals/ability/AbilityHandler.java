@@ -54,6 +54,8 @@ public final class AbilityHandler {
 	public static void perform(ServerPlayer player, List<BendKey> keys) {
 		if (!player.isAlive() || player.isSpectator()) return;
 		if (keys.isEmpty() || keys.size() > Ability.MAX_SEQUENCE_LENGTH) return;
+		// Bending anything makes your tornado disappear (one at a time; see docs/Bending Styles/Air/Air Abilities/Tornado.md).
+		com.elementals.entity.TornadoEntity.dismiss(player);
 		// No bending while gliding (see docs/Items/Glider Staff.md).
 		if (player.isFallFlying()) {
 			player.sendOverlayMessage(Component.translatable("message.elementals.no_bending_gliding"));
@@ -102,6 +104,7 @@ public final class AbilityHandler {
 	/** Debug (/elementals cast): fires an ability as if its sequence was typed right. Needs water and chi like a real cast. */
 	public static void forceSuccess(ServerPlayer player, Ability ability) {
 		if (!player.isAlive() || player.isSpectator() || !ability.hasSequence() || !ability.canFire(player)) return;
+		com.elementals.entity.TornadoEntity.dismiss(player);
 		if (Chi.get(player) < ability.chiCost()) {
 			player.sendOverlayMessage(Component.translatable("message.elementals.not_enough_chi"));
 			return;

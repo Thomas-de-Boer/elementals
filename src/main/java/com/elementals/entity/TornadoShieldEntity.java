@@ -117,6 +117,8 @@ public class TornadoShieldEntity extends Entity {
 			end();
 			return;
 		}
+		// Slower while it spins, so you can't just run up to someone with it (Slowness III).
+		player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 5, 2, false, false, true));
 		Vec3 base = position();
 		double radius = radius(), height = height(), catchProjectiles = radius + CATCH_PROJECTILES;
 		AABB area = new AABB(base.x - catchProjectiles, base.y - 1, base.z - catchProjectiles,

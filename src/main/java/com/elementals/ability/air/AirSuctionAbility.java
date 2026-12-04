@@ -52,10 +52,20 @@ public final class AirSuctionAbility extends AirAbility {
 	/** One tick of the pull: towards the spot in front of you (or {@code fixed}), until it is there. */
 	private static void pull(ServerPlayer player, Entity e, Vec3 fixed, double speed, int tick) {
 		if (!e.isAlive() || e.level() != player.level() || tick > MAX_PULL_TICKS) return;
+		// Mobs stop in front of you; items come all the way and are picked up.
+		boolean item = e instanceof ItemEntity;
 		Vec3 dest = fixed != null ? fixed
+				: item ? player.position().add(0, 0.6, 0)
 				: player.position().add(WaterFx.flat(player.getLookAngle(), player).scale(STOP_IN_FRONT)).add(0, 0.1, 0);
 		Vec3 to = dest.subtract(e.position());
 		double dist = to.length();
+		if (item && fixed == null && dist < 1.2) {
+			ItemEntity drop = (ItemEntity) e;
+			drop.setNoPickUpDelay();
+			// Into your inventory like a normal pickup (what doesn't fit stays at your feet).
+			drop.playerTouch(player);
+			return;
+		}
 		if (dist < 0.6) {
 			e.setDeltaMovement(e.getDeltaMovement().scale(0.2));
 			com.elementals.air.Motion.sync(e);
