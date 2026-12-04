@@ -39,13 +39,23 @@ public final class ModEntities {
 	public static final EntityType<HeldWaterEntity> HELD_WATER = register("held_water",
 			EntityType.Builder.<HeldWaterEntity>of(HeldWaterEntity::new, MobCategory.MISC).sized(0.8f, 0.8f));
 
+	// Air: they move every tick, so they are synced every tick.
+	public static final EntityType<TornadoEntity> TORNADO = register("tornado",
+			EntityType.Builder.<TornadoEntity>of(TornadoEntity::new, MobCategory.MISC).sized(1.5f, 4f), 1);
+	public static final EntityType<TornadoShieldEntity> TORNADO_SHIELD = register("tornado_shield",
+			EntityType.Builder.<TornadoShieldEntity>of(TornadoShieldEntity::new, MobCategory.MISC).sized(4f, 4f), 1);
+
 	private ModEntities() {
 	}
 
 	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
+		return register(name, builder, 10);
+	}
+
+	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder, int updateInterval) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Elementals.id(name));
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder
-				.noLootTable().noSave().noSummon().clientTrackingRange(4).updateInterval(10).build(key));
+				.noLootTable().noSave().noSummon().clientTrackingRange(4).updateInterval(updateInterval).build(key));
 	}
 
 	public static void init() {

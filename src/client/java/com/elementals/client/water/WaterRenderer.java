@@ -61,6 +61,12 @@ public final class WaterRenderer {
 	private static final WaterVoxels VOXELS = new WaterVoxels();
 	/** Ice cubes (the Ice Wall, ice chips), drawn the same way with the ice texture. */
 	private static final WaterVoxels ICE = new WaterVoxels();
+	/** Air wisps, one cube set per fade step (see AirEffects). */
+	private static final WaterVoxels[] AIR = new WaterVoxels[AirEffects.LAYERS];
+
+	static {
+		for (int i = 0; i < AIR.length; i++) AIR[i] = new WaterVoxels();
+	}
 	private static final Long2IntOpenHashMap LIGHT = new Long2IntOpenHashMap();
 	private static final Long2IntOpenHashMap TINT = new Long2IntOpenHashMap();
 
@@ -83,6 +89,7 @@ public final class WaterRenderer {
 	public static void init() {
 		WaterEffects.init();
 		EarthEffects.init();
+		AirEffects.init();
 		com.elementals.client.earth.CameraShake.init();
 		LevelRenderEvents.COLLECT_SUBMITS.register(WaterRenderer::collect);
 	}
@@ -106,6 +113,8 @@ public final class WaterRenderer {
 		earthFrame(level, BlockPos.containing(cam));
 		WaterEffects.collect(VOXELS, ICE, level, now, partial);
 		EarthEffects.collect(WaterRenderer::earth, level, now);
+		for (WaterVoxels a : AIR) a.begin(level, BlockPos.containing(cam));
+		AirEffects.collect(AIR, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
 		for (Entity e : level.entitiesForRendering()) {
 			if (e.position().distanceToSqr(cam) > ENTITY_RANGE * ENTITY_RANGE) continue;
 			if (e instanceof WaterBallEntity ball) ball(ball, partial, now);
@@ -117,7 +126,9 @@ public final class WaterRenderer {
 			else if (e instanceof EarthShapeEntity shape) earthShape(shape, partial);
 			else if (e instanceof EarthArmorEntity armor) earthArmor(armor, level, partial);
 		}
-		if (VOXELS.size() == 0 && ICE.size() == 0 && EARTH_USED.isEmpty()) return;
+		boolean air = false;
+		for (WaterVoxels a : AIR) air |= a.size() > 0;
+		if (VOXELS.size() == 0 && ICE.size() == 0 && EARTH_USED.isEmpty() && !air) return;
 		if (renderType == null) renderType = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
 		if (VOXELS.size() > 0) {
@@ -129,6 +140,15 @@ public final class WaterRenderer {
 			TextureAtlasSprite ice = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(Blocks.ICE.defaultBlockState()).sprite();
 			Mesh mesh = Mesh.build(level, cam, ICE, ice, WaterLook.ICE_ALPHA, false);
 			if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+		}
+		// Air: faint pale wisps, one mesh per fade step.
+		if (air) {
+			TextureAtlasSprite white = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(Blocks.SNOW_BLOCK.defaultBlockState()).sprite();
+			for (int i = 0; i < AIR.length; i++) {
+				if (AIR[i].size() == 0) continue;
+				Mesh mesh = Mesh.build(level, cam, AIR[i], white, AirEffects.ALPHA[i], Mesh.TINT_AIR);
+				if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+			}
 		}
 		// Earth: one mesh per block, with that block's texture, not see-through.
 		for (BlockState state : EARTH_USED) {
@@ -535,7 +555,9 @@ public final class WaterRenderer {
 
 	/** The faces to draw this frame, kept as plain arrays until the geometry is drawn. */
 	private static final class Mesh {
-		static final int TINT_NONE = 0, TINT_WATER = 1, TINT_GRASS = 2;
+		static final int TINT_NONE = 0, TINT_WATER = 1, TINT_GRASS = 2, TINT_AIR = 3;
+		/** Air wisps: a pale, slightly blue white. */
+		static final int AIR_COLOR = 0xE4F0FF;
 		/** Per quad: 4 corners x (x, y, z, u, v) relative to the camera, plus face index, color and light. */
 		final float[] verts;
 		final int[] faceColorLight;
@@ -613,6 +635,7 @@ public final class WaterRenderer {
 		private static int tint(ClientLevel level, BlockPos pos, int tintMode) {
 			long key = pos.asLong();
 			if (TINT.containsKey(key)) return TINT.get(key);
+			if (tintMode == TINT_AIR) return Mesh.AIR_COLOR;
 			int tint = tintMode == TINT_GRASS ? BiomeColors.getAverageGrassColor(level, pos) : BiomeColors.getAverageWaterColor(level, pos);
 			TINT.put(key, tint);
 			return tint;

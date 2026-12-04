@@ -51,6 +51,8 @@ public class ElementalsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.EARTH_ARMOR, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WATER_PUDDLE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.HELD_WATER, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.TORNADO, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.TORNADO_SHIELD, NoopRenderer::new);
 
 		BendingBasicsItem.openScreen = ElementalsClient::openBendingBasics;
 		SkillBookItem.openScreen = (book, stack) -> Minecraft.getInstance().gui.setScreen(SkillBookScreen.open(book, stack));
@@ -59,7 +61,7 @@ public class ElementalsClient implements ClientModInitializer {
 				(payload, context) -> context.client().gui.setScreen(new StylePickerScreen()));
 	}
 
-	/** The Bending Basics pages, plus the style tutorial (water or earth). See docs/Items/Bending Basics.md. */
+	/** The Bending Basics pages, plus the style tutorial (water, earth or air). See docs/Items/Bending Basics.md. */
 	private static void openBendingBasics() {
 		Minecraft client = Minecraft.getInstance();
 		List<Component> pages = new ArrayList<>();
@@ -74,6 +76,11 @@ public class ElementalsClient implements ClientModInitializer {
 		if (client.player != null && BendingAttachments.get(client.player).style().equals(Optional.of(BendingStyle.EARTH))) {
 			for (int i = 1; i <= ModItems.BENDING_BASICS_EARTH_PAGES; i++) {
 				pages.add(Component.translatable("book.elementals.bending_basics.earth.page." + i));
+			}
+		}
+		if (client.player != null && BendingAttachments.get(client.player).style().equals(Optional.of(BendingStyle.AIR))) {
+			for (int i = 1; i <= ModItems.BENDING_BASICS_AIR_PAGES; i++) {
+				pages.add(Component.translatable("book.elementals.bending_basics.air.page." + i));
 			}
 		}
 		client.gui.setScreen(new BookViewScreen(new BookViewScreen.BookAccess(pages)));

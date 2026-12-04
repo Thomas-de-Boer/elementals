@@ -46,6 +46,15 @@ public final class Abilities {
 	public static final Ability EARTH_ARMOR = register(new EarthArmorAbility());
 	public static final Ability EARTH_TRAP = register(new EarthTrapAbility());
 
+	// Air: starter abilities. See docs/Bending Styles/Air Abilities.md.
+	public static final Ability AIR_BLAST = register(new com.elementals.ability.air.AirBlastAbility());
+	public static final Ability AIR_SWIPE = register(new com.elementals.ability.air.AirSwipeAbility());
+	public static final Ability AIR_JUMP = register(new com.elementals.ability.air.AirJumpAbility());
+	// Air: learned from skill books.
+	public static final Ability TORNADO = register(new com.elementals.ability.air.TornadoAbility());
+	public static final Ability AIR_SUCTION = register(new com.elementals.ability.air.AirSuctionAbility());
+	public static final Ability TORNADO_SHIELD = register(new com.elementals.ability.air.TornadoShieldAbility());
+
 	private Abilities() {
 	}
 

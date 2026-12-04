@@ -74,6 +74,12 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(earth + 2, "Your First Moves\n\nRock Throw: Z C\nThrow a rock at what you look at.\n\nEarth Wall: C C X\nA wall of rock for 8 seconds.\n\nEarth Pillar: X X Z\nA pillar under a mob, or under you.\n\nShockwave: C X\nStomp: rock knocks mobs back.");
 		b.add(earth + 3, "More Moves\n\nEarth Armor and Earth Trap are taught by skill books. Look in mineshafts, dungeons and strongholds.");
 
+		// Bending Basics: air tutorial, only for airbenders (page count: ModItems.BENDING_BASICS_AIR_PAGES)
+		String air = "book.elementals.bending_basics.air.page.";
+		b.add(air + 1, "Air Bending\n\nAir is everywhere: you need nothing nearby. But you can't bend with your head underwater.\n\nYour Glider Staff: hold it and press space while falling to glide. Space while gliding gives a boost.");
+		b.add(air + 2, "Your First Moves\n\nAir Blast: X Z\nA gust that knocks a mob back.\n\nAir Swipe: C Z\nA slicing arc in front of you.\n\nAir Jump: X X C\nLeap up and forward. No fall damage.");
+		b.add(air + 3, "More Moves\n\nTornado, Air Suction and Tornado Shield are taught by skill books. Look in desert pyramids and jungle temples.\n\nLost your staff? Craft a new one from sticks and wool.");
+
 		// Water abilities. See docs/Bending Styles/Water Abilities.md.
 		b.add(Abilities.PUSH_PULL.translationKey(), "Push & Pull");
 		b.add(Abilities.WATER_WHIP.translationKey(), "Water Whip");
@@ -96,6 +102,15 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add("message.elementals.no_earth", "No earth nearby");
 		b.add(ModEffects.EARTH_ARMOR.value().getDescriptionId(), "Earth Armor");
 
+		// Air abilities. See docs/Bending Styles/Air Abilities.md.
+		b.add(Abilities.AIR_BLAST.translationKey(), "Air Blast");
+		b.add(Abilities.AIR_SWIPE.translationKey(), "Air Swipe");
+		b.add(Abilities.AIR_JUMP.translationKey(), "Air Jump");
+		b.add(Abilities.TORNADO.translationKey(), "Tornado");
+		b.add(Abilities.AIR_SUCTION.translationKey(), "Air Suction");
+		b.add(Abilities.TORNADO_SHIELD.translationKey(), "Tornado Shield");
+		b.add("message.elementals.no_air", "No air to bend underwater");
+
 		// Water Pouch
 		b.add(ModItems.WATER_POUCH, "Water Pouch");
 
@@ -117,6 +132,15 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(ModItems.EARTH_ARMOR_BOOK.pageKey(2), "When to use it\n\nBefore a fight you can't run from.\n\nWhen arrows fly and there is no wall to hide behind.");
 		b.add(ModItems.EARTH_TRAP_BOOK.pageKey(1), "Earth Trap\n\nMake the ground grab the feet of the mob you look at.\n\nFor a few seconds it can't walk or jump.");
 		b.add(ModItems.EARTH_TRAP_BOOK.pageKey(2), "When to use it\n\nStop a mob that is chasing you, so you can get away or strike first.\n\nIt only works on mobs standing on the ground.");
+		b.add(ModItems.TORNADO_BOOK, "Skill Book: Tornado");
+		b.add(ModItems.AIR_SUCTION_BOOK, "Skill Book: Air Suction");
+		b.add(ModItems.TORNADO_SHIELD_BOOK, "Skill Book: Tornado Shield");
+		b.add(ModItems.TORNADO_BOOK.pageKey(1), "Tornado\n\nSpin the air into a small tornado that runs along the ground.\n\nIt goes where you look, picks up mobs, spins them and throws them out.");
+		b.add(ModItems.TORNADO_BOOK.pageKey(2), "When to use it\n\nAgainst a group of mobs: steer it through them.\n\nA wall can't stop it: it goes around or over.");
+		b.add(ModItems.AIR_SUCTION_BOOK.pageKey(1), "Air Suction\n\nPull the air towards you, and what you look at comes with it: a mob or an item on the ground.");
+		b.add(ModItems.AIR_SUCTION_BOOK.pageKey(2), "When to use it\n\nGrab an item you can't reach.\n\nPull a mob off a ledge, or close enough to strike.");
+		b.add(ModItems.TORNADO_SHIELD_BOOK.pageKey(1), "Tornado Shield\n\nSpin a tornado around yourself and hold it there.\n\nArrows and mobs that come close are spun up and thrown out.");
+		b.add(ModItems.TORNADO_SHIELD_BOOK.pageKey(2), "When to use it\n\nWhen arrows fly at you from every side.\n\nHold left click to keep it up. It costs chi while it spins.");
 		b.add("book.elementals.hint.missing", "How to do it\n\nThe moves go something like this, but one is missing:\n\n%s\n\nKeep trying until it works.");
 		b.add("book.elementals.hint.order", "How to do it\n\nThese are the moves, but not in the right order:\n\n%s\n\nKeep trying until it works.");
 		b.add("book.elementals.hint.unknown", "How to do it\n\nThe page is blurry. Close the book and open it again.");

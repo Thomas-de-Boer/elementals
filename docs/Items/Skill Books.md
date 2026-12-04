@@ -34,6 +34,14 @@ Each teaches one of the [[Earth Abilities#Book abilities|earth book abilities]]:
 
 Found in vanilla loot chests (suggested): each book has about a **10%** chance in abandoned mineshaft, dungeon and stronghold corridor chests. A starting point to tune later.
 
+## Phase 4 books
+Each teaches one of the [[Air Abilities#Book abilities|air book abilities]]:
+- Tornado
+- Air Suction
+- Tornado Shield
+
+Found in vanilla loot chests (decided 2026-12-04): each book has about a **10%** chance in desert pyramid and jungle temple chests. A starting point to tune later.
+
 Debug: `/elementals books [players]` gives every skill book (see [[Code Overview#Debug commands]]).
 
 They use the vanilla enchanted book look for now.
