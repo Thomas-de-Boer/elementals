@@ -185,6 +185,17 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Server -> client: earth landing nearby shakes your camera ({@code strength} 0 to 1). */
+	public record EarthShake(float strength) implements CustomPacketPayload {
+		public static final Type<EarthShake> TYPE = new Type<>(Elementals.id("earth_shake"));
+		public static final StreamCodec<ByteBuf, EarthShake> CODEC = ByteBufCodecs.FLOAT.map(EarthShake::new, EarthShake::strength);
+
+		@Override
+		public Type<EarthShake> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: left click is held to catch a wall flying back (ends with {@link ReleaseFire}). */
 	public record CatchWall() implements CustomPacketPayload {
 		public static final CatchWall INSTANCE = new CatchWall();
@@ -202,6 +213,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(SequenceBurned.TYPE, SequenceBurned.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayWaterFx.TYPE, PlayWaterFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayEarthFx.TYPE, PlayEarthFx.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(EarthShake.TYPE, EarthShake.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStyle.TYPE, ChooseStyle.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PressBendKey.TYPE, PressBendKey.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(FireAbility.TYPE, FireAbility.CODEC);

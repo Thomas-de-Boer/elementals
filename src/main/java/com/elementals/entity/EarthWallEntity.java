@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
+import com.elementals.earth.EarthMaterials;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,6 +20,8 @@ import java.util.List;
  */
 public class EarthWallEntity extends EarthShapeEntity implements AttackBlocker {
 	public static final double HALF_WIDTH = 1.5, HALF_DEPTH = 0.5;
+	/** The shape (suggested): 3.4 wide and 1.5 thick at the base, 2.7 wide and 0.7 thick at the top, rounded top corners. */
+	private static final double BASE_HALF_WIDTH = 1.7, TOP_HALF_WIDTH = 1.35, BASE_HALF_DEPTH = 0.75, TOP_HALF_DEPTH = 0.35, CORNER = 0.45;
 	public static final int LIFE_TICKS = 8 * 20;
 
 	private int damage;
@@ -27,9 +30,9 @@ public class EarthWallEntity extends EarthShapeEntity implements AttackBlocker {
 		super(type, level);
 	}
 
-	public static EarthWallEntity create(Level level, Vec3 base, float yaw, float height, int life, BlockState block) {
+	public static EarthWallEntity create(Level level, Vec3 base, float yaw, float height, int life, EarthMaterials materials) {
 		EarthWallEntity wall = new EarthWallEntity(ModEntities.EARTH_WALL, level);
-		wall.setup(base, yaw, height, life, block);
+		wall.setup(base, yaw, height, life, materials);
 		return wall;
 	}
 
@@ -43,6 +46,16 @@ public class EarthWallEntity extends EarthShapeEntity implements AttackBlocker {
 		return false;
 	}
 
+	@Override
+	protected float shake() {
+		return com.elementals.ability.earth.EarthFx.SHAKE_STRONG;
+	}
+
+	@Override
+	protected float dustRadius() {
+		return 1.9f;
+	}
+
 	/** The wall as a box shape (for blocking attacks): its middle, facing the way it was raised. */
 	public WaterWallEntity.Pose pose() {
 		Vec3 center = base().add(0, shapeHeight() / 2.0, 0);
@@ -53,21 +66,33 @@ public class EarthWallEntity extends EarthShapeEntity implements AttackBlocker {
 	protected void buildColumns(List<Column> out) {
 		Vec3 base = base(), fw = forward(), side = new Vec3(-fw.z, 0, fw.x);
 		int groundBase = baseGroundCell();
-		int topBase = groundBase + (int) Math.round(shapeHeight() * N) - 1;
+		double h = shapeHeight();
 		int fromBlock = (int) Math.floor(base.y) + 1;
-		double reach = HALF_WIDTH + 0.5;
+		double reach = BASE_HALF_WIDTH + 0.2;
 		for (int x = cellOf(base.x - reach); x <= cellOf(base.x + reach); x++) {
 			for (int z = cellOf(base.z - reach); z <= cellOf(base.z + reach); z++) {
 				double rx = (x + 0.5) * S - base.x, rz = (z + 0.5) * S - base.z;
-				double a = rx * side.x + rz * side.z, b = rx * fw.x + rz * fw.z;
-				if (Math.abs(a) > HALF_WIDTH || Math.abs(b) > HALF_DEPTH) continue;
+				double a = Math.abs(rx * side.x + rz * side.z), b = Math.abs(rx * fw.x + rz * fw.z);
+				if (a > BASE_HALF_WIDTH || b > BASE_HALF_DEPTH) continue;
+				// Wider at the bottom than at the top: the sides slope in, front, back and ends.
+				double height = Math.min(slope(b, BASE_HALF_DEPTH, TOP_HALF_DEPTH, h), slope(a, BASE_HALF_WIDTH, TOP_HALF_WIDTH, h));
+				// Rounded top corners at the ends.
+				double into = a - (TOP_HALF_WIDTH - CORNER);
+				if (into > 0) height = Math.min(height, h - CORNER + Math.sqrt(Math.max(0, CORNER * CORNER - into * into)));
 				int ground = groundCell(x, z, fromBlock);
 				if (ground == Integer.MIN_VALUE) continue;
-				// A rough top: some columns are a cube or two lower, more so towards the ends.
-				int top = topBase - (rough(x, 0, z) < 0.35 ? 1 : 0) - (Math.abs(a) > HALF_WIDTH - 0.3 && rough(x, 1, z) < 0.5 ? 1 : 0);
+				// Never a single cube sticking out: the surface is a cube lower only in wide patches.
+				int dip = EarthMaterials.hash(Math.floorDiv(x, 3), 0, Math.floorDiv(z, 3), 11) < 0.3 ? 1 : 0;
+				int top = groundBase + (int) Math.round(height * N) - 1 - dip;
 				if (top >= ground) out.add(new Column(x, z, ground, top));
 			}
 		}
+	}
+
+	/** Height where a sloping side is {@code d} from the middle: full up to {@code top}, down to 0 at {@code base}. */
+	static double slope(double d, double base, double top, double h) {
+		if (d <= top) return h;
+		return h * (base - d) / (base - top);
 	}
 
 	private static int cellOf(double world) {

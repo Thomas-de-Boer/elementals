@@ -33,6 +33,7 @@ public class Elementals implements ModInitializer {
 		WaterPouch.init();
 		BentBlocks.init();
 		com.elementals.earth.Tunnels.init();
+		com.elementals.earth.Cracks.init();
 		ModNetworking.init();
 		SequenceInput.init();
 		ChiRegen.init();

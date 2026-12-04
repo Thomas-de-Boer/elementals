@@ -74,6 +74,10 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 			// ELEMENTALS_TEST=push_pull runs only that part (quicker when working on one thing).
 			String only = System.getenv("ELEMENTALS_TEST");
+			if ("earth".equals(only)) {
+				checkEarthStarters(ctx, sp, server);
+				return;
+			}
 			if ("held".equals(only)) {
 				server.runOnServer(s -> {
 					ServerPlayer p = player(s);
@@ -1258,6 +1262,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runCommand("elementals cast earth_pillar @a");
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("elementals_earth_pillar");
+		ctx.waitTicks(4);
 		server.runOnServer(s -> {
 			Cow cow = cowById(player(s), ids[0]);
 			if (cow == null || cow.getY() < start[1] + 2) throw new AssertionError("Cow not thrown up by the pillar: y " + (cow == null ? "gone" : cow.getY() - start[1]));

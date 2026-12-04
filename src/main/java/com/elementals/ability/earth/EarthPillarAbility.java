@@ -3,6 +3,7 @@ package com.elementals.ability.earth;
 import com.elementals.ability.BendKey;
 import com.elementals.ability.water.WaterFx;
 import com.elementals.earth.EarthBlocks;
+import com.elementals.earth.EarthMaterials;
 import com.elementals.earth.EarthSource;
 import com.elementals.entity.EarthPillarEntity;
 import net.minecraft.core.BlockPos;
@@ -87,13 +88,12 @@ public final class EarthPillarAbility extends EarthAbility {
 			return;
 		}
 		BlockPos ground = target.get().ground();
-		BlockState under = level.getBlockState(ground);
-		BlockState look = EarthBlocks.looks(EarthBlocks.isEarth(under) ? under : earth);
 		float height = strength >= 1 ? 3 : 2;
-		level.addFreshEntity(EarthPillarEntity.create(level, ground, height, look));
+		EarthMaterials materials = EarthMaterials.sample(level, ground);
+		level.addFreshEntity(EarthPillarEntity.create(level, ground, height, materials));
 		Vec3 base = Vec3.atBottomCenterOf(ground.above());
-		EarthFx.burst(level, base, 1f, look);
-		level.playSound(null, base.x, base.y, base.z, SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1.2f, 0.5f);
+		EarthFx.burst(level, base, 1f, materials.stone());
+		EarthFx.rumble(level, base);
 
 		LivingEntity mob = target.get().mob();
 		if (mob != null) {

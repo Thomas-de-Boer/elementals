@@ -6,6 +6,7 @@
 		"AbstractContainerScreenAccessor",
 		"CreativeModeInventoryScreenMixin",
 		"InventoryScreenMixin",
+		"GameRendererShakeMixin",
 		"MinecraftAttackMixin"
 	],
 	"injectors": {

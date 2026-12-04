@@ -80,6 +80,7 @@ public final class WaterRenderer {
 	public static void init() {
 		WaterEffects.init();
 		EarthEffects.init();
+		com.elementals.client.earth.CameraShake.init();
 		LevelRenderEvents.COLLECT_SUBMITS.register(WaterRenderer::collect);
 	}
 
@@ -130,8 +131,12 @@ public final class WaterRenderer {
 		for (BlockState state : EARTH_USED) {
 			WaterVoxels v = EARTH.get(state);
 			if (v.size() == 0) continue;
-			TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
-			Mesh mesh = Mesh.build(level, cam, v, sprite, 255, false);
+			// Grass on top of a shape: the grass top, in the biome's grass colour.
+			boolean grass = state.is(Blocks.GRASS_BLOCK);
+			TextureAtlasSprite sprite = grass
+					? mc.getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS).getSprite(GRASS_TOP)
+					: mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
+			Mesh mesh = Mesh.build(level, cam, v, sprite, 255, grass ? Mesh.TINT_GRASS : Mesh.TINT_NONE);
 			if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
 		}
 	}
@@ -170,6 +175,8 @@ public final class WaterRenderer {
 
 	// ---- earth ----
 
+	private static final net.minecraft.resources.Identifier GRASS_TOP = net.minecraft.resources.Identifier.withDefaultNamespace("block/grass_block_top");
+
 	/** Earth cubes, one set per block (each is drawn with that block's texture). Reused between frames. */
 	private static final Map<BlockState, WaterVoxels> EARTH = new HashMap<>();
 	private static final Set<BlockState> EARTH_USED = new LinkedHashSet<>();
@@ -189,18 +196,19 @@ public final class WaterRenderer {
 		return v;
 	}
 
-	/** A wall, pillar or trap of rock: its columns cut to how far it has risen; crumbling throws off loose pieces. */
+	/**
+	 * A wall, pillar or trap of rock: its columns cut to how far it has risen, each cube in its own material (stone at
+	 * the base, the surface material above, grass on top). Crumbling throws off loose pieces.
+	 */
 	private static void earthShape(EarthShapeEntity shape, float partial) {
-		WaterVoxels v = earth(shape.block());
 		if (shape.isCrumbling() && !shape.sinksBack()) {
 			if (shape.clientCrumbled) return;
 			shape.clientCrumbled = true;
-			int seed = 0;
 			for (EarthShapeEntity.Column c : shape.columns()) {
 				for (int y = c.ground(); y <= c.top(); y += 2) {
 					if (hash(c.x(), y, c.z(), 9) > 0.18) continue;
 					double a = hash(c.x(), y, c.z(), 4) * Math.PI * 2;
-					EarthEffects.piece(shape.block(), WaterVoxels.center(c.x()), WaterVoxels.center(y), WaterVoxels.center(c.z()),
+					EarthEffects.piece(EarthBlocks.looks(shape.materialAt(c, y)), WaterVoxels.center(c.x()), WaterVoxels.center(y), WaterVoxels.center(c.z()),
 							Math.cos(a) * 0.8, 0.5 + hash(c.x(), y, c.z(), 3), Math.sin(a) * 0.8, 0.6 + 0.5 * hash(c.x(), y, c.z(), 2));
 				}
 			}
@@ -210,10 +218,13 @@ public final class WaterRenderer {
 		if (p <= 0) return;
 		for (EarthShapeEntity.Column c : shape.columns()) {
 			int top = EarthShapeEntity.topAt(c, p);
-			for (int y = EarthShapeEntity.bottom(c); y <= top; y++) v.addCell(c.x(), y, c.z());
+			// The material moves up with the shape: a cube shows what it is at full height.
+			int shift = c.top() - top;
+			for (int y = EarthShapeEntity.bottom(c); y <= top; y++) {
+				earth(shape.materialAt(c, Math.min(c.top(), y + shift))).addCell(c.x(), y, c.z());
+			}
 		}
 	}
-
 	/**
 	 * Earth Armor: rock plates on the wearer's chest, arms and legs (not the head), with gaps. Not drawn for
 	 * yourself in first person, where it would block your view.
@@ -504,6 +515,7 @@ public final class WaterRenderer {
 
 	/** The faces to draw this frame, kept as plain arrays until the geometry is drawn. */
 	private static final class Mesh {
+		static final int TINT_NONE = 0, TINT_WATER = 1, TINT_GRASS = 2;
 		/** Per quad: 4 corners x (x, y, z, u, v) relative to the camera, plus face index, color and light. */
 		final float[] verts;
 		final int[] faceColorLight;
@@ -516,6 +528,11 @@ public final class WaterRenderer {
 
 		/** The outside faces of {@code v}, textured with {@code sprite}; tinted with the biome water colour or plain white. */
 		static Mesh build(ClientLevel level, Vec3 cam, WaterVoxels v, TextureAtlasSprite sprite, int alpha, boolean biomeTint) {
+			return build(level, cam, v, sprite, alpha, biomeTint ? TINT_WATER : TINT_NONE);
+		}
+
+		/** {@code tintMode}: {@link #TINT_NONE}, {@link #TINT_WATER} (the biome's water colour) or {@link #TINT_GRASS}. */
+		static Mesh build(ClientLevel level, Vec3 cam, WaterVoxels v, TextureAtlasSprite sprite, int alpha, int tintMode) {
 			LIGHT.clear();
 			TINT.clear();
 			Mesh mesh = new Mesh(countFaces(v));
@@ -528,7 +545,7 @@ public final class WaterRenderer {
 				cell[2] = WaterVoxels.unpackZ(k) + v.oz;
 				pos.set(Math.floorDiv(cell[0], N), Math.floorDiv(cell[1], N), Math.floorDiv(cell[2], N));
 				int light = light(level, pos);
-				int color = (alpha << 24) | ((biomeTint ? tint(level, pos) : 0xFFFFFF) & 0xFFFFFF);
+				int color = (alpha << 24) | ((tintMode == TINT_NONE ? 0xFFFFFF : tint(level, pos, tintMode)) & 0xFFFFFF);
 				for (int f = 0; f < 6; f++) {
 					if (v.set.contains(k + NEIGHBOUR[f])) continue;
 					// A face against a solid block can't be seen, and would flicker with the block's own face.
@@ -573,10 +590,10 @@ public final class WaterRenderer {
 			return light;
 		}
 
-		private static int tint(ClientLevel level, BlockPos pos) {
+		private static int tint(ClientLevel level, BlockPos pos, int tintMode) {
 			long key = pos.asLong();
 			if (TINT.containsKey(key)) return TINT.get(key);
-			int tint = BiomeColors.getAverageWaterColor(level, pos);
+			int tint = tintMode == TINT_GRASS ? BiomeColors.getAverageGrassColor(level, pos) : BiomeColors.getAverageWaterColor(level, pos);
 			TINT.put(key, tint);
 			return tint;
 		}

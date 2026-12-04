@@ -1,5 +1,6 @@
 package com.elementals.entity;
 
+import com.elementals.earth.EarthMaterials;
 import com.elementals.water.WallShape;
 import com.elementals.water.WaterGrid;
 import net.minecraft.core.BlockPos;
@@ -37,12 +38,20 @@ import java.util.List;
  * are lifted while it rises. The terrain never changes. See docs/Bending Styles/Earth Abilities.md.
  */
 public abstract class EarthShapeEntity extends Entity implements SolidShape {
-	public static final int RISE_TICKS = 5;
+	/** Up (overshooting a little) in this many ticks, then it settles back over as many again, with a thud. */
+	public static final int RISE_TICKS = 4, SETTLE_TICKS = 4;
+	/** How far it overshoots, as a part of its height. */
+	public static final double OVERSHOOT = 0.1;
 	public static final int CRUMBLE_TICKS = 10;
 	protected static final int N = WaterGrid.CELLS_PER_BLOCK;
 	protected static final double S = WaterGrid.CUBE;
 
-	private static final EntityDataAccessor<Integer> DATA_BLOCK = SynchedEntityData.defineId(EarthShapeEntity.class, EntityDataSerializers.INT);
+	/** What it is made of (see {@link EarthMaterials}): top, surface, surface2, stone, stone2. */
+	private static final EntityDataAccessor<Integer> DATA_TOP = SynchedEntityData.defineId(EarthShapeEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_SURFACE = SynchedEntityData.defineId(EarthShapeEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_SURFACE2 = SynchedEntityData.defineId(EarthShapeEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_STONE = SynchedEntityData.defineId(EarthShapeEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_STONE2 = SynchedEntityData.defineId(EarthShapeEntity.class, EntityDataSerializers.INT);
 	/** Where it stands: (x, ground top y, z). */
 	private static final EntityDataAccessor<Vector3fc> DATA_BASE = SynchedEntityData.defineId(EarthShapeEntity.class, EntityDataSerializers.VECTOR3);
 	private static final EntityDataAccessor<Float> DATA_YAW = SynchedEntityData.defineId(EarthShapeEntity.class, EntityDataSerializers.FLOAT);
@@ -67,17 +76,35 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 	}
 
 	/** Sets where and how it stands (server side, before it is added to the world). */
-	protected void setup(Vec3 base, float yaw, float height, int life, BlockState block) {
+	protected void setup(Vec3 base, float yaw, float height, int life, EarthMaterials materials) {
 		setPos(base);
 		entityData.set(DATA_BASE, new Vector3f((float) base.x, (float) base.y, (float) base.z));
 		entityData.set(DATA_YAW, yaw);
 		entityData.set(DATA_HEIGHT, height);
 		entityData.set(DATA_LIFE, life);
-		entityData.set(DATA_BLOCK, Block.getId(block));
+		int[] ids = materials.ids();
+		entityData.set(DATA_TOP, ids[0]);
+		entityData.set(DATA_SURFACE, ids[1]);
+		entityData.set(DATA_SURFACE2, ids[2]);
+		entityData.set(DATA_STONE, ids[3]);
+		entityData.set(DATA_STONE2, ids[4]);
 	}
 
+	/** What it is made of. */
+	public EarthMaterials materials() {
+		return EarthMaterials.fromIds(entityData.get(DATA_TOP), entityData.get(DATA_SURFACE), entityData.get(DATA_SURFACE2),
+				entityData.get(DATA_STONE), entityData.get(DATA_STONE2));
+	}
+
+	/** Its main material (for loose pieces). */
 	public BlockState block() {
-		return Block.stateById(entityData.get(DATA_BLOCK));
+		return materials().surface();
+	}
+
+	/** The material of a cube: stone at the base, the surface material above, grass on top (see EarthMaterials). */
+	public BlockState materialAt(Column c, int y) {
+		double height = (y - baseGroundCell()) / Math.max(1.0, shapeHeight() * N);
+		return materials().pick(c.x(), y, c.z(), height, y == c.top());
 	}
 
 	public Vec3 base() {
@@ -130,7 +157,12 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 			double c = Math.max(0, age - crumbleStart) / CRUMBLE_TICKS;
 			return 1 - smooth(c);
 		}
-		return smooth(age / RISE_TICKS);
+		// Shoots up fast (easing out), overshoots a little, then settles back with a thud.
+		if (age < RISE_TICKS) {
+			double k = age / RISE_TICKS;
+			return (1 - (1 - k) * (1 - k)) * (1 + OVERSHOOT);
+		}
+		return 1 + OVERSHOOT * (1 - smooth((age - RISE_TICKS) / SETTLE_TICKS));
 	}
 
 	private static double smooth(double v) {
@@ -163,12 +195,6 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 		return (int) Math.round(base().y * N);
 	}
 
-	/** A stable pseudo-random number in [0, 1) for a cube, for rough edges. */
-	protected double rough(int x, int y, int z) {
-		double h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + 13.3) * 43758.5453;
-		return h - Math.floor(h);
-	}
-
 	@Override
 	public void tick() {
 		super.tick();
@@ -179,11 +205,27 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 			discard();
 			return;
 		}
+		if (!isCrumbling() && tickCount == RISE_TICKS + SETTLE_TICKS / 2) onSettle(level);
 		if (!isCrumbling()) tickStanding(level);
 	}
 
 	/** Server side, every tick while it stands. */
 	protected void tickStanding(ServerLevel level) {
+	}
+
+	/** How hard the camera shakes when it settles (0 = not at all). */
+	protected float shake() {
+		return 0;
+	}
+
+	/** It settles with a thud: a heavy slam, dust at the base and the camera shake. */
+	protected void onSettle(ServerLevel level) {
+		com.elementals.ability.earth.EarthFx.thud(level, base(), dustRadius(), block(), shake());
+	}
+
+	/** How wide the dust ring at the base is. */
+	protected float dustRadius() {
+		return 1.2f;
 	}
 
 	/** Called once when it starts crumbling (server). */
@@ -205,21 +247,23 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 	 */
 	private void liftStanding() {
 		if (!solid() || isCrumbling()) return;
-		double p = progress(0);
+		double p = progress(0), before = progress(-1);
 		AABB area = new AABB(base(), base()).inflate(2.5, 0, 2.5).expandTowards(0, shapeHeight() + 1, 0);
 		for (Entity e : level().getEntitiesOfClass(Entity.class, area.inflate(0, 1, 0), e -> !(e instanceof EarthShapeEntity) && !e.noPhysics)) {
 			boolean mine = level().isClientSide() ? e instanceof Player && e.isLocalInstanceAuthoritative() : !(e instanceof Player);
 			if (!mine) continue;
 			AABB box = e.getBoundingBox();
-			double standTop = Double.NEGATIVE_INFINITY;
+			double standTop = Double.NEGATIVE_INFINITY, lastTop = Double.NEGATIVE_INFINITY;
 			for (Column c : columns()) {
 				double x0 = c.x() * S, z0 = c.z() * S;
 				if (box.maxX <= x0 || box.minX >= x0 + S || box.maxZ <= z0 || box.minZ >= z0 + S) continue;
 				standTop = Math.max(standTop, (topAt(c, p) + 1) * S);
+				lastTop = Math.max(lastTop, (topAt(c, Math.max(0, before)) + 1) * S);
 			}
 			if (standTop == Double.NEGATIVE_INFINITY) continue;
-			// On (or sinking into) the rising top: move up onto it.
-			if (box.minY < standTop && box.minY > standTop - 1.2) {
+			// On (or sinking into) the rising top: move up onto it. It rises fast, so compare with where the top was a
+			// tick ago.
+			if (box.minY < standTop && box.minY > Math.min(standTop, lastTop) - 1.2) {
 				e.setPos(e.getX(), standTop, e.getZ());
 				Vec3 v = e.getDeltaMovement();
 				if (v.y < 0) e.setDeltaMovement(v.x, 0, v.z);
@@ -245,13 +289,19 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
 		super.onSyncedDataUpdated(accessor);
-		if (accessor.equals(DATA_BASE) || accessor.equals(DATA_YAW) || accessor.equals(DATA_HEIGHT)) columns = null;
+		// The shape depends on the synced values (also a subclass's), so it is worked out again.
+		if (!accessor.equals(DATA_CRUMBLING)) columns = null;
 		if (accessor.equals(DATA_CRUMBLING) && isCrumbling() && crumbleStart < 0) crumbleStart = tickCount;
 	}
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		builder.define(DATA_BLOCK, Block.getId(Blocks.STONE.defaultBlockState()));
+		int[] ids = EarthMaterials.DEFAULT.ids();
+		builder.define(DATA_TOP, ids[0]);
+		builder.define(DATA_SURFACE, ids[1]);
+		builder.define(DATA_SURFACE2, ids[2]);
+		builder.define(DATA_STONE, ids[3]);
+		builder.define(DATA_STONE2, ids[4]);
 		builder.define(DATA_BASE, new Vector3f());
 		builder.define(DATA_YAW, 0f);
 		builder.define(DATA_HEIGHT, 3f);

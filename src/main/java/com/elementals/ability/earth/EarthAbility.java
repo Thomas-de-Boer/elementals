@@ -5,7 +5,9 @@ import com.elementals.ability.Ability;
 import com.elementals.ability.BendKey;
 import com.elementals.ability.PendingCasts;
 import com.elementals.bending.BendingStyle;
+import com.elementals.earth.EarthMaterials;
 import com.elementals.earth.EarthSource;
+import net.minecraft.core.BlockPos;
 import com.elementals.water.WaterSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -87,7 +89,15 @@ public abstract class EarthAbility extends Ability {
 			return;
 		}
 		int ticks = Math.clamp(Math.round(found.from().distanceTo(target) / EARTH_SPEED * 20), MIN_TRAVEL_TICKS, MAX_TRAVEL_TICKS);
-		EarthFx.gather(player.level(), found.from(), target, ticks / 20f, found.state(), toYou ? player : null);
+		if (toYou) {
+			EarthFx.gather(player.level(), found.from(), target, ticks / 20f, found.state(), player);
+		} else {
+			// A shape: the earth is ripped up from the ground 1 to 7 blocks around where it rises.
+			ticks = Math.max(ticks, 6);
+			EarthFx.gatherAround(player.level(), target.add(0, -1, 0), target, ticks / 20f,
+					EarthMaterials.sample(player.level(), BlockPos.containing(target).below()));
+			EarthFx.rumble(player.level(), target);
+		}
 		BlockState state = found.state();
 		PendingCasts.schedule(player, ticks, p -> action.accept(state));
 	}

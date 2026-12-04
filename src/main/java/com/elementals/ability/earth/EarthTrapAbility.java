@@ -3,6 +3,7 @@ package com.elementals.ability.earth;
 import com.elementals.ability.BendKey;
 import com.elementals.ability.water.WaterFx;
 import com.elementals.earth.EarthBlocks;
+import com.elementals.earth.EarthMaterials;
 import com.elementals.earth.EarthSource;
 import com.elementals.entity.EarthTrapEntity;
 import net.minecraft.core.BlockPos;
@@ -45,11 +46,11 @@ public final class EarthTrapAbility extends EarthAbility {
 	static boolean trap(ServerLevel level, LivingEntity target, int ticks, BlockState earth) {
 		Optional<BlockPos> ground = EarthSource.groundBelow(level, target.position().add(0, -0.05, 0), 1);
 		if (ground.isEmpty() || target.getY() - (ground.get().getY() + 1) > 0.5) return false;
-		BlockState under = level.getBlockState(ground.get());
-		BlockState look = EarthBlocks.looks(EarthBlocks.isEarth(under) ? under : earth);
-		level.addFreshEntity(EarthTrapEntity.create(level, target, ticks, look));
+		EarthMaterials materials = EarthMaterials.sample(level, ground.get());
+		level.addFreshEntity(EarthTrapEntity.create(level, target, ticks, materials));
+		EarthFx.dust(level, target.position(), 0.8f, materials.surface());
 		EarthTrapEntity.hold(target);
-		level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1f, 0.7f);
+		level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1f, 0.6f);
 		return true;
 	}
 

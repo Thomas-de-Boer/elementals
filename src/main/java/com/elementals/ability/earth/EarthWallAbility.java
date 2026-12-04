@@ -3,6 +3,7 @@ package com.elementals.ability.earth;
 import com.elementals.ability.BendKey;
 import com.elementals.ability.water.WaterFx;
 import com.elementals.earth.EarthBlocks;
+import com.elementals.earth.EarthMaterials;
 import com.elementals.earth.EarthSource;
 import com.elementals.entity.EarthWallEntity;
 import net.minecraft.core.BlockPos;
@@ -69,13 +70,13 @@ public final class EarthWallAbility extends EarthAbility {
 			EarthFx.crumble(level, spot, 8, earth);
 			return;
 		}
-		BlockState under = level.getBlockState(ground.get());
-		BlockState look = EarthBlocks.isEarth(under) ? under : earth;
 		Vec3 flat = WaterFx.flat(direction, player);
 		float yaw = (float) Math.toDegrees(Math.atan2(-flat.x, flat.z));
 		Vec3 base = new Vec3(spot.x, ground.get().getY() + 1, spot.z);
-		level.addFreshEntity(EarthWallEntity.create(level, base, yaw, strength >= 1 ? 3 : 2, (int) Math.round(EarthWallEntity.LIFE_TICKS * size(player)), EarthBlocks.looks(look)));
-		EarthFx.burst(level, base, 1.5f, look);
-		level.playSound(null, base.x, base.y, base.z, SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1.2f, 0.6f);
+		// Made of the ground around it: surface material outside, stone at the base, grass on top in grassy areas.
+		EarthMaterials materials = EarthMaterials.sample(level, ground.get());
+		level.addFreshEntity(EarthWallEntity.create(level, base, yaw, strength >= 1 ? 3 : 2, (int) Math.round(EarthWallEntity.LIFE_TICKS * size(player)), materials));
+		EarthFx.burst(level, base, 1.5f, materials.stone());
+		EarthFx.rumble(level, base);
 	}
 }
