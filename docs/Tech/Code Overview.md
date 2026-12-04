@@ -33,6 +33,7 @@ How the mod code is organized. Package root: `com.elementals`. See [[Mod Setup]]
 ## Tests (`src/gametest`)
 - `ElementalsClientGameTest`: opens a test world and checks the pouch slot, the held Water Wall (chi used and drained while held, no water blocks, gone after letting go), checks the attack waits for the water (wall and whip), the wall follows a turn and tilt, the spill wave stops at a step and reaches a trench, and takes screenshots of the water cube look and learning Freeze from its book. It also checks the Ice Wall (freeze, stays, solid, cracks, breaks, repair, call back, melt) and all earth abilities (Rock Throw hits, Earth Wall stops an arrow and is solid, Earth Pillar throws a cow up and lifts you, Shockwave hits only in front, Earth Armor gives armor, Earth Trap holds a cow, Tunnel opens a hill and puts it back). It saves screenshots to `build/run/clientGameTest/screenshots`.
 - Run it with the `runClientGameTest` Gradle task.
+- To run only the Push & Pull part, set the environment variable `ELEMENTALS_TEST=push_pull` first (much quicker when working on the wave).
 
 ## Data on the player
 - Saved with the player and kept on death.

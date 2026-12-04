@@ -22,7 +22,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
   - **The arch at the front:** about **1.9 blocks high** at the crest, with the top curling forward over the front like a breaking wave.
   - **A long trail behind:** the body stretches out about **5.5 blocks** behind the crest, getting lower and thinner towards the back.
   - **The front is curved:** the middle runs ahead and the sides lag a little behind. The sides get lower towards the edges and are a bit ragged and foamy, not a clean cut.
-  - It follows the ground, running down slopes and steps. Going up a step it gets lower, also where it crosses a block corner diagonally: never cut away in strips.
+  - It follows the ground, running down slopes and steps. **Going up a step** the water rises and shrinks **gradually**, like water running up a ledge: its surface is smoothed over about 1 block along and half a block sideways, so it never spikes up in places or gets cut away in strips (also diagonally over block corners). On top of the step it keeps most of its own thickness, smaller by the climb.
   - No spray on top. It splashes down where it ends.
 - Puddles: thin, flat round pools of water cubes on the ground that shrink away at the end.
 
