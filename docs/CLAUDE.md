@@ -11,7 +11,7 @@ These apply whenever editing the docs or the actual mod.
 3. **Vault conventions.**
    - One topic per note.
    - Link notes with `[[wikilinks]]`.
-   - Use the folders: Bending Styles, Paths, Dimensions, Items, Mechanics, Structures, Tech.
+   - Use the folders: Bending Styles, Paths, Dimensions, Items, Mechanics, Structures, Tech. Inside Bending Styles, each element has its own folder (Water, Earth, Fire, Air) with its style note, abilities note, shared notes (look, failures) and a subfolder for the single abilities (like `Bending Styles/Water/Water Abilities/`).
    - Link every new note from `Home.md`, except single abilities: link those only from their style's abilities note (like `Water Abilities.md`).
    - Mark undecided things as "Not decided yet" in the note and list them in `Open Questions.md`.
    - Keep the graph looking the way it does now (see rule 8).
