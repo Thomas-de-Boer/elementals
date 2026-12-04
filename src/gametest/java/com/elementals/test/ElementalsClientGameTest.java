@@ -1337,9 +1337,13 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.waitTicks(2);
 
 		// Earth Armor: the effect, with its armor, and the plates on you.
+		// At level 30 in the ability rocks circle you too. Seen from the front.
+		server.runCommand("elementals level earth_armor 30 @a");
 		server.runCommand("elementals cast earth_armor @a");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 		ctx.waitTicks(15);
 		ctx.takeScreenshot("elementals_earth_armor");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			if (!p.hasEffect(com.elementals.effect.ModEffects.EARTH_ARMOR)) throw new AssertionError("No Earth Armor effect");
@@ -1360,8 +1364,12 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		});
 		ctx.waitTicks(2);
 		server.runCommand("elementals cast earth_trap @a");
-		ctx.waitTicks(12);
+		ctx.waitTicks(10);
+		// Looking down a bit, so the trapped cow shows above your head.
+		ctx.getInput().lookAt(0, 25);
+		ctx.waitTicks(2);
 		ctx.takeScreenshot("elementals_earth_trap");
+		ctx.getInput().lookAt(0, 0);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			Cow c = cowById(p, cow[0]);

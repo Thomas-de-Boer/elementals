@@ -2,6 +2,7 @@ package com.elementals.ability.earth;
 
 import com.elementals.ability.BendKey;
 import com.elementals.effect.ModEffects;
+import com.elementals.earth.EarthMaterials;
 import com.elementals.entity.EarthArmorEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,7 +35,11 @@ public final class EarthArmorAbility extends EarthAbility {
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, BlockState earth) {
 		ServerLevel level = player.level();
 		player.addEffect(new MobEffectInstance(ModEffects.EARTH_ARMOR, (int) Math.round(TICKS * strength * size(player)), 0, false, false, true));
-		EarthArmorEntity.cover(level, player, earth);
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1f, 0.6f);
+		// Rocks circling you: a growing chance from level 25 to 30 in this ability, always from 30 (suggested).
+		double chance = Math.max(0, Math.min(1, (level(player) - 25) / 5.0));
+		boolean rocks = player.getRandom().nextDouble() < chance;
+		EarthArmorEntity.cover(level, player, EarthMaterials.sample(level, player.blockPosition().below()), rocks);
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DEEPSLATE_PLACE, SoundSource.PLAYERS, 1.2f, 0.5f);
+		EarthFx.thud(level, player.position(), 0.9f, earth, EarthFx.SHAKE_LIGHT);
 	}
 }

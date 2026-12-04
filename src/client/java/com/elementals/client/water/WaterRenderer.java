@@ -34,6 +34,8 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
@@ -227,26 +229,89 @@ public final class WaterRenderer {
 		}
 	}
 	/**
-	 * Earth Armor: rock plates on the wearer's chest, arms and legs (not the head), with gaps. Not drawn for
-	 * yourself in first person, where it would block your view.
+	 * Earth Armor: heavy rock plates on the wearer, 2 to 3 cubes thick: a chest and a back plate, shoulder pads,
+	 * forearm guards and shin guards that swing with the arms and legs (like the vanilla player model). Mostly stone
+	 * with the ground's surface material mixed in. At a high level 3 rocks circle the wearer at waist height. The
+	 * plates aren't drawn for yourself in first person, where they would block your view.
 	 */
 	private static void earthArmor(EarthArmorEntity armor, ClientLevel level, float partial) {
 		Entity owner = level.getEntity(armor.ownerId());
-		if (owner == null) return;
+		if (!(owner instanceof LivingEntity wearer)) return;
 		Minecraft mc = Minecraft.getInstance();
+		Vec3 feet = owner.getPosition(partial);
+		EarthMaterials m = armor.materials();
+		if (armor.circlingRocks()) circlingRocks(armor, feet, m, partial);
 		if (owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return;
-		Vec3 p = owner.getPosition(partial);
-		double hw = owner.getBbWidth() / 2 + 0.06;
-		int x0 = WaterVoxels.cell(p.x - hw), x1 = WaterVoxels.cell(p.x + hw);
-		int z0 = WaterVoxels.cell(p.z - hw), z1 = WaterVoxels.cell(p.z + hw);
-		int y0 = WaterVoxels.cell(p.y + 0.15), y1 = WaterVoxels.cell(p.y + owner.getBbHeight() * 0.76);
-		WaterVoxels v = earth(armor.block());
+
+		double scale = owner.getBbHeight() / 1.8;
+		double yaw = Math.toRadians(Mth.rotLerp(partial, wearer.yBodyRotO, wearer.yBodyRot));
+		double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = -Math.sin(yaw);
+		float pos = wearer.walkAnimation.position(partial), speed = Math.min(1, wearer.walkAnimation.speed(partial));
+		double swing = Math.cos(pos * 0.6662);
+		double[] arm = {-swing * speed, swing * speed}, leg = {swing * 1.4 * speed, -swing * 1.4 * speed};
+
+		double reach = 0.75 * scale;
+		int x0 = WaterVoxels.cell(feet.x - reach), x1 = WaterVoxels.cell(feet.x + reach);
+		int z0 = WaterVoxels.cell(feet.z - reach), z1 = WaterVoxels.cell(feet.z + reach);
+		int y0 = WaterVoxels.cell(feet.y), y1 = WaterVoxels.cell(feet.y + 1.6 * scale);
 		for (int ix = x0; ix <= x1; ix++) {
 			for (int iz = z0; iz <= z1; iz++) {
-				if (ix != x0 && ix != x1 && iz != z0 && iz != z1) continue;
+				double wx = WaterVoxels.center(ix) - feet.x, wz = WaterVoxels.center(iz) - feet.z;
+				double lx = (wx * rx + wz * rz) / scale, lz = (wx * fx + wz * fz) / scale;
 				for (int iy = y0; iy <= y1; iy++) {
-					// Plates of 2 by 2 cubes, some left out; the pattern moves with the wearer.
-					if (hash(Math.floorDiv(ix - x0, 2), Math.floorDiv(iy - y0, 2), Math.floorDiv(iz - z0, 2), 21) < 0.5) v.addCell(ix, iy, iz);
+					double ly = (WaterVoxels.center(iy) - feet.y) / scale;
+					if (!onArmor(lx, ly, lz, arm, leg)) continue;
+					// The pattern of materials sticks to the body (named by the place on it, in 2-cube patches).
+					int px = (int) Math.floor(lx / S / 2), py = (int) Math.floor(ly / S / 2), pz = (int) Math.floor(lz / S / 2);
+					double h = hash(px, py, pz, 31);
+					BlockState state = h < 0.7 ? (hash(px, py, pz, 32) < 0.3 ? m.stone2() : m.stone()) : (h < 0.9 ? m.surface() : m.surface2());
+					earth(EarthBlocks.looks(state)).addCell(ix, iy, iz);
+				}
+			}
+		}
+	}
+
+	/** True if a spot in body coordinates (x right, y up from the feet, z forward; blocks) is on one of the plates. */
+	private static boolean onArmor(double x, double y, double z, double[] arm, double[] leg) {
+		// Chest and back plates.
+		if (Math.abs(x) <= 0.3 && y >= 0.8 && y <= 1.42 && Math.abs(z) >= 0.12 && Math.abs(z) <= 0.27) return true;
+		for (int s = 0; s < 2; s++) {
+			double side = s == 0 ? 1 : -1;
+			// Shoulder pads.
+			if (x * side >= 0.2 && x * side <= 0.58 && y >= 1.36 && y <= 1.56 && Math.abs(z) <= 0.18) return true;
+			// Forearm guards and shin guards: hollow shells around the lower arm and lower leg, swinging from the
+			// shoulder and the hip.
+			if (limbShell(x - side * 0.375, y - 1.375, z, arm[s], 0.38, 0.7, 0.27, 0.13)) return true;
+			if (limbShell(x - side * 0.125, y - 0.75, z, leg[s], 0.3, 0.66, 0.26, 0.13)) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * A hollow box around part of a limb hanging from its pivot and swung forward by {@code angle} (as the vanilla
+	 * model's xRot: negative is forward). {@code from}..{@code to} is how far down the limb it covers.
+	 */
+	private static boolean limbShell(double x, double y, double z, double angle, double from, double to, double outer, double inner) {
+		double c = Math.cos(angle), s = Math.sin(angle);
+		double down = -y * c - z * s, front = -y * s + z * c;
+		if (down < from || down > to || Math.abs(x) > outer || Math.abs(front) > outer) return false;
+		return Math.abs(x) > inner || Math.abs(front) > inner;
+	}
+
+	/** 3 rocks circling the wearer at waist height, 1.2 blocks out, once every 3 seconds. */
+	private static void circlingRocks(EarthArmorEntity armor, Vec3 feet, EarthMaterials m, float partial) {
+		double age = armor.tickCount + partial;
+		for (int k = 0; k < 3; k++) {
+			double a = age / 60 * Math.PI * 2 + k * Math.PI * 2 / 3;
+			double cx = feet.x + Math.cos(a) * 1.2, cy = feet.y + 1.0 + 0.1 * Math.sin(age * 0.1 + k), cz = feet.z + Math.sin(a) * 1.2;
+			double r = 0.16;
+			WaterVoxels v = earth(k == 1 ? EarthBlocks.looks(m.surface()) : m.stone());
+			for (int ix = WaterVoxels.cell(cx - r); ix <= WaterVoxels.cell(cx + r); ix++) {
+				for (int iy = WaterVoxels.cell(cy - r); iy <= WaterVoxels.cell(cy + r); iy++) {
+					for (int iz = WaterVoxels.cell(cz - r); iz <= WaterVoxels.cell(cz + r); iz++) {
+						double dx = WaterVoxels.center(ix) - cx, dy = WaterVoxels.center(iy) - cy, dz = WaterVoxels.center(iz) - cz;
+						if (dx * dx + dy * dy + dz * dz <= r * r * 1.1) v.addCell(ix, iy, iz);
+					}
 				}
 			}
 		}
