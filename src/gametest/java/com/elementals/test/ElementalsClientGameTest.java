@@ -72,7 +72,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			sp.getConnection().waitForClientboundPackets();
 			ctx.setScreen(() -> null);
 
-			// ELEMENTALS_TEST=push_pull runs only that part (quicker when working on one thing).
+			// ELEMENTALS_TEST runs only one part (much quicker): water, earth, air, held or push_pull. Unset: everything.
 			String only = System.getenv("ELEMENTALS_TEST");
 			if ("air".equals(only)) {
 				AirTests.run(ctx, sp, server);
@@ -104,16 +104,22 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 				return;
 			}
 
-			checkPouchSlot(ctx, sp, server);
-			checkWaterWall(ctx, sp, server);
-			checkIceWall(ctx, sp, server);
-			checkWaterWhip(ctx, sp, server);
-			checkWaterLooks(ctx, sp, server);
-			checkWaterLevels(ctx, sp, server);
-			checkSkillBook(ctx, sp, server);
+			checkWater(ctx, sp, server);
+			if ("water".equals(only)) return;
 			checkEarthStarters(ctx, sp, server);
 			AirTests.run(ctx, sp, server);
 		}
+	}
+
+	/** All water checks (also the skill book, which uses a water book). ELEMENTALS_TEST=water runs only these. */
+	private static void checkWater(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		checkPouchSlot(ctx, sp, server);
+		checkWaterWall(ctx, sp, server);
+		checkIceWall(ctx, sp, server);
+		checkWaterWhip(ctx, sp, server);
+		checkWaterLooks(ctx, sp, server);
+		checkWaterLevels(ctx, sp, server);
+		checkSkillBook(ctx, sp, server);
 	}
 
 	/** Calls a non-public method (dev environment, so the names are the readable ones). */

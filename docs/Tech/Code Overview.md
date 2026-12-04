@@ -36,7 +36,12 @@ How the mod code is organized. Package root: `com.elementals`. See [[Mod Setup]]
 ## Tests (`src/gametest`)
 - `ElementalsClientGameTest`: opens a test world and checks the pouch slot, the held Water Wall (chi used and drained while held, no water blocks, gone after letting go), checks the attack waits for the water (wall and whip), the wall follows a turn and tilt, the spill wave stops at a step and reaches a trench, and takes screenshots of the water cube look and learning Freeze from its book. It also checks the Ice Wall (freeze, stays, solid, cracks, breaks, repair, call back, melt) and all earth abilities (Rock Throw hits, Earth Wall stops an arrow and is solid, Earth Pillar throws a cow up and lifts you, Shockwave hits only in front, Earth Armor gives armor, Earth Trap holds a cow). `AirTests` checks air: choosing air gives the staff, Air Blast hits and pushes, Air Swipe hits in front only, Air Jump goes up and forward without fall damage, Tornado lifts and hurts a cow, Air Suction pulls an item, the Tornado Shield flings an arrow away, no bending underwater, the staff hits two cows, an airbender glides and a waterbender doesn't, and the boost uses chi with a cooldown. It saves screenshots to `build/run/clientGameTest/screenshots`.
 - Run it with the `runClientGameTest` Gradle task.
-- To run only the Push & Pull part, set the environment variable `ELEMENTALS_TEST=push_pull` first (much quicker when working on the wave). `ELEMENTALS_TEST=air` runs only the air part. `ELEMENTALS_TEST=held` runs only the held-water part (pulled on the first key, dropped on a burn, firing from the hands, level 1 and 50 screenshots).
+- **Run only the part you work on:** set the environment variable `ELEMENTALS_TEST` first (much quicker than everything, which takes about 2.5 minutes):
+  - `water`: all water checks (pouch slot, walls, whip, looks, levels, the skill book).
+  - `earth`: the earth abilities. `air`: the air abilities and the [[Glider Staff]].
+  - `push_pull`: only the Push & Pull wave. `held`: only the held water (pulled on the first key, dropped on a burn, firing from the hands, level 1 and 50 screenshots).
+  - Not set: everything. Only run that for changes to shared code (abilities base, chi, controls, rendering, networking), or before a big commit.
+  - Example (bash): `ELEMENTALS_TEST=air ./gradlew.bat runClientGameTest`.
 
 ## Data on the player
 - Saved with the player and kept on death.
