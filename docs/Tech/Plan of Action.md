@@ -59,7 +59,7 @@ Status: **planned.**
 6. **[[Shockwave]]:** the rolling ridge.
 7. **[[Earth Armor]]:** heavy plates, and the circling rocks from level 25 to 30.
 8. **[[Earth Trap]]:** the cone of rock around the feet and ankles.
-9. **[[Tunnel]]** and the failure effects get the new pieces and materials too.
+9. **[[Tunnel]]:** looking up opens more blocks upwards than forwards (so you can always get out of a hole), and voxel pieces fall from the earth in front of you while digging. The failure effects get the new pieces and materials too.
 10. **Tests** for the new parts, then play-test.
 
 Not in Phase 3: [[Lava Bending]] and the earth lesser specials ([[Metal Bending]], [[Sand Bending]], [[Seismic Sense]]) come in a later phase.

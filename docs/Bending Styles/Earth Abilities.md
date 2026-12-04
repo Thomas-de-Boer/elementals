@@ -59,6 +59,7 @@ The first version looks wrong: walls and pillars look like blocks with bits stic
 - **[[Earth Trap]]:** a **cone of rock around the feet and ankles**, like in the series.
 - **[[Rock Throw]]:** a boulder **pops up out of the ground** in front of you while you type the sequence, and flies when you click. It gets **bigger at higher levels**.
 - **[[Shockwave]]:** a **rolling ridge**: a bump of earth rolls through the ground in the cone, like a wave under the ground.
+- **[[Tunnel]]:** looking up opens more blocks upwards than forwards, so you can always dig your way out of a hole. Voxel pieces fall from the earth in front of you while you dig.
 - **Weight.** Earth should feel heavy:
   - **Camera shake** on big casts (wall, pillar, shockwave), for you and the people nearby.
   - **Dust clouds** at the base when something rises or lands.
