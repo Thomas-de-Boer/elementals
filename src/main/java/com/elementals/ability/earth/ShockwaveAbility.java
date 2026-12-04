@@ -67,6 +67,8 @@ public final class ShockwaveAbility extends EarthAbility {
 		}
 
 		EarthFx.shockwave(level, origin, dir, (float) range, earth);
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6f, 0.6f);
+		// The stomp: a heavy slam, dust around your feet and a strong shake, and a deep rumble as the ridge rolls out.
+		EarthFx.thud(level, origin, 1.2f, earth, EarthFx.SHAKE_STRONG);
+		EarthFx.rumble(level, origin.add(dir.scale(range / 2)));
 	}
 }

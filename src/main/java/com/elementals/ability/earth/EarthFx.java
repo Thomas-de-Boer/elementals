@@ -76,7 +76,7 @@ public final class EarthFx {
 			double a = i * Math.PI * 2 / n;
 			double x = at.x + Math.cos(a) * radius, z = at.z + Math.sin(a) * radius;
 			level.sendParticles(bits, x, at.y + 0.1, z, 2, 0.1, 0.05, 0.1, 0.15);
-			level.sendParticles(ParticleTypes.POOF, x, at.y + 0.15, z, 1, 0.05, 0.02, 0.05, 0.02);
+			if (i % 2 == 0) level.sendParticles(ParticleTypes.DUST_PLUME, x, at.y + 0.1, z, 1, 0.05, 0.02, 0.05, 0.01);
 		}
 	}
 

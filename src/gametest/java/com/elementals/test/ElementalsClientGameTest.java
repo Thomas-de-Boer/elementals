@@ -1300,10 +1300,15 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			ids[0] = cow(p.level(), start[0], start[1], start[2] + 4);
 			ids[1] = cow(p.level(), start[0] + 4, start[1], start[2]);
 		});
+		ctx.getInput().lookAt(0, 30);
 		ctx.waitTicks(2);
 		server.runCommand("elementals cast shockwave @a");
 		ctx.waitTicks(6);
-		ctx.takeScreenshot("elementals_shockwave");
+		for (int i = 0; i < 3; i++) {
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("elementals_shockwave_" + i);
+		}
+		ctx.getInput().lookAt(0, 0);
 		ctx.waitTicks(15);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);

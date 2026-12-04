@@ -1,6 +1,7 @@
 package com.elementals.client.water;
 
 import com.elementals.earth.EarthBlocks;
+import com.elementals.earth.EarthMaterials;
 import com.elementals.network.ModNetworking;
 import com.elementals.water.WaterFxAnchor;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -14,6 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Function;
@@ -94,10 +97,7 @@ public final class EarthEffects {
 		double dt = Double.isNaN(lastNow) ? 0 : Math.max(0, Math.min(0.1, now - lastNow));
 		lastNow = now;
 		GATHERS.removeIf(g -> !g.draw(earth, now - g.start));
-		Iterator<Shockwave> waves = WAVES.iterator();
-		while (waves.hasNext()) {
-			if (!waves.next().spawn(level, now)) waves.remove();
-		}
+		WAVES.removeIf(w -> !w.draw(earth, level, now));
 		Iterator<Piece> it = PIECES.iterator();
 		while (it.hasNext()) {
 			Piece p = it.next();
@@ -159,14 +159,25 @@ public final class EarthEffects {
 		}
 	}
 
-	/** Shockwave: row after row of pieces jumping up along the ground in a 60-degree wedge, at 15 blocks per second. */
+	/**
+	 * Shockwave: a rolling ridge. A bump of earth rolls out through the ground across a 60-degree wedge at 15 blocks per
+	 * second, like a wave under the ground: about 0.9 blocks high and 1 wide, lower towards the end of its range and
+	 * towards the sides. It is made of the ground it passes through (grass on top on grass, stone at its base) and
+	 * kicks up a few pieces at its crest. At the end it sinks back. See docs/Bending Styles/Earth Abilities/Shockwave.md.
+	 */
 	private static final class Shockwave {
-		private static final double SPEED = 15, HALF_ANGLE = Math.toRadians(30), ROW = 0.5;
+		private static final double SPEED = 15, HALF_ANGLE = Math.toRadians(30);
+		/** Height and half width of the ridge (suggested), and how long it takes to sink back at the end. */
+		private static final double HEIGHT = 0.9, HALF_WIDTH = 0.5, SINK = 0.25;
+		private static final double S = WaterLook.CUBE;
 		final double start;
 		private final Vec3 feet, dir;
 		private final double range;
 		private final BlockState fallback;
-		private int rows;
+		/** The ground under each block column (top y, and its block), looked up once. */
+		private final Map<Long, BlockState> groundBlock = new HashMap<>();
+		private final Map<Long, Integer> groundTop = new HashMap<>();
+		private boolean ended;
 
 		Shockwave(double start, Vec3 feet, Vec3 dir, double range, BlockState fallback) {
 			this.start = start;
@@ -176,25 +187,77 @@ public final class EarthEffects {
 			this.fallback = fallback;
 		}
 
-		boolean spawn(Level level, double now) {
-			double reached = (now - start) * SPEED;
-			while ((rows + 1) * ROW <= Math.min(reached, range)) {
-				rows++;
-				double d = rows * ROW, half = d * Math.tan(HALF_ANGLE);
-				double sx = -dir.z, sz = dir.x;
-				int count = Math.max(1, (int) (half * 2 / 0.45));
-				for (int i = 0; i <= count; i++) {
-					double s = -half + 2 * half * i / count + (RANDOM.nextDouble() - 0.5) * 0.3;
-					double x = feet.x + dir.x * d + sx * s, z = feet.z + dir.z * d + sz * s;
-					BlockPos ground = BlockPos.containing(x, feet.y - 0.5, z);
-					for (int k = 0; k < 3 && !level.getBlockState(ground).isSolid(); k++) ground = ground.below();
-					BlockState state = level.getBlockState(ground);
-					BlockState look = EarthBlocks.isEarth(state) ? EarthBlocks.looks(state) : fallback;
-					PIECES.add(new Piece(look, x, ground.getY() + 1.0, z, dir.x * 0.6, 3 + RANDOM.nextDouble() * 2.5, dir.z * 0.6,
-							0.5 + RANDOM.nextDouble() * 0.3, 2));
+		boolean draw(Function<BlockState, WaterVoxels> earth, Level level, double now) {
+			double t = now - start;
+			double d = Math.min(range, t * SPEED);
+			double sink = t * SPEED > range ? 1 - (t - range / SPEED) / SINK : 1;
+			if (sink <= 0) return false;
+			if (sink < 1 && !ended) {
+				ended = true;
+				crestPieces(level, d, 14);
+			}
+			double sx = -dir.z, sz = dir.x;
+			double reach = d + HALF_WIDTH * 2;
+			int x0 = WaterVoxels.cell(feet.x - reach), x1 = WaterVoxels.cell(feet.x + reach);
+			int z0 = WaterVoxels.cell(feet.z - reach), z1 = WaterVoxels.cell(feet.z + reach);
+			for (int ix = x0; ix <= x1; ix++) {
+				for (int iz = z0; iz <= z1; iz++) {
+					double rx = WaterVoxels.center(ix) - feet.x, rz = WaterVoxels.center(iz) - feet.z;
+					double along = rx * dir.x + rz * dir.z, lat = rx * sx + rz * sz;
+					double r = Math.hypot(along, lat);
+					if (along <= 0 || Math.abs(r - d) > HALF_WIDTH * 2.2) continue;
+					double angle = Math.abs(Math.atan2(lat, along)) / HALF_ANGLE;
+					if (angle > 1) continue;
+					// A smooth bump around the front, lower further out and towards the sides of the wedge.
+					double across = (r - d) / HALF_WIDTH;
+					double h = HEIGHT * Math.exp(-across * across) * (1 - 0.3 * d / Math.max(1, range)) * (1 - angle * angle * angle * angle) * sink;
+					int cells = (int) Math.round(h / S);
+					if (cells <= 0) continue;
+					long key = BlockPos.asLong(Math.floorDiv(ix, WaterLook.CELLS_PER_BLOCK), 0, Math.floorDiv(iz, WaterLook.CELLS_PER_BLOCK));
+					Integer top = groundTop.get(key);
+					if (top == null) {
+						BlockPos g = groundAt(level, Math.floorDiv(ix, WaterLook.CELLS_PER_BLOCK), Math.floorDiv(iz, WaterLook.CELLS_PER_BLOCK));
+						top = g == null ? Integer.MIN_VALUE : (g.getY() + 1) * WaterLook.CELLS_PER_BLOCK;
+						groundTop.put(key, top);
+						BlockState state = g == null ? fallback : level.getBlockState(g);
+						groundBlock.put(key, EarthBlocks.isEarth(state) ? state : fallback);
+					}
+					if (top == Integer.MIN_VALUE) continue;
+					EarthMaterials materials = EarthMaterials.of(groundBlock.get(key));
+					int full = Math.max(1, (int) Math.round(HEIGHT / S));
+					for (int iy = top - 1; iy < top + cells; iy++) {
+						boolean isTop = iy == top + cells - 1;
+						BlockState m = materials.pick(ix, iy, iz, (iy - top) / (double) full, isTop);
+						earth.apply(m).addCell(ix, iy, iz);
+					}
 				}
 			}
-			return rows * ROW < range;
+			// A few pieces kicked up at the crest as it rolls.
+			if (!ended && RANDOM.nextDouble() < 0.6) crestPieces(level, d, 1);
+			return true;
+		}
+
+		private void crestPieces(Level level, double d, int count) {
+			double half = d * Math.tan(HALF_ANGLE);
+			for (int i = 0; i < count; i++) {
+				double s = (RANDOM.nextDouble() * 2 - 1) * half * 0.9;
+				double x = feet.x + dir.x * d - dir.z * s, z = feet.z + dir.z * d + dir.x * s;
+				BlockPos g = groundAt(level, (int) Math.floor(x), (int) Math.floor(z));
+				if (g == null) continue;
+				BlockState state = level.getBlockState(g);
+				PIECES.add(new Piece(EarthBlocks.isEarth(state) ? EarthBlocks.looks(state) : fallback, x, g.getY() + 1.3, z,
+						dir.x * 0.8, 2 + RANDOM.nextDouble() * 2, dir.z * 0.8, 0.5 + RANDOM.nextDouble() * 0.3, RANDOM.nextDouble() < 0.5 ? 2 : 1));
+			}
+		}
+
+		/** The top solid block of a column near the stomp's height (2 up to 4 down), or null. */
+		private BlockPos groundAt(Level level, int bx, int bz) {
+			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(bx, (int) Math.floor(feet.y) + 2, bz);
+			for (int i = 0; i < 7; i++) {
+				if (level.getBlockState(pos).isSolid() && !level.getBlockState(pos.above()).isSolid()) return pos.immutable();
+				pos.move(0, -1, 0);
+			}
+			return null;
 		}
 	}
 
