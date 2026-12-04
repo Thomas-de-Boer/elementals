@@ -62,7 +62,13 @@ It depends on your level in that ability (see [[Ability Levels]]):
 - **Level 25 to 30: a growing chance that the water circles you** (0% at 25, 100% at 30, suggested); otherwise the 50/50 above.
 - **From level 30: it always circles you.**
   - **As soon as you type the first key** of the sequence, you pull the water from the source and it starts **circling around your waist**, ready to attack. This happens whether the sequence is right or wrong, so it doesn't tell you anything.
-  - When you click to fire, the attack comes out of the circling water, from the side you are looking at.
+  - **The ring grows with that ability's level** (suggested): at level 30 one ring about **1.1 blocks** from you at your waist. It gets wider and thicker up to level 50: **3 blocks** away and about twice as thick. From level 40 a **second ring** fades in. The two rings are tilted the opposite way (about 20°) so they **cross each other in front of you and behind you**. At level 50 it is a full double ring, 3 blocks away, a little higher (about 1.3 blocks up) so it doesn't touch the ground.
+  - **From the ring into the attack** (suggested, about 0.35 s): when you fire, the attack comes out where the rings cross in front of you (the side you are looking at). The ring **opens at that point and unspools into the attack**: the water runs along the ring into it, the far end of the ring getting shorter until **all the water of the whole ring** is used up. With two rings, both run into the crossing point from opposite sides.
+    - [[Water Whip]], [[Water Ball]] and the failures: the attack starts at the crossing point, fed by the ring.
+    - [[Ice Spikes]]: the same, and the water freezes into ice where it leaves the ring.
+    - [[Water Wall]]: the ring unspools into the stream that flies from the ring to the wall.
+    - [[Push & Pull]]: the ring doesn't unspool; the whole ring **drops down in front of you and spreads into the wave**.
+    - [[Freeze]]: it doesn't use the circling water; if there is some, it just **drops and splashes**.
   - If the sequence burns (see [[Controls#Burning the sequence]]), or you die, the circling water falls down and splashes.
   - The pouch or bucket is still only used when you fire.
 - **Always the same:** [[Push & Pull]] always comes via you (the wave starts at your feet). The [[Water Wall]] always goes straight to the wall (or from the circling water to the wall).
