@@ -30,11 +30,8 @@ Every ability has its **own level, 1 to 50**, that grows by using it. If you tra
 - Your bender level (1 to 50, with the titles in [[Progression#Levels and mastery]]) is the **average of your best 5 ability levels** of your current style. If you know fewer than 5, the missing ones count as level 1. So specialising pays off, but knowing and training more abilities is still better.
 - It is still what sets your max [[Chi]] and how far away your water or earth can be.
 
-## Water: where the water comes from
-Your **bender level** (not the level of one ability, which isn't known yet while you type) changes where the water comes from (see [[Water Abilities#Where the water comes from]]):
-- Below level 25: 50/50 via you or straight from the source.
-- Level 25 to 30: a growing chance (0% at 25, 100% at 30, suggested) that the water circles you instead.
-- From level 30: it always circles you.
+## Water: the held water
+The water always comes to your hands on the first key and every attack leaves from there (see [[Water Abilities#Where the water comes from]]). Your **bender level** (not the level of one ability, which isn't known yet while you type) makes the held water bigger and pulls it in faster (suggested numbers there).
 
 ## Debug commands
 - `/elementals level <1-50> [players]`: sets every ability of your style to that level.

@@ -45,36 +45,28 @@ All numbers are a starting point to tune later. The book abilities may change af
 
 - All bent water is built from small water cubes, an eighth of a block each. The cubes use the vanilla water texture, which runs across the cubes so it reads as one body of water. See [[Water Rendering]].
 - **Pulling water from a source:** before each ability, the water flies from its source (the water block, the bucket in your hand, or the pouch on your hip) as **one solid, unbroken tube** of water cubes.
-  - **The attack waits for the water.** Chi is used when you click, but the attack happens when the water arrives: quicker for a close source, at most about half a second. Where you look when it arrives is where it goes.
-  - **Via you or straight from the source:** depends on your level in the ability, see [[#Where the water comes from]].
-  - **Straight to the attack:** for the [[Water Wall]] the water flies straight to where the wall rises.
-  - Failed sequences that use chi (backfire, miss, spill, weak, random direction) also wait for the water, which comes to you.
+  - **The water comes to your hands on the first key** and you hold it until you fire, see [[#Where the water comes from]]. If you fire before it arrived, the attack waits for it (at most about half a second).
 - **The water sticks to you:** while it is on its way, the stream's end and the gathered water move with you (or with your wall). The whip starts from you too, also when you move.
 - **Below your view:** water gathers at a point a bit below your eyes and in front of you, slightly to the right (the *bending point*). The whip and the ball start there, so they don't block your view.
 - **Splashes** are loose water cubes that fall and disappear.
 - **Ice:** the [[Ice Wall]] is drawn as ice cubes on the same grid (see [[Water Rendering]]). [[Freeze]] and [[Ice Spikes]] keep their current look for now.
 
 ## Where the water comes from
-It depends on your **bender level** (see [[Ability Levels#Your bender level]]). Not the level of one ability: there is no wheel, so while you type, the mod doesn't know yet which ability it is (see [[Controls]]).
-- **Below level 25: 50/50 each cast.**
-  - **Via you:** the water comes from the source to you, then the attack starts from you (as described above).
-  - **Straight from the source:** the water rises out of the source in a short spout, and the attack starts right there. The [[Water Whip]] lashes from the source, so it can come in from the side. The [[Water Ball]] and the [[Ice Spikes]] shards fly from the source to what you aim at.
-- **Level 25 to 30: a growing chance that the water circles you** (0% at 25, 100% at 30, suggested); otherwise the 50/50 above.
-- **From level 30: it always circles you.**
-  - **As soon as you type the first key** of the sequence, you pull the water from the source and it starts **circling around your waist**, ready to attack. This happens whether the sequence is right or wrong, so it doesn't tell you anything.
-  - **The ring grows with that ability's level** (suggested): at level 30 one ring about **1.1 blocks** from you at your waist. It gets wider and thicker up to level 50: **3 blocks** away and about twice as thick. From level 40 a **second ring** fades in. The two rings are tilted the opposite way (about 20°) so they **cross each other** on two sides. At level 50 it is a full double ring, 3 blocks away, a little higher (about 1.3 blocks up) so it doesn't touch the ground.
-  - **It moves on its own:** the rings don't follow where you look. They slowly **turn around you and twist** (the tilt rocks back and forth a little), also the single ring. They only follow your position.
-  - **Into the ring** (suggested): the water from the source flies to the **nearest point of the ring**, not to you, and **spools into the ring** from there: the ring grows out of that point until it is full (about 0.35 s), the second ring filling from where the rings cross. It is the reverse of unspooling. The rings start turning once full.
-  - **From the ring into the attack** (suggested, about 0.35 s): when you fire, the rings stop turning and the attack comes out of the **point of the ring closest to where you look** (the attack really starts there, not at you). The ring **opens at that point and unspools into the attack**: the water runs along the ring into it, the far end of the ring getting shorter until **all the water of the whole ring** is used up. With two rings, the second ring first runs into the nearest crossing point and from there along the first ring into the attack.
-    - [[Water Whip]], [[Water Ball]] and the failures: the attack starts at that ring point, fed by the ring.
-    - [[Ice Spikes]]: the same, and the water freezes into ice where it leaves the ring.
-    - [[Water Wall]]: the ring unspools into the stream that flies from the ring to the wall.
-    - [[Push & Pull]]: the ring doesn't unspool; the whole ring **drops down in front of you and spreads into the wave**.
-    - [[Freeze]]: it doesn't use the circling water; if there is some, it just **drops and splashes**.
-  - If the sequence burns (see [[Controls#Burning the sequence]]), or you die, the circling water falls down and splashes.
-  - The pouch or bucket is still only used when you fire.
-- **Always the same:** [[Push & Pull]] always comes via you (the wave starts at your feet). The [[Water Wall]] always goes straight to the wall (or from the circling water to the wall).
-- This goes for all water abilities, also [[Ice Spikes]]. [[Freeze]] is the exception: on water it freezes where you aim without picking water up (circling water drops and splashes), and on a mob the water flies straight from the source to the mob, or from the circling water if there is any (see [[Freeze]]). Failed sequences come to you as before, or from the circling water if there is any.
+**One rule, always the same** (decided 2026-12-04): the water comes to your hands, and every attack leaves from your hands. There are no other routes (no "straight from the source", no circling ring): many ways to hold and fire water would make it impossible to control.
+- **The first key pulls the water.** As soon as you type the first key of any sequence (right or wrong, so it tells you nothing), the water flies from the source to your hands and **floats there** as a wobbling blob of water cubes at the bending point (see [[#Shared look]]). There is no wheel, so the mod doesn't know yet which ability it will be (see [[Controls]]).
+  - Pulling costs **no chi**. The pouch or bucket is only used up when you fire.
+  - No water nearby: nothing comes. Firing then says "No water nearby" and uses no chi.
+- **You hold it** while you type, and it follows your hands. If the sequence burns (see [[Controls#Burning the sequence]]) or you die, the water drops and splashes.
+- **Fire: the attack leaves from your hands**, out of the held water (if you fire before it arrived, the attack waits for the rest of its flight):
+  - [[Water Whip]]: the whip stretches out of the blob.
+  - [[Water Ball]]: the blob itself flies off.
+  - [[Ice Spikes]]: the blob freezes and splits into the shards.
+  - [[Push & Pull]]: the blob slams down at your feet and becomes the wave.
+  - [[Water Wall]]: the blob streams forward and rises into the wall.
+  - [[Freeze]]: the blob is thrown at what you aim (a mob, or water) and freezes there.
+  - Failed sequences: come out of the blob too.
+- **Your level** (your **bender level**, see [[Ability Levels#Your bender level]], because the ability isn't known while you type) makes the held water **bigger** and pulls it in **faster** (suggested: the blob from about 0.25 blocks in radius at level 1 to 0.5 at level 50, and the pull from 0.8x to 1.4x the speed). How strong the attack is still comes from that ability's own level.
+- **Not decided yet:** at a high level the water could also swirl around your arms. Directly on the arms looks bad, too far away looks bad too, so this needs trying out first. See [[Open Questions]].
 
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for water abilities:

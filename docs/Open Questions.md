@@ -11,8 +11,8 @@
 - **Ice look:** Freeze and Ice Spikes keep their current look for now; the cube look for them is not decided yet. The [[Ice Wall]] numbers (30 seconds, 3 hits, 1/3 hit for small attacks) are starting points, and which attacks of the other elements count as big is decided when they are added.
 - **Water Wall and spill numbers:** 5 chi per second and 10 seconds max for holding the wall; spill wave 3.5 blocks per second, 5 blocks far, Slowness II. Starting points to tune. See [[Water Wall]] and [[Water Abilities#Wrong sequences]].
 - **Ice Wall on its way back:** freezing it again while it flies back isn't possible now. Not decided yet if it should be. See [[Ice Wall]].
-- **Ability levels:** the XP, the strength curve, the bender level average and the circling chance are suggested starting values. See [[Ability Levels]].
-- **Circling ring:** its size per level, the second ring from level 40 and the unspooling into the attack (0.35 s) are suggested. See [[Water Abilities#Where the water comes from]].
+- **Ability levels:** the XP, the strength curve and the bender level average are suggested starting values. See [[Ability Levels]].
+- **Held water:** its size and pull speed per level are suggested. Not decided: at a high level, should the water swirl around your arms (on the arms looks bad, too far looks bad)? See [[Water Abilities#Where the water comes from]].
 - **Water timing and positions:** how fast the water travels from a source (now 20 blocks per second, 0.15 to 0.5 seconds), and how far the Water Wall is held in front of you (2.5 blocks). Starting points to tune.
 - **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Earth: see [[Earth Abilities#Earth and walls]]. Which attacks of fire and air go through is decided when they are added. See [[Water Wall]].
 - **NPCs:** where NPCs live besides temples, what non-benders do, how strong NPC benders are and which abilities they use, and what "more aggressive" means for fire temples. Not decided yet. See [[NPCs]].

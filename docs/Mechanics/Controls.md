@@ -9,6 +9,7 @@ Key sequences. **There is no ability wheel** (changed 2026-12-04): you can alway
 - **Length:** stronger abilities have longer sequences, but not too long: max 5 keys.
 - You can type up to 5 keys, even when the ability needs fewer. Extra keys make the sequence wrong. The HUD doesn't show how long the sequence should be, so you can't spot a typo by the length.
 - This makes it take a lot more skill to actually do something.
+- **Waterbenders:** the first key also pulls water from a source to your hands, whatever you type (see [[Water Abilities#Where the water comes from]]).
 
 ## 2. Fire it
 - **Left click** fires the typed sequence. This is when the server checks it and the [[Chi]] is used.
