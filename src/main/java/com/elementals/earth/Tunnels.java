@@ -45,6 +45,11 @@ public final class Tunnels extends SavedData {
 	private static final float CHI_PER_SECOND = 3f;
 	/** How far ahead it digs, in steps along the look direction. */
 	private static final double[] STEPS = {0.5, 1.0, 1.5, 2.0};
+	/** Looking up more than this (degrees) it reaches 3 blocks instead of 2 (suggested). */
+	private static final float UP_PITCH = 30;
+	private static final double[] UP_STEPS = {0.5, 1.0, 1.5, 2.0, 2.5, 3.0};
+	/** Every this many ticks pieces fall off the earth in front while digging. */
+	private static final int FALL_EVERY = 4;
 	/** Night vision while digging, and how long it stays after. */
 	private static final int SEE_TICKS = 220, SEE_AFTER_TICKS = 5 * 20;
 
@@ -111,21 +116,45 @@ public final class Tunnels extends SavedData {
 		}
 	}
 
-	/** Opens the earth in front of the player: two rows (feet and head) along the look direction, each until a non-earth block. */
+	/**
+	 * Opens the earth in front of the player: a hole 3 wide and 3 high around the look direction, each of its 9 lines
+	 * until a non-earth block. Looking up (more than 30 degrees) it reaches further, so the way up opens more than the
+	 * way forward. Every few ticks pieces fall off the earth in front.
+	 */
 	private void dig(ServerPlayer player) {
 		ServerLevel level = player.level();
 		Vec3 look = player.getLookAngle();
-		for (double rowY : new double[]{0.2, 1.2}) {
-			Vec3 from = player.position().add(0, rowY, 0);
-			for (double step : STEPS) {
-				BlockPos pos = BlockPos.containing(from.add(look.scale(step)));
-				BlockState state = level.getBlockState(pos);
-				if (state.isAir() || opened.containsKey(pos)) continue;
-				if (!EarthBlocks.isEarth(state)) break;
-				opened.put(pos.immutable(), new Opened(pos.immutable(), state, player.getUUID()));
-				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-				EarthFx.crumble(level, Vec3.atCenterOf(pos), 4, state);
-				setDirty();
+		boolean up = player.getXRot() < -UP_PITCH;
+		double[] steps = up ? UP_STEPS : STEPS;
+		// The hole's cross-section: sideways (level) and "up" (square to the look and the sideways axis).
+		double yaw = Math.toRadians(player.getYRot());
+		Vec3 side = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
+		Vec3 across = look.cross(side).normalize();
+		if (across.y < 0) across = across.scale(-1);
+		Vec3 center = player.position().add(0, 1.2, 0);
+		for (int u = -1; u <= 1; u++) {
+			for (int v = -1; v <= 1; v++) {
+				Vec3 from = center.add(side.scale(u)).add(across.scale(v));
+				for (double step : steps) {
+					BlockPos pos = BlockPos.containing(from.add(look.scale(step)));
+					BlockState state = level.getBlockState(pos);
+					if (state.isAir() || opened.containsKey(pos)) continue;
+					if (!EarthBlocks.isEarth(state)) break;
+					opened.put(pos.immutable(), new Opened(pos.immutable(), state, player.getUUID()));
+					level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+					EarthFx.crumble(level, Vec3.atCenterOf(pos), 4, state);
+					setDirty();
+				}
+			}
+		}
+		// Pieces falling off the earth in front of you while you dig.
+		if (player.tickCount % FALL_EVERY == 0) {
+			for (double step = 0.5; step <= 4; step += 0.5) {
+				Vec3 at = player.getEyePosition().add(look.scale(step));
+				BlockState state = level.getBlockState(BlockPos.containing(at));
+				if (state.isAir()) continue;
+				if (EarthBlocks.isEarth(state)) EarthFx.crumble(level, at.subtract(look.scale(0.4)), 3, state);
+				break;
 			}
 		}
 	}

@@ -14,7 +14,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 - The pillar is solid, stays **5 seconds**, then sinks back into the ground. The terrain doesn't change.
 
 ## How it looks
-**Remake:** being redone, see [[Earth Abilities#Remake]].
+**Remake:** built (2026-12-04), see [[Earth Abilities#Remake]]. Where a point below and the remake differ, the remake counts.
 - **Remake:** a little rounded, **wider at the bottom than at the top**, no cubes sticking out. Layers like the ground: surface material on top, stone at the base. It shoots up, overshoots a little and settles with a thud, with dust at the base and a small camera shake.
 - Rock cubes with the texture of the ground below, a bit rough on the sides. Pieces burst out around its foot as it shoots up.
 

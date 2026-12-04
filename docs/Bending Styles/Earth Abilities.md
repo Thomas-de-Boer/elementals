@@ -39,7 +39,7 @@ Each one is learned from its own [[Skill Books|skill book]].
 | **[[Tunnel]]** | 3, 2, 1, 2 | 30, then 3 per second held | Hold left click to dig through earth; it closes again 3 blocks behind you |
 
 ## Shared look
-**Remake (2026-12-03):** the earth look is being redone, see [[Earth Abilities#Remake]]. The points below are the first version.
+**Remake:** built (2026-12-04), see [[Earth Abilities#Remake]]: it replaces the points below where they differ (the first version).
 
 - **Pieces of rock, not particles.** Earth is drawn with small cubes on the same 1/8-block grid as water (see [[Water Rendering]]), but solid (not see-through) and with the **texture of the block they came from**: stone looks like stone, dirt like dirt, gravel like gravel.
 - **Scraped off the ground:** when you bend, a few small chunks fly up from the earth blocks around you and gather into the attack. **The terrain doesn't change** (see [[Earth Bending#Bent earth]]).

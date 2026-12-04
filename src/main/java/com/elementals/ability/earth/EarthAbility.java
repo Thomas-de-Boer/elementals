@@ -141,7 +141,9 @@ public abstract class EarthAbility extends Ability {
 	protected void backfire(ServerPlayer player, BlockState earth) {
 		ServerLevel level = player.level();
 		player.hurtServer(level, player.damageSources().magic(), BACKFIRE_DAMAGE);
-		EarthFx.breakRock(level, player.position().add(0, 1.2, 0), 8, earth);
+		EarthMaterials m = EarthMaterials.sample(level, player.blockPosition().below());
+		EarthFx.breakRock(level, player.position().add(0, 1.2, 0), 6, m.surface());
+		EarthFx.breakRock(level, player.position().add(0, 1.2, 0), 4, m.stone());
 	}
 
 	@Override
@@ -153,7 +155,11 @@ public abstract class EarthAbility extends Ability {
 	protected final void onSpill(ServerPlayer player) {
 		toYouThen(player, s -> {
 			ServerLevel level = player.level();
-			EarthFx.burst(level, player.position(), SPILL_RADIUS, s);
+			// Rubble of the ground around you: the surface material and the stone from below.
+			EarthMaterials m = EarthMaterials.sample(level, player.blockPosition().below());
+			EarthFx.burst(level, player.position(), SPILL_RADIUS, m.surface());
+			EarthFx.burst(level, player.position(), SPILL_RADIUS * 0.7f, m.stone());
+			EarthFx.shake(level, player.position(), EarthFx.SHAKE_MEDIUM);
 			AABB area = player.getBoundingBox().inflate(SPILL_RADIUS, 1, SPILL_RADIUS);
 			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && !e.isSpectator())) {
 				if (e.distanceTo(player) <= SPILL_RADIUS) e.hurtServer(level, player.damageSources().magic(), SPILL_DAMAGE);

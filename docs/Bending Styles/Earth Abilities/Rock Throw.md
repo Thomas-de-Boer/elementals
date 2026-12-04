@@ -13,7 +13,7 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 - Against walls: it breaks through a [[Water Wall]] at half damage, and is a big hit on an [[Ice Wall]] or [[Earth Wall]] (see [[Earth Abilities#Earth and walls]]).
 
 ## How it looks
-**Remake:** being redone, see [[Earth Abilities#Remake]].
+**Remake:** built (2026-12-04), see [[Earth Abilities#Remake]]. Where a point below and the remake differ, the remake counts.
 - **Remake: pop and throw on click.** Nothing happens while you type (there is no wheel, so the mod doesn't know it's Rock Throw until you click, see [[Controls]]). **When you click**, a round boulder **pops up out of the ground** in front of you and is thrown right after: a quick pop-and-punch.
   - It flies **where you are looking**.
   - **Bigger at higher levels:** about **1.5 blocks** wide at level 50, scaled down at lower levels with the size factor (about 0.9 blocks at level 1, see [[Ability Levels]]). Being bigger, it flies a bit slower but hits hard.

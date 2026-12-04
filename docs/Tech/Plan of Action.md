@@ -59,7 +59,7 @@ Still to do: play-test earth by hand and tune the numbers.
 
 ### Earth remake
 The first earth look is being redone: look and feel, the abilities stay. Decisions: [[Earth Abilities#Remake]].
-Status: **being built.**
+Status: **built** (2026-12-04). Still to do: play-test it by hand and tune the suggested numbers.
 
 1. **Shared earth shape:** one way to build rounded earth shapes from voxels: a little rounded, wider at the bottom than at the top, no cubes sticking out.
 2. **Materials:** gather from the ground 1 to 7 blocks around the bending spot. Layers like the ground: surface material on top and outside, a little grass on top in grassy areas, stone at the base, ripped up from a few blocks below (plain stone if none is found).
