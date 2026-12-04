@@ -1212,8 +1212,12 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		// Rock Throw hits the cow in the crosshair.
 		server.runOnServer(s -> ids[0] = cow(player(s).level(), start[0], start[1], start[2] + 8));
 		ctx.waitTicks(2);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 		server.runCommand("elementals cast rock_throw @a");
-		ctx.waitTicks(7);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("elementals_rock_pop");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		ctx.waitTicks(5);
 		ctx.takeScreenshot("elementals_rock_throw");
 		ctx.waitTicks(20);
 		server.runOnServer(s -> {

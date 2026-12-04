@@ -8,6 +8,7 @@ import com.elementals.water.WaterSource;
 import com.elementals.entity.EarthShapeEntity;
 import com.elementals.entity.EarthArmorEntity;
 import com.elementals.earth.EarthBlocks;
+import com.elementals.earth.EarthMaterials;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -251,26 +252,40 @@ public final class WaterRenderer {
 		}
 	}
 
-	/** A thrown rock: a rough ball of rock cubes. */
+	/**
+	 * A boulder: a rough ball of rock cubes made of the ground it came from: grass on top in grassy areas, the surface
+	 * material, stone underneath. While it pops up out of the ground it follows the pop (worked out here too).
+	 */
 	private static void rock(RockEntity rock, float partial) {
-		Vec3 p = rock.getPosition(partial).add(0, rock.getBbHeight() / 2, 0);
-		double r = RockEntity.RADIUS * ease((rock.tickCount + partial) / 2.0);
-		WaterVoxels v = earth(EarthBlocks.looks(rock.block()));
+		Vec3 p = rock.popping(partial) ? rock.popPosition(partial) : rock.getPosition(partial).add(0, rock.getBbHeight() / 2, 0);
+		double r = rock.radius();
+		EarthMaterials materials = rock.materials();
 		int seed = rock.getId();
 		int x0 = WaterVoxels.cell(p.x - r - S), x1 = WaterVoxels.cell(p.x + r + S);
 		int y0 = WaterVoxels.cell(p.y - r - S), y1 = WaterVoxels.cell(p.y + r + S);
 		int z0 = WaterVoxels.cell(p.z - r - S), z1 = WaterVoxels.cell(p.z + r + S);
 		for (int ix = x0; ix <= x1; ix++) {
-			for (int iy = y0; iy <= y1; iy++) {
-				for (int iz = z0; iz <= z1; iz++) {
+			for (int iz = z0; iz <= z1; iz++) {
+				for (int iy = y1; iy >= y0; iy--) {
 					double dx = WaterVoxels.center(ix) - p.x, dy = WaterVoxels.center(iy) - p.y, dz = WaterVoxels.center(iz) - p.z;
-					// Rough: the surface sticks out or dips by a cube here and there, the same for the whole flight.
-					int lx = (int) Math.floor(dx / S * 0.5), ly = (int) Math.floor(dy / S * 0.5), lz = (int) Math.floor(dz / S * 0.5);
-					double rr = r * (0.8 + 0.35 * hash(lx, ly, lz, seed));
-					if (dx * dx + dy * dy + dz * dz <= rr * rr) v.addCell(ix, iy, iz);
+					if (!inRock(dx, dy, dz, r, seed)) continue;
+					// Only the crown counts as the top (a bit of grass there in grassy areas).
+					boolean top = dy > r * 0.55 && !inRock(dx, dy + S, dz, r, seed);
+					// Cubes are named by their place in the rock, so the materials stay put while it flies.
+					int lx = (int) Math.floor(dx / S), ly = (int) Math.floor(dy / S), lz = (int) Math.floor(dz / S);
+					BlockState m = materials.pick(lx + seed, ly, lz, (dy + r) / (2 * r), top);
+					earth(top ? m : EarthBlocks.looks(m)).addCell(ix, iy, iz);
 				}
 			}
 		}
+	}
+
+	/** True if a spot (from the middle) is inside the boulder: round, flatter underneath, a bit uneven in wide patches. */
+	private static boolean inRock(double dx, double dy, double dz, double r, int seed) {
+		int lx = (int) Math.floor(dx / S * 0.33), ly = (int) Math.floor(dy / S * 0.33), lz = (int) Math.floor(dz / S * 0.33);
+		double rr = r * (0.88 + 0.2 * hash(lx, ly, lz, seed));
+		double y = dy < 0 ? dy * 1.15 : dy;
+		return dx * dx + y * y + dz * dz <= rr * rr;
 	}
 
 	// ---- shapes of the water entities (same math as the look preview) ----

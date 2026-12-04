@@ -71,6 +71,11 @@ public abstract class EarthAbility extends Ability {
 		return WaterSource.bendingPoint(player);
 	}
 
+	/** False if the earth isn't gathered first (Rock Throw: the boulder pops up out of the ground on the click). */
+	protected boolean gathers() {
+		return true;
+	}
+
 	/** True if the pieces stick to you (they fly to your bending point while you move). */
 	protected boolean gatherToYou() {
 		return true;
@@ -84,6 +89,10 @@ public abstract class EarthAbility extends Ability {
 	/** Sends the pieces from the ground to {@code target} and runs {@code action} with their block when they arrive. */
 	private void whenEarthArrives(ServerPlayer player, Vec3 target, boolean toYou, Consumer<BlockState> action) {
 		EarthSource.Found found = pulled.remove(player.getUUID());
+		if (!gathers()) {
+			action.accept(found == null ? Blocks.DIRT.defaultBlockState() : found.state());
+			return;
+		}
 		if (found == null) {
 			action.accept(Blocks.DIRT.defaultBlockState());
 			return;
