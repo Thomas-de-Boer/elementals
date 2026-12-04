@@ -27,6 +27,7 @@ S
 ## Weapon (airbenders only)
 - Hits with **extra reach** and **extra knockback**, but **low damage**.
 - Each hit is a small **area hit** in front of you, so it's easy to hit someone. It looks like air bent from the staff (wisps, see [[Air Abilities#Shared look]]). It goes off on every left click with the staff, also when you click at nothing, at most about twice a second. Blocks and walls in the way stop it.
+- **What it hits:** anything with **any part** within 0.75 blocks of the air's path (fixed 2026-12-04: before, only a mob's middle counted, so small mobs like pigs were often missed). The air you see stops at the first thing it hits.
 - Suggested: **2 hearts**, **1.5 blocks** more reach, knockback like Knockback II, hits everyone in a cone about **1.5 blocks wide** in front.
 
 ## Other players

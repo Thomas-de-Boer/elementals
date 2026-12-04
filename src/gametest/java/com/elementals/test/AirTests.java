@@ -283,6 +283,28 @@ final class AirTests {
 			}
 		});
 
+		// A pig (small and low) 4 blocks ahead, looking straight ahead: the air still hits it.
+		int[] pig = new int[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			net.minecraft.world.entity.animal.pig.Pig e = EntityTypes.PIG.create(p.level(), EntitySpawnReason.COMMAND);
+			e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 20 * 600, 9, false, false));
+			e.setPos(start[0], start[1], start[2] + 4);
+			p.level().addFreshEntity(e);
+			pig[0] = e.getId();
+		});
+		ctx.getInput().lookAt(0, 0);
+		ctx.waitTicks(15);
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		ctx.waitTicks(10);
+		server.runOnServer(s -> {
+			Entity e = player(s).level().getEntity(pig[0]);
+			if (!(e instanceof net.minecraft.world.entity.LivingEntity l) || l.getHealth() >= l.getMaxHealth()) fail("The staff hit missed the pig");
+			e.discard();
+		});
+
 		// Gliding: jump off high up, press space while falling.
 		glideFrom(ctx, server, start);
 		server.runOnServer(s -> {

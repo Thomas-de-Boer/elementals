@@ -103,24 +103,26 @@ public class GliderStaffItem extends Item {
 
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
+		Vec3 end = eye.add(look.scale(HIT_REACH));
+		double nearest = HIT_REACH;
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(HIT_REACH + 1),
 				e -> e != player && e.isAlive() && !e.isSpectator() && !e.isAlliedTo(player))) {
+			// Hit if any part of it is within the air's width of its path (not only its middle: small mobs like pigs).
+			Optional<Vec3> touch = e.getBoundingBox().inflate(HIT_HALF_WIDTH).clip(eye, end);
+			if (touch.isEmpty() && !e.getBoundingBox().inflate(HIT_HALF_WIDTH).contains(eye)) continue;
 			Vec3 c = e.getBoundingBox().getCenter();
-			Vec3 rel = c.subtract(eye);
-			double along = rel.dot(look);
-			if (along < 0 || along > HIT_REACH + e.getBbWidth() / 2) continue;
-			// Distance from the line you look along, measured to the edge of the mob.
-			double off = rel.subtract(look.scale(along)).length() - e.getBbWidth() / 2;
-			if (off > HIT_HALF_WIDTH + 0.4 * e.getBbHeight() / 2) continue;
 			if (level.clip(new ClipContext(eye, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
 			if (com.elementals.entity.AttackBlocker.frontHit(level, eye, c).isPresent()) continue;
+			double d = touch.map(t -> t.distanceTo(eye)).orElse(0.0);
+			if (d < nearest) nearest = d;
 			e.hurtServer(level, player.damageSources().playerAttack(player), HIT_DAMAGE);
 			Vec3 away = com.elementals.ability.water.WaterFx.flat(look, player);
 			e.push(away.x * HIT_PUSH, HIT_LIFT, away.z * HIT_PUSH);
 			com.elementals.air.Motion.sync(e);
 		}
-		AirFx.play(level, com.elementals.air.AirFxKind.STREAK, eye.add(look.scale(0.8)).add(0, -0.3, 0),
-				eye.add(look.scale(HIT_REACH)).add(0, -0.3, 0), 0.12f);
+		// The air flies along where you aim (a little below your eyes) and stops at the first thing it hits.
+		AirFx.play(level, com.elementals.air.AirFxKind.STREAK, eye.add(look.scale(0.8)).add(0, -0.15, 0),
+				eye.add(look.scale(Math.max(1, nearest + 0.3))).add(0, -0.15, 0), 0.12f);
 		AirFx.whoosh(level, eye, 1.5f);
 	}
 }
