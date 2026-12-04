@@ -9,7 +9,7 @@ Key sequences. **There is no ability wheel** (changed 2026-12-04): you can alway
 - **Length:** stronger abilities have longer sequences, but not too long: max 5 keys.
 - You can type up to 5 keys, even when the ability needs fewer. Extra keys make the sequence wrong. The HUD doesn't show how long the sequence should be, so you can't spot a typo by the length.
 - This makes it take a lot more skill to actually do something.
-- **Waterbenders:** the first key also pulls water from a source to your hands, whatever you type (see [[Water Abilities#Where the water comes from]]).
+- **Waterbenders:** the first key also pulls water from a source to your hands, whatever you type (see [[Pulling Water]]).
 
 ## 2. Fire it
 - **Left click** fires the typed sequence. This is when the server checks it and the [[Chi]] is used.
@@ -28,29 +28,8 @@ A typed sequence that hasn't been fired yet is lost ("burned") when:
 
 Burning costs no chi.
 
-## Doing it right
-If you do the sequence correctly, you always do the thing you want to do.
-
-## Doing it wrong
-If you do the sequence wrong, something can go wrong.
-
-**Which ability goes wrong:** when what you typed matches none of the abilities you know, it counts as a wrong try of the **closest** ability: the one whose sequence is most like what you typed (the fewest keys different; a random pick on a tie). A typo on [[Water Whip]] gives a failed Water Whip.
-
-**Abilities you haven't learned:** typing the correct sequence of an ability you don't know yet (from a book you didn't read) counts as a wrong sequence, like any other.
-
-The chances are always the same (they do not change with level):
-
-| Outcome                                                                                                                                                         | Chance |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| **Backfire:** you hit yourself                                                                                                                                  | 20%    |
-| **Miss:** you completely miss                                                                                                                                   | 10%    |
-| **Random direction:** the ability fires off in a random direction, possibly hitting friends or blocks                                                           | 10%    |
-| **Element spills:** the element goes wild around you: water floods the ground, fire sets the area on fire, earth pops up under you, a gust knocks things around | 10%    |
-| **Fizzle:** nothing happens, but you still lose the [[Chi]]                                                                                                     | 10%    |
-| **Weak version:** the ability works, but much weaker than normal                                                                                                | 10%    |
-| **Nothing happens** (no chi used)                                                                                                                               | 30%    |
-
-These chances are a starting point to tune later.
+## Doing it right or wrong
+If you do the sequence correctly, you always do the thing you want to do. If you do it wrong, something can go wrong: see [[Wrong Sequences]] (which ability goes wrong, and the chances).
 
 Related: [[Chi]], [[Progression]]
 

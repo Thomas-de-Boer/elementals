@@ -17,7 +17,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 - **Puddles:** it leaves a few **small puddles** behind in its trail (about 7, half a block to 1.5 blocks wide). They are **only for the look**: they don't slow anyone, and they are gone in **less than a second** (0.75 s).
 
 ## How it looks
-- The water from the source comes to you first, then the attack starts from there (see [[Water Abilities#Shared look]]). The attack happens when the water arrives.
+- The water from the source comes to you first, then the attack starts from there (see [[Water Look]]). The attack happens when the water arrives.
 - A real wave of water cubes (see [[Water Rendering]]), as one solid body instead of particles (suggested values):
   - **The arch at the front:** about **1.9 blocks high** at the crest, with the top curling forward over the front like a breaking wave.
   - **A long trail behind:** the body stretches out about **5.5 blocks** behind the crest, getting lower and thinner towards the back.
@@ -28,7 +28,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
 ## Failures
 - **Weak version:** a shorter wave.
-- Other failures: see [[Water Abilities#Wrong sequences]].
+- Other failures: see [[Water Failures]].
 
 ## Open points
 - All numbers are a starting point to tune; the wave's size, shape, how much it shrinks going up and the puddles are suggested. Change them if they feel off. Look values: [[Water Rendering#Look settings]].

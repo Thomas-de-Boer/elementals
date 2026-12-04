@@ -14,7 +14,7 @@ A book ability of [[Water Bending]], learned from the Ice Spikes [[Skill Books|s
 - **Visuals: after water.** The shards get their new look once the water look is done.
 
 ## Failures
-See [[Water Abilities#Wrong sequences]].
+See [[Water Failures]].
 
 ## Open points
 - May change after testing. All numbers are a starting point to tune.

@@ -9,9 +9,9 @@ Short overview: [[Summary]]
 
 ## Bending Styles
 - [[Water Bending]]
-  - [[Water Abilities]]
+  - [[Water Abilities]] ([[Water Look]], [[Pulling Water]], [[Water Failures]])
 - [[Earth Bending]]
-  - [[Earth Abilities]]
+  - [[Earth Abilities]] ([[Earth Look]], [[Earth Failures]], [[Earth and Walls]])
 - [[Fire Bending]]
 - [[Air Bending]]
   - [[Air Abilities]]
@@ -36,7 +36,7 @@ Short overview: [[Summary]]
 - [[Skill Learning]]
 - [[Ability Levels]]
 - [[Bosses]]
-- [[Controls]]
+- [[Controls]] ([[Wrong Sequences]])
 - [[NPCs]]
 
 ## Dimensions
@@ -63,6 +63,7 @@ Short overview: [[Summary]]
 
 ## Tech
 - [[Water Rendering]]
+- [[Earth Rendering]]
 - [[Mod Setup]]
 - [[Plan of Action]]
 - [[Code Overview]]

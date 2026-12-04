@@ -31,7 +31,7 @@ Every ability has its **own level, 1 to 50**, that grows by using it. If you tra
 - It is still what sets your max [[Chi]] and how far away your water or earth can be.
 
 ## Water: the held water
-The water always comes to your hands on the first key and every attack leaves from there (see [[Water Abilities#Where the water comes from]]). Your **bender level** (not the level of one ability, which isn't known yet while you type) makes the held water bigger and pulls it in faster (suggested numbers there).
+The water always comes to your hands on the first key and every attack leaves from there (see [[Pulling Water]]). Your **bender level** (not the level of one ability, which isn't known yet while you type) makes the held water bigger and pulls it in faster (suggested numbers there).
 
 ## Debug commands
 - `/elementals level <1-50> [players]`: sets every ability of your style to that level.

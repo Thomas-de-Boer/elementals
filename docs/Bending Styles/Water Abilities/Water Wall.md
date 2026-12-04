@@ -26,7 +26,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
   - **Arrows and other thrown things:** stopped.
   - **Water attacks** ([[Water Ball]], [[Water Whip]], [[Freeze]]): stopped. The whip and Freeze end at the wall.
   - **Hard attacks** ([[Ice Spikes]] shards, a [[Rock Throw]]): break through, but do **half damage**.
-  - [[Shockwave]] runs through the ground and isn't stopped (see [[Earth Abilities#Earth and walls]]).
+  - [[Shockwave]] runs through the ground and isn't stopped (see [[Earth and Walls]]).
   - Air attacks are stopped, but air can go around the wall (see [[Air Abilities#Air and walls]]).
   - Each attack of fire gets the same choice (stopped, or through with less damage) when they are added.
 
@@ -37,7 +37,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
 ## Failures
 - **Weak version:** a 2-high wall.
-- Other failures: see [[Water Abilities#Wrong sequences]].
+- Other failures: see [[Water Failures]].
 
 ## Open points
 - All numbers are a starting point to tune.

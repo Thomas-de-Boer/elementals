@@ -42,7 +42,7 @@ Each one is learned from its own [[Skill Books|skill book]].
 - **Nothing at your hands while typing.** Unlike water, nothing shows when you type the first key. The attack comes out of your hands when you click.
 
 ## Wrong sequences
-The [[Controls#Doing it wrong|failure outcomes]] for air abilities (suggested, the same idea as water and earth):
+The [[Wrong Sequences|failure outcomes]] for air abilities (suggested, the same idea as water and earth):
 - **Backfire:** the gust hits you: **1 heart** and a knockback.
 - **Miss:** a harmless puff of wisps.
 - **Random direction:** the ability fires off in a random direction.

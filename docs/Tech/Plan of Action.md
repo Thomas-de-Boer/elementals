@@ -51,14 +51,14 @@ Status: **being built.**
 4. **Starter abilities:** [[Rock Throw]], [[Earth Wall]], [[Earth Pillar]], [[Shockwave]]. Built.
 5. **Book abilities:** [[Earth Armor]], [[Earth Trap]] (the Tunnel was removed on 2026-12-04), each with its own [[Skill Books|skill book]]. Built.
 6. **Wrong sequences:** the failure outcomes for earth. Built.
-7. **Water Wall vs earth:** which earth attacks the [[Water Wall]] stops. Built (see [[Earth Abilities#Earth and walls]]).
+7. **Water Wall vs earth:** which earth attacks the [[Water Wall]] stops. Built (see [[Earth and Walls]]).
 8. **Earth tutorial** for the starter abilities in the [[Bending Basics]] book. Built.
 9. **Automated tests** for the new parts. Built, they pass.
 
 Still to do: play-test earth by hand and tune the numbers.
 
 ### Earth remake
-The first earth look is being redone: look and feel, the abilities stay. Decisions: [[Earth Abilities#Remake]].
+The first earth look is being redone: look and feel, the abilities stay. Decisions: [[Earth Look]].
 Status: **built** (2026-12-04). Still to do: play-test it by hand and tune the suggested numbers.
 
 1. **Shared earth shape:** one way to build rounded earth shapes from voxels: a little rounded, wider at the bottom than at the top, no cubes sticking out.

@@ -7,7 +7,7 @@ A book ability of [[Water Bending]], learned from the Freeze [[Skill Books|skill
 | 2, 1, 3, 1 (**X Z C Z**) | 40 | 3 | Freeze book |
 
 ## What it does
-- Like every water ability, Freeze uses the water you hold (it came to your hands on the first key, see [[Water Abilities#Where the water comes from]]). **The held water is thrown at what you aim** and freezes there. It needs a water source like the other abilities; a bucket or pouch is used up as usual.
+- Like every water ability, Freeze uses the water you hold (it came to your hands on the first key, see [[Pulling Water]]). **The held water is thrown at what you aim** and freezes there. It needs a water source like the other abilities; a bucket or pouch is used up as usual.
 - **Aimed at water** (within about 10 blocks): the thrown water splashes in, and the water within about 3 blocks of that spot turns to ice **right where it is**. Only the top layer freezes, so nothing gets trapped under the ice.
 - **Aimed at a mob** (first mob in your crosshair, up to 10 blocks): the thrown water freezes around its legs: the mob is frozen to the ground and can't move for 3 seconds.
 - Ice from Freeze follows [[Water Bending#Bent water and ice]].
@@ -19,7 +19,7 @@ A book ability of [[Water Bending]], learned from the Freeze [[Skill Books|skill
 
 ## Failures
 - **Backfire:** freezes you instead.
-- Other failures: see [[Water Abilities#Wrong sequences]].
+- Other failures: see [[Water Failures]].
 
 ## Open points
 - May change after testing. All numbers are a starting point to tune.

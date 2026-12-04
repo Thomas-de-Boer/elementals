@@ -15,14 +15,14 @@ A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 - It doesn't change the terrain and leaves nothing behind.
 
 ## How it looks
-**Remake:** built (2026-12-04), see [[Earth Abilities#Remake]]. Where a point below and the remake differ, the remake counts.
+**Remake:** built (2026-12-04), see [[Earth Look]]. Where a point below and the remake differ, the remake counts.
 - **Remake:** a little rounded, **wider at the bottom than at the top**, no cubes sticking out. Layers like the ground: surface material on top, stone at the base. It shoots up, overshoots a little and settles with a thud, with dust at the base and a small camera shake.
 - Rock cubes with the texture of the ground it rises from, a bit rough at the top edge. It grows up out of the ground.
 - Crumbling: the cubes fall down and disappear, with a gravel sound.
 
 ## Failures
 - **Weak version:** a 2-high wall.
-- Other failures: see [[Earth Abilities#Wrong sequences]].
+- Other failures: see [[Earth Failures]].
 
 ## Open points
 - All numbers are suggested starting values (2026-11-29). Change them if they feel off.

@@ -22,7 +22,7 @@ How close the water has to be depends on your bender level, which comes from you
 | 41-50 | 10 blocks |
 
 ## Bent water and ice
-- **Bent water from abilities** is not made of water blocks anymore: it is drawn as water cubes (see [[Water Rendering]]) and never flows. The [[Water Wall]] lasts while you hold it, and a spill is a wave that falls apart (see [[Water Abilities#Wrong sequences]]).
+- **Bent water from abilities** is not made of water blocks anymore: it is drawn as water cubes (see [[Water Rendering]]) and never flows. The [[Water Wall]] lasts while you hold it, and a spill is a wave that falls apart (see [[Water Failures]]).
 - **Bent water blocks** now only come from melting bent ice (ice comes later): the bent source block is removed after about **3 seconds**, and the flowing water then drains away.
 - **Bent ice** stays longer: after about **30 seconds** it melts into bent water, which then goes away the same way.
 - **Frozen world water** (from Freeze) melts back into normal water that stays, because world water is never used up.
