@@ -12,7 +12,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 - Knocks mobs back, 1 heart of damage.
 - **It flows down, not up** (suggested):
   - Going down slopes and steps is no problem.
-  - **Every block up makes it a lot smaller** (it loses 60% of its size per block). A smaller wave hits and pushes less hard.
+  - **Every block up makes it a lot smaller** (it loses 60% of its size per block). A smaller wave hits and pushes less hard. Only climbing higher than it has already been costs: if it dips down and comes back up to the same height (like crossing block corners diagonally), that is free.
   - When it gets too low, that part of the wave **stops** and **splashes back** a little against the step, like the spill wave. Mobs past that point are not hit. So one block up is fine but weaker, two blocks up stops it.
 - **Puddles:** it leaves a few **small puddles** behind in its trail (about 7, half a block to 1.5 blocks wide). They are **only for the look**: they don't slow anyone, and they are gone in **less than a second** (0.75 s).
 

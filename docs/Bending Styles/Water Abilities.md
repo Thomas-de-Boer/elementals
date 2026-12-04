@@ -32,7 +32,7 @@ Each one is learned from its own [[Skill Books|skill book]].
 
 | Ability | Sequence | Chi | Pouch uses | Effect |
 |---|---|---|---|---|
-| **[[Freeze]]** | 2, 1, 3, 1 | 40 | 3 | Aimed at water: the water within about 3 blocks turns to ice. Aimed at a mob: it freezes in place for 3 seconds |
+| **[[Freeze]]** | 2, 1, 3, 1 | 40 | 3 | Aimed at water: the water within about 3 blocks turns to ice where it is (no source needed). Aimed at a mob: water flies from a source and encases it in ice for 3 seconds |
 | **[[Ice Wall]]** | right click while holding a Water Wall | free | none | Freezes your Water Wall in place. It stays when you let go, blocks from both sides, is solid, breaks after 3 big hits, melts after 30 s. Right click again to call it back |
 | **[[Ice Spikes]]** | 1, 3, 2, 3 | 35 | 2 | Shoots 3 ice shards, 2 hearts each |
 
@@ -58,7 +58,7 @@ All numbers are a starting point to tune later. The book abilities may change af
 It depends on your level in that ability (see [[Ability Levels]]):
 - **Below level 25: 50/50 each cast.**
   - **Via you:** the water comes from the source to you, then the attack starts from you (as described above).
-  - **Straight from the source:** the water rises out of the source in a short spout, and the attack starts right there. The [[Water Whip]] lashes from the source, so it can come in from the side. The [[Water Ball]] and the [[Ice Spikes]] shards fly from the source to what you aim at. [[Freeze]] reaches out from the source.
+  - **Straight from the source:** the water rises out of the source in a short spout, and the attack starts right there. The [[Water Whip]] lashes from the source, so it can come in from the side. The [[Water Ball]] and the [[Ice Spikes]] shards fly from the source to what you aim at.
 - **Level 25 to 30: a growing chance that the water circles you** (0% at 25, 100% at 30, suggested); otherwise the 50/50 above.
 - **From level 30: it always circles you.**
   - **As soon as you type the first key** of the sequence, you pull the water from the source and it starts **circling around your waist**, ready to attack. This happens whether the sequence is right or wrong, so it doesn't tell you anything.
@@ -66,7 +66,7 @@ It depends on your level in that ability (see [[Ability Levels]]):
   - If the sequence burns (see [[Controls#Burning the sequence]]), or you die, the circling water falls down and splashes.
   - The pouch or bucket is still only used when you fire.
 - **Always the same:** [[Push & Pull]] always comes via you (the wave starts at your feet). The [[Water Wall]] always goes straight to the wall (or from the circling water to the wall).
-- This goes for all water abilities, also [[Freeze]] and [[Ice Spikes]]. Failed sequences come to you as before, or from the circling water if there is any.
+- This goes for all water abilities, also [[Ice Spikes]]. [[Freeze]] is the exception: on water it freezes where you aim without picking water up, and on a mob the water always flies straight from the source to the mob (see [[Freeze]]). Failed sequences come to you as before, or from the circling water if there is any.
 
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for water abilities:
