@@ -59,12 +59,31 @@ The first version looks wrong: walls and pillars look like blocks with bits stic
 - **[[Earth Trap]]:** a **cone of rock around the feet and ankles**, like in the series.
 - **[[Rock Throw]]:** when you click, a boulder **pops up out of the ground** in front of you and is thrown right after (a quick pop-and-punch). It gets **bigger at higher levels**.
 - **[[Shockwave]]:** a **rolling ridge**: a bump of earth rolls through the ground in the cone, like a wave under the ground.
-- **[[Tunnel]]:** looking up opens more blocks upwards than forwards, so you can always dig your way out of a hole. Voxel pieces fall from the earth in front of you while you dig. and the hole should be bigger
+- **[[Tunnel]]:** looking up opens more blocks upwards than forwards, so you can always dig your way out of a hole. Voxel pieces fall from the earth in front of you while you dig. and the hole should be bigger (3 wide and 3 high, see below)
 - **Weight.** Earth should feel heavy:
   - **Camera shake** on big casts (wall, pillar, shockwave), for you and the people nearby.
   - **Dust clouds** at the base when something rises or lands.
   - **Rise and settle:** shapes shoot up fast, overshoot a little and settle with a thud, instead of sliding up evenly.
   - **Heavy sounds:** deep rumbles and thuds instead of the normal block sounds.
+
+### Remake: suggested details (2026-12-04)
+Numbers and choices filled in for the remake, all **suggested**: change them if they feel off.
+- **Materials:** the ground is sampled at about 24 spots 1 to 7 blocks around the bending spot. The most common surface block is the main material, the second most common is mixed in (about 30%). Grass counts as dirt on the sides; if at least a third of the spots are grass, the top of a wall, pillar or rock is **grass on top** (with the biome's grass colour). Stone is looked for 2 to 8 blocks below those spots (the most common stone type there, plain stone if none).
+- **Layers:** the lowest **35% of a shape is stone** (a ragged line, not straight), and about **15% stone patches** in the dirt above it.
+- **Shapes:**
+  - [[Earth Wall]]: 3.4 blocks wide and 1.5 thick at the base, 2.7 wide and 0.7 thick at the top, with rounded top corners.
+  - [[Earth Pillar]]: 1.5 blocks across at the base, 1 across at the top, rounded top edge.
+  - The surface can be a cube lower in wide patches (2 by 2 cubes or more), never a single cube sticking out.
+- **Gathering:** 6 bursts of pieces from ground spots 1 to 7 blocks around the bending spot. Each spot cracks (the block-breaking cracks, half a second) as the pieces burst up through it.
+- **Rise and settle:** up in **0.2 s**, overshooting by **10%** of the height, then settling back over another 0.2 s, with the thud when it settles.
+- **Dust:** a ring of dust and block bits around the base when it settles, and where a rock or the ridge lands.
+- **Camera shake:** the wall and the Shockwave strong, the pillar medium, a Rock Throw pop light. It reaches people within **16 blocks**, weaker further away. Lasts about half a second.
+- **Sounds:** a deep crunch when it starts rising, a heavy ground slam when it settles.
+- **[[Rock Throw]]:** the boulder pops up out of the ground **2 blocks in front of you** (cracks and dust there), rises to chest height in **0.25 s**, then flies where you aim. Radius **0.3 blocks at level 1 to 0.55 at level 50**. Grass on top in grassy areas, stone underneath.
+- **[[Shockwave]]:** the ridge is about **0.7 blocks high and 1 block wide**, lower towards the end of its range and towards the sides of the cone. It is made of the ground it passes through (grass on top on grass), and kicks up a few pieces at its crest.
+- **[[Earth Armor]]:** plates 2 to 3 cubes thick: a chest plate and a back plate, shoulder pads, forearm guards and shin guards, moving with your arms and legs. Mostly stone, with the surface material mixed in. **Circling rocks:** 3 rocks, about 0.3 blocks across, circling at waist height 1.2 blocks out, once every 3 seconds.
+- **[[Earth Trap]]:** a cone of rock about **0.65 blocks high**: 0.55 blocks out from the mob's sides at the ground, closing to just around its legs at the top.
+- **[[Tunnel]]:** the hole is **3 wide and 3 high** (the first version only opened 1 wide and 2 high), up to 2 blocks ahead; **looking up (more than 30°) it reaches 3 blocks**, so the way up opens further than the way forward. Every few ticks while digging, pieces fall off the earth in front of you.
 
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for earth abilities (suggested, the same idea as water):
