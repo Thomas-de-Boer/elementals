@@ -7,7 +7,7 @@ A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
 | 3, 1 (**C Z**) | 20 | known from the start |
 
 ## What it does
-- A slicing arc of air sweeps sideways in front of you: **90 degrees** wide and **8 blocks** far (suggested).
+- A slicing arc of air sweeps sideways in front of you: **90 degrees** wide, **3.5 blocks far at level 1 and 6 at level 50** (decided 2026-12-04).
 - Every mob in the arc takes **1.5 hearts** and a light knockback (suggested).
 - Walls stop the part of the arc that hits them; the rest of the arc goes on around them (see [[Air Abilities#Air and walls]]).
 

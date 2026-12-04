@@ -8,7 +8,7 @@ A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
 
 ## What it does
 - Blast the ground under you to leap: always a **fixed arc, up and forward** in the direction you face (not where you look up or down).
-- About **5 blocks up and 6 forward** (suggested).
+- **4 blocks up and 5 forward at level 1, growing to 10 up and 9 forward at level 50** (decided 2026-12-04: a big jump at a high level).
 - **No fall damage** from the landing right after the jump.
 
 ## How it looks

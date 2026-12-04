@@ -23,18 +23,21 @@ Every airbender knows these from the start, no book needed.
 
 | Ability | Sequence | Chi | Effect |
 |---|---|---|---|
-| **[[Air Blast]]** | 2, 1 | 15 | A fast gust at the crosshair (20 blocks): 1 heart and a strong knockback |
-| **[[Air Swipe]]** | 3, 1 | 20 | A slicing arc, 90 degrees and 8 blocks: 1.5 hearts to every mob in it |
-| **[[Air Jump]]** | 2, 2, 3 | 20 | Leap up and forward (about 5 up, 6 forward), no fall damage on that landing |
+| **[[Air Blast]]** | 2, 1 | 15 | A fast gust at the crosshair (10 to 16 blocks): 1 heart and a strong knockback |
+| **[[Air Swipe]]** | 3, 1 | 20 | A slicing arc, 90 degrees and 3.5 to 6 blocks: 1.5 hearts to every mob in it |
+| **[[Air Jump]]** | 2, 2, 3 | 20 | Leap up and forward (4 up and 5 forward at level 1, 10 up and 9 forward at level 50), no fall damage on that landing |
 
 ## Book abilities
 Each one is learned from its own [[Skill Books|skill book]].
 
 | Ability | Sequence | Chi | Effect |
 |---|---|---|---|
-| **[[Tornado]]** | 3, 2, 1, 2 | 40 | A tornado that follows your crosshair for 6 seconds (no holding), picks up mobs, spins them and flings them out: 1 heart |
-| **[[Air Suction]]** | 1, 3, 1, 2 | 25 | Pulls the mob or item in your crosshair (up to 20 blocks) to you |
-| **[[Tornado Shield]]** | 3, 1, 2, 1 | 35, then 5 per second held | A tornado around you while you hold left click, 20 seconds at most. Projectiles and mobs spin up to the top and are flung out |
+| **[[Tornado]]** | 3, 2, 1, 2 | 40 | A tornado that follows your crosshair (no holding), picks up mobs, spins them and flings them out: 1 heart. 6 seconds and 4 high at level 1, 12 seconds and 4 times as big at level 50 |
+| **[[Air Suction]]** | 1, 3, 1, 2 | 25 | Pulls the mob or item in your crosshair (15 to 23 blocks) to you, taking about 1.5 seconds from its furthest reach |
+| **[[Tornado Shield]]** | 3, 1, 2, 1 | 35, then 5 per second held | A tornado around you while you hold left click: at most 8 seconds at level 1, 20 at level 50; twice as big at level 50. Projectiles and mobs spin up to the top and are flung out |
+
+## Growing with level
+Decided 2026-12-04: **everything grows with the ability level** (see [[Ability Levels]]), fast at the first levels and slower later (the same curve as the strength). The numbers in the tables are level 1 to level 50. Damage and push grow from about 37% to 100%; ranges and sizes as written per ability.
 
 ## Shared look
 **Status:** built (2026-12-04).

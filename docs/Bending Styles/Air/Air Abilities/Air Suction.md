@@ -7,7 +7,8 @@ A book ability of [[Air Bending]], learned from its own [[Skill Books|skill book
 | 1, 3, 1, 2 (**Z C Z X**) | 25 | Air Suction book |
 
 ## What it does
-- Pulls the **mob or dropped item** in your crosshair towards you, from up to **20 blocks** away, to about **2 blocks in front of you** (suggested).
+- Pulls the **mob or dropped item** in your crosshair towards you, from up to **15 blocks** away at level 1 and **23** at level 50, to about **2 blocks in front of you**.
+- **Not too fast:** from its furthest reach the pull takes about **1.5 seconds**, so you have time to get an attack ready (decided 2026-12-04). Closer things arrive sooner (the same speed).
 - No damage.
 - A wall in the straight line between you stops it (see [[Air Abilities#Air and walls]]).
 

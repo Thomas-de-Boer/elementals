@@ -9,7 +9,7 @@ A book ability of [[Air Bending]], learned from its own [[Skill Books|skill book
 ## What it does
 - A small tornado forms in front of you and travels along the ground.
 - **Steered:** for its whole life it follows the spot your crosshair points at on the ground. **You don't have to hold click.**
-- Lasts **6 seconds**, **4 blocks high**, reaches up to **20 blocks** from you, moves about **5 blocks per second** (suggested).
+- **Size and time grow with level** (decided 2026-12-04): at level 1 it lasts **6 seconds** and is **4 blocks high**; at level 50 it lasts **12 seconds** and is **4 times as big** (16 high, 4 times as wide). It reaches up to 12 blocks from you at level 1 and 20 at level 50, and moves about **5 blocks per second** (suggested).
 - Mobs it touches are **picked up, spun around** and **flung out**: **1 heart** (suggested), plus fall damage when they land.
 - **Walls:** it can't go through a wall, but it goes **over or around** it (see [[Air Abilities#Air and walls]]).
 
