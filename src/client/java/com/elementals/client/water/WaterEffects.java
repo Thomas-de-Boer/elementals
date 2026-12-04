@@ -33,6 +33,8 @@ public final class WaterEffects {
 	private static final double W = WaterLook.WOBBLE;
 	private static final List<Effect> EFFECTS = new ArrayList<>();
 	private static final List<Drop> DROPS = new ArrayList<>();
+	/** Ice shells around frozen mobs (Freeze), drawn with the ice look. */
+	private static final List<Encase> ENCASES = new ArrayList<>();
 	/** Blocks of ice melting away (Freeze), drawn with the ice look. */
 	private static final List<Melt> MELTS = new ArrayList<>();
 	/** Loose ice cubes (chips knocked off an Ice Wall, a shattered wall), drawn with the ice look. */
@@ -57,6 +59,7 @@ public final class WaterEffects {
 			DROPS.clear();
 			ICE_DROPS.clear();
 			MELTS.clear();
+			ENCASES.clear();
 		});
 	}
 
@@ -70,6 +73,7 @@ public final class WaterEffects {
 			case ICE_CHIPS -> iceChips(fx.from(), Math.max(1, (int) fx.extra()));
 			case MELT -> MELTS.add(new Melt(now, fx.from()));
 			case RISE -> EFFECTS.add(new Rise(now, fx.from(), fx.to(), fx.extra()));
+			case ENCASE -> ENCASES.add(new Encase(now, fx.follow(), fx.extra()));
 		}
 	}
 
@@ -137,6 +141,7 @@ public final class WaterEffects {
 			else voxels.addAt(d.x, d.y + 0.001, d.z);
 		}
 		MELTS.removeIf(m -> !m.draw(ice, now - m.start));
+		ENCASES.removeIf(e -> !e.draw(ice, now - e.start));
 		Iterator<Drop> chips = ICE_DROPS.iterator();
 		while (chips.hasNext()) {
 			Drop d = chips.next();
@@ -392,6 +397,54 @@ public final class WaterEffects {
 	}
 
 	/** One loose cube with gravity. Stops on solid ground and disappears after a moment. */
+	/**
+	 * Freeze: a shell of ice plates around a mob (2 by 2 cubes, some gaps), following it while it is frozen. In the last
+	 * part it melts away from the top down and drips. Not drawn around yourself in first person.
+	 */
+	private static final class Encase {
+		private static final double MELT = 0.6;
+		final double start;
+		private final int entityId;
+		private final double seconds;
+
+		Encase(double start, int entityId, double seconds) {
+			this.start = start;
+			this.entityId = entityId;
+			this.seconds = Math.max(0.3, seconds);
+		}
+
+		boolean draw(WaterVoxels ice, double tau) {
+			if (tau > seconds || level == null) return false;
+			Entity e = level.getEntity(entityId);
+			if (e == null || e.isRemoved()) return false;
+			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+			if (e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return true;
+			// Grows over the mob at the start, melts from the top at the end.
+			double grow = ease(tau / 0.15), melt = WaterVoxels.clamp01((tau - (seconds - MELT)) / MELT);
+			net.minecraft.world.phys.AABB box = e.getBoundingBox().move(e.getPosition(partial).subtract(e.position())).inflate(0.08);
+			int x0 = WaterVoxels.cell(box.minX), x1 = WaterVoxels.cell(box.maxX);
+			int y0 = WaterVoxels.cell(box.minY), y1 = WaterVoxels.cell(box.minY + (box.maxY - box.minY) * grow);
+			int z0 = WaterVoxels.cell(box.minZ), z1 = WaterVoxels.cell(box.maxZ);
+			for (int x = x0; x <= x1; x++) {
+				for (int z = z0; z <= z1; z++) {
+					boolean sideFace = x == x0 || x == x1 || z == z0 || z == z1;
+					for (int y = y0; y <= y1; y++) {
+						if (!sideFace && y != y1) continue;
+						double r = WaterVoxels.hash(Math.floorDiv(x - x0, 2), Math.floorDiv(y - y0, 2), Math.floorDiv(z - z0, 2), 29);
+						if (r > 0.8) continue;
+						double height = (y - y0) / (double) Math.max(1, y1 - y0);
+						if (melt > 0 && r * 0.5 + (1 - height) * 0.5 < melt) {
+							if (RANDOM.nextDouble() < 0.01) dripAt(new Vec3(WaterVoxels.center(x), WaterVoxels.center(y), WaterVoxels.center(z)));
+							continue;
+						}
+						ice.addCell(x, y, z);
+					}
+				}
+			}
+			return true;
+		}
+	}
+
 	/**
 	 * A block of ice melting away over a second: a chunk of ice cubes that shrinks from the top and the sides,
 	 * a bit ragged, dripping now and then. The water block is already back underneath.

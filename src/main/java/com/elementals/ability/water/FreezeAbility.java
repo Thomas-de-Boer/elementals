@@ -22,8 +22,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Freeze: aimed at a mob, it freezes in place for 3 seconds. Aimed at water, the water surface within about
- * 3 blocks turns to ice. Learned from a skill book.
+ * Freeze: aimed at water, the water surface within about 3 blocks turns to ice right where it is (no water is picked
+ * up, no source needed). Aimed at a mob, water flies straight from a source to it and freezes around it: the mob is
+ * encased in ice for 3 seconds. Learned from a skill book. See docs/Bending Styles/Water Abilities/Freeze.md.
  */
 public final class FreezeAbility extends WaterAbility {
 	private static final double RANGE = 10;
@@ -36,6 +37,28 @@ public final class FreezeAbility extends WaterAbility {
 		super("freeze", 40, 3, List.of(BendKey.SECOND, BendKey.FIRST, BendKey.THIRD, BendKey.FIRST), true);
 	}
 
+	/** The mob in the crosshair, if any. */
+	private Optional<LivingEntity> mob(ServerPlayer player) {
+		return WaterFx.firstEntity(player, player.getEyePosition(), player.getLookAngle(), RANGE * size(player));
+	}
+
+	/** Only a mob needs water (from a source); water in the world is frozen where it is. */
+	@Override
+	protected boolean pullsWater(ServerPlayer player) {
+		return mob(player).isPresent();
+	}
+
+	/** The water always flies straight from the source to the mob. */
+	@Override
+	protected Vec3 straightTo(ServerPlayer player) {
+		return mob(player).map(m -> m.getBoundingBox().getCenter()).orElse(null);
+	}
+
+	@Override
+	protected boolean usesOrbit() {
+		return false;
+	}
+
 	@Override
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin) {
 		ServerLevel level = player.level();
@@ -44,9 +67,12 @@ public final class FreezeAbility extends WaterAbility {
 		Vec3 cold = origin.at();
 		double size = size(player);
 		double range = RANGE * size;
-		Optional<LivingEntity> target = WaterFx.firstEntity(player, from, direction, range);
+		// The water arrived at a mob (straight from the source): freeze the mob it reached, even if it moved a little.
+		Optional<LivingEntity> target = origin.route() == Route.DIRECT
+				? level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(cold, cold).inflate(1.5), e -> e != player && e.isAlive())
+						.stream().min(java.util.Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().distanceToSqr(cold)))
+				: WaterFx.firstEntity(player, from, direction, range);
 		if (target.isPresent()) {
-			WaterFx.line(level, ParticleTypes.SNOWFLAKE, cold, target.get().getBoundingBox().getCenter(), 3);
 			freezeEntity(level, target.get(), (int) Math.round(FREEZE_TICKS * strength * size));
 			com.elementals.bending.AbilityLevels.hit(player, this);
 			return;
@@ -92,7 +118,8 @@ public final class FreezeAbility extends WaterAbility {
 		entity.setDeltaMovement(Vec3.ZERO);
 		entity.needsSync = true;
 		Vec3 c = entity.getBoundingBox().getCenter();
-		level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y, c.z, 30, 0.4, 0.6, 0.4, 0.02);
+		// A shell of ice around it for as long as it is frozen (drawn by the client).
+		WaterFx.encase(level, entity, ticks / 20f);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 1f, 1f);
 	}
 }

@@ -95,6 +95,21 @@ public abstract class WaterAbility extends Ability {
 	 */
 	protected abstract void cast(ServerPlayer player, Vec3 direction, float strength, Origin origin);
 
+	/** False if this cast doesn't pick up any water (Freeze aimed at water: it freezes where you aim). */
+	protected boolean pullsWater(ServerPlayer player) {
+		return true;
+	}
+
+	/** Where the water always flies straight to from the source (Freeze on a mob), or null for the normal routes. */
+	protected Vec3 straightTo(ServerPlayer player) {
+		return null;
+	}
+
+	/** False if this ability never uses circling water (Freeze). */
+	protected boolean usesOrbit() {
+		return true;
+	}
+
 	/** True if this ability always comes via you (Push &amp; Pull: the wave starts at your feet). */
 	protected boolean alwaysViaYou() {
 		return false;
@@ -102,7 +117,7 @@ public abstract class WaterAbility extends Ability {
 
 	@Override
 	protected boolean canFire(ServerPlayer player) {
-		if (WaterOrbitEntity.of(player).isPresent() || WaterSource.find(player, pouchUses).isPresent()) return true;
+		if (!pullsWater(player) || WaterOrbitEntity.of(player).isPresent() || WaterSource.find(player, pouchUses).isPresent()) return true;
 		player.sendOverlayMessage(Component.translatable("message.elementals.no_water"));
 		return false;
 	}
@@ -112,7 +127,7 @@ public abstract class WaterAbility extends Ability {
 	/** The first key of a sequence: at a high enough level the water is picked up and starts circling you. */
 	@Override
 	public void onTypingStarted(ServerPlayer player) {
-		if (WaterOrbitEntity.of(player).isPresent()) return;
+		if (!usesOrbit() || WaterOrbitEntity.of(player).isPresent()) return;
 		double chance = AbilityLevels.circleChance(level(player));
 		if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
 		WaterSource.find(player, pouchUses).ifPresent(found -> WaterOrbitEntity.start(player, found));
@@ -141,6 +156,7 @@ public abstract class WaterAbility extends Ability {
 
 	@Override
 	protected void onChiUsed(ServerPlayer player) {
+		if (!pullsWater(player)) return;
 		// Circling water: its source is used up now (a bucket or the pouch), the water is already here.
 		Optional<WaterOrbitEntity> orbit = WaterOrbitEntity.of(player);
 		if (orbit.isPresent()) {
@@ -159,6 +175,21 @@ public abstract class WaterAbility extends Ability {
 	 */
 	private void whenWaterReady(ServerPlayer player, boolean allowDirect, Consumer<Origin> action) {
 		ServerLevel level = player.level();
+		if (!pullsWater(player)) {
+			// Nothing to pick up: it happens right where you aim.
+			action.accept(new Origin(WaterSource.bendingPoint(player), Route.VIA_YOU, true));
+			return;
+		}
+		Vec3 straight = straightTo(player);
+		if (straight != null) {
+			Vec3 src = pulled.remove(player.getUUID());
+			if (src == null) {
+				action.accept(new Origin(straight, Route.DIRECT, false));
+			} else {
+				stream(player, src, straight, WaterFxAnchor.NONE, p -> action.accept(new Origin(straight, Route.DIRECT, false)));
+			}
+			return;
+		}
 		Optional<WaterOrbitEntity> orbit = WaterOrbitEntity.of(player);
 		Vec3 from = pulled.remove(player.getUUID());
 		if (orbit.isPresent()) {

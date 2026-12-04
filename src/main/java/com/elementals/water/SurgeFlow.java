@@ -10,7 +10,8 @@ import net.minecraft.world.phys.Vec3;
  * ground:
  * <ul>
  *     <li>going down (up to 4 blocks) is free;</li>
- *     <li>every block up costs {@link #CLIMB_COST} of its size;</li>
+ *     <li>every block up costs {@link #CLIMB_COST} of its size, but only above the highest it has been (dipping over a
+ *     block corner and coming back up is free);</li>
  *     <li>when its size drops below {@link #STOP_SIZE} the lane stops there (and splashes back).</li>
  * </ul>
  * See docs/Bending Styles/Water Abilities/Push &amp; Pull.md.
@@ -57,6 +58,8 @@ public final class SurgeFlow {
 		for (int l = 0; l < lanes; l++) {
 			double lat = flow.lateral(l);
 			double cur = startLevel, s = 1;
+			// The highest this lane has been: climbing back up to it (after dipping over a block corner) is free.
+			double peak = startLevel;
 			flow.ground[l][0] = cur;
 			flow.size[l][0] = s;
 			int lastStep = steps;
@@ -69,13 +72,14 @@ public final class SurgeFlow {
 					// A step up: climb it, but it costs a lot of the wave.
 					int rise = 0;
 					while (rise < MAX_CLIMB && solid(level, pos.set(bx, by + rise, bz))) rise++;
-					s -= CLIMB_COST * rise;
+					s -= CLIMB_COST * Math.max(0, cur + rise - peak);
 					if (rise >= MAX_CLIMB || s < STOP_SIZE) {
 						lastStep = i - 1;
 						flow.blocked[l] = true;
 						break;
 					}
 					cur += rise;
+					peak = Math.max(peak, cur);
 				} else {
 					// Down to the floor (or stay level).
 					int fy = by - 1, k = 0;

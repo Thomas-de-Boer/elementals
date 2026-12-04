@@ -79,10 +79,12 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 	/** How long the ice takes to melt away (it melts from the top and edges inwards). */
 	public static final int MELT_TICKS = 40;
 	/** Calling it back: the ice melts in this long (top and edges first), and each melted cube then flies over. */
-	public static final int RECALL_MELT_TICKS = 15;
+	public static final int RECALL_MELT_TICKS = 10;
+	/** In the last ticks of the call-back (nearly built) a right click finishes it right away and freezes it. */
+	public static final int EARLY_FREEZE_TICKS = 6;
 	/** How fast the melted cubes fly to the owner (blocks per tick), and the shortest and longest flight of a cube. */
-	private static final double RETURN_SPEED = 0.5;
-	private static final int MIN_RETURN_TICKS = 8, MAX_RETURN_TICKS = 20;
+	private static final double RETURN_SPEED = 0.7;
+	private static final int MIN_RETURN_TICKS = 6, MAX_RETURN_TICKS = 14;
 	/** How high you can step up next to ice: the thin layer on the ground and gentle slopes, but not a steep wall. */
 	public static final float ICE_STEP_UP = 0.3f;
 	/** Hit spots remembered for the cracks. */
@@ -379,7 +381,19 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 			return;
 		}
 		WaterWallEntity ice = ICE.get(player.getUUID());
-		if (ice != null && ice.state() == State.FROZEN) ice.recall(player);
+		if (ice == null) return;
+		if (ice.state() == State.FROZEN) {
+			ice.recall(player);
+		} else if (ice.state() == State.RETURNING && ice.stateTicks >= ice.returnTicks() - EARLY_FREEZE_TICKS) {
+			// Nearly built: it arrives now (caught when holding left click) and freezes.
+			ice.arrive();
+			if (ice.state() == State.HELD) {
+				// Freeze it where it would have landed: in front of you.
+				ice.pose = poseFor(player, 1);
+				com.elementals.bending.AbilityLevels.cast(player, Abilities.ICE_WALL);
+				ice.freeze();
+			}
+		}
 	}
 
 	/** Held to frozen: it stays where it is, in the shape it has now. */
@@ -460,14 +474,7 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 				pose = Pose.lerp(frozenPose(), poseFor(player, 1), returnProgress(stateTicks));
 				setPos(pose.center());
 				if (stateTicks < flight) return;
-				// Arrived: caught if the owner holds left click, otherwise it drops.
-				ICE.remove(owner, this);
-				if (HOLDING.contains(owner)) {
-					setState(State.HELD);
-					HELD.put(owner, this);
-				} else {
-					drop();
-				}
+				arrive();
 			}
 		}
 	}
@@ -570,6 +577,17 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 		setState(State.MELTING);
 		if (owner != null) ICE.remove(owner, this);
 		level().playSound(null, getX(), getY(), getZ(), SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, SoundSource.PLAYERS, 1f, 0.8f);
+	}
+
+	/** The call-back is done: caught if the owner holds left click (held again), otherwise it drops. */
+	private void arrive() {
+		ICE.remove(owner, this);
+		if (HOLDING.contains(owner)) {
+			setState(State.HELD);
+			HELD.put(owner, this);
+		} else {
+			drop();
+		}
 	}
 
 	/** Starts the fall: the wall stops following (or melts) and is removed once the fall is done. */

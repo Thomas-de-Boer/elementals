@@ -102,7 +102,10 @@ public final class ClientBending {
 		if (!BendingAttachments.get(client.player).learnedSkills().contains(Abilities.ICE_WALL.id())) return false;
 		WaterWallEntity wall = ownWall(client);
 		if (wall == null) return false;
-		if (!useHeld && wall.state() != WaterWallEntity.State.RETURNING) {
+		// While it flies back, only in the last ticks (nearly built) does right click freeze it.
+		boolean nearlyBuilt = wall.state() != WaterWallEntity.State.RETURNING
+				|| wall.clientStateAge(0) >= wall.returnTicks() - WaterWallEntity.EARLY_FREEZE_TICKS - 1;
+		if (!useHeld && nearlyBuilt) {
 			// Already holding left click: the wall is caught when it comes back (and left click doesn't mine meanwhile).
 			boolean holding = client.options.keyAttack.isDown();
 			if (holding) holdAfterFire = true;

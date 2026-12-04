@@ -161,7 +161,8 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			float used = chiBefore[0] - Chi.get(p);
-			if (used < Abilities.WATER_WALL.chiCost() || used > Abilities.WATER_WALL.chiCost() + 6f) {
+			// A little slack: chi still refills a bit while the water flies to the wall (before holding pauses it).
+			if (used < Abilities.WATER_WALL.chiCost() - 1f || used > Abilities.WATER_WALL.chiCost() + 6f) {
 				throw new AssertionError("Water Wall used " + used + " chi after holding a moment");
 			}
 			if (walls(p).isEmpty()) throw new AssertionError("No held Water Wall entity");
@@ -596,6 +597,45 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		});
 		ctx.waitTicks(3);
 		ctx.takeScreenshot("elementals_pouch_on_hip");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+
+		// Freeze on water: frozen right where you aim, at once (nothing is picked up first).
+		server.runCommand("elementals learn freeze @a");
+		server.runCommand("elementals level freeze 20 @a");
+		BlockPos[] pool = new BlockPos[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			pool[0] = p.blockPosition().south(5).below();
+			for (int x = -1; x <= 1; x++) {
+				for (int z = 0; z <= 2; z++) p.level().setBlock(pool[0].offset(x, 0, z), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+			}
+		});
+		ctx.getInput().lookAt(0, 15);
+		ctx.waitTicks(3);
+		server.runCommand("elementals cast freeze @a");
+		ctx.waitTick();
+		server.runOnServer(s -> {
+			if (!player(s).level().getBlockState(pool[0].south(1)).is(Blocks.ICE)) throw new AssertionError("Freeze didn't freeze the water right away");
+		});
+		// Freeze on a mob: the water flies straight from the source to it and it is encased.
+		int[] cow = new int[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			cow[0] = cow(p.level(), p.getX() + 0.5, p.getY(), p.getZ() - 4);
+			cowById(p, cow[0]).setNoAi(false);
+			p.level().setBlock(p.blockPosition().east(3).below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+		});
+		ctx.getInput().lookAt(180, 15);
+		ctx.waitTicks(3);
+		server.runCommand("elementals cast freeze @a");
+		ctx.waitTicks(14);
+		ctx.takeScreenshot("elementals_freeze_mob");
+		server.runOnServer(s -> {
+			Cow c = cowById(player(s), cow[0]);
+			if (!c.hasEffect(MobEffects.SLOWNESS)) throw new AssertionError("Freeze didn't freeze the cow");
+			c.discard();
+		});
+		server.runCommand("elementals forget freeze @a");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 		server.runCommand("elementals level 20 @a");
 		server.runCommand("elementals chi infinite @a");
@@ -948,9 +988,9 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			// A short flight may already be over.
 			if (state != WaterWallEntity.State.RETURNING && state != WaterWallEntity.State.HELD) throw new AssertionError("Not flying back after right click: " + state);
 		});
-		ctx.waitTicks(12);
+		ctx.waitTicks(10);
 		ctx.takeScreenshot("elementals_ice_wall_recall");
-		ctx.waitTicks(30);
+		ctx.waitTicks(20);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			if (onlyWall(p).state() != WaterWallEntity.State.HELD) throw new AssertionError("Not caught: " + onlyWall(p).state());
@@ -964,6 +1004,22 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			WaterWallEntity wall = onlyWall(player(s));
 			if (wall.state() != WaterWallEntity.State.FROZEN || wall.damage() != 0) throw new AssertionError("Not repaired: " + wall.state() + ", damage " + wall.damage());
 		});
+
+		// Nearly built while flying back: a right click already freezes it.
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		ctx.waitTick();
+		rightClick(ctx, sp);
+		int[] total = new int[1];
+		server.runOnServer(s -> total[0] = onlyWall(player(s)).returnTicks());
+		ctx.waitTicks(Math.max(0, total[0] - 6));
+		rightClick(ctx, sp);
+		server.runOnServer(s -> {
+			WaterWallEntity wall = onlyWall(player(s));
+			if (wall.state() != WaterWallEntity.State.FROZEN) throw new AssertionError("Couldn't freeze the nearly built wall: " + wall.state());
+		});
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		sp.getConnection().waitForServerboundPackets();
+		ctx.waitTicks(3);
 
 		// Three ice shards break it.
 		for (int i = 0; i < 3; i++) {

@@ -69,6 +69,11 @@ public final class WaterFx {
 		play(level, WaterFxKind.ICE_CHIPS, at, Vec3.ZERO, count);
 	}
 
+	/** A shell of ice around {@code entity} for {@code seconds}, following it, melting at the end (Freeze). */
+	public static void encase(ServerLevel level, Entity entity, float seconds) {
+		play(level, WaterFxKind.ENCASE, entity.position(), Vec3.ZERO, seconds, entity.getId(), WaterFxAnchor.NONE);
+	}
+
 	/** A few drops falling from the hand. */
 	static void drip(ServerLevel level, Vec3 hand) {
 		play(level, WaterFxKind.DRIP, hand, Vec3.ZERO, 0);
