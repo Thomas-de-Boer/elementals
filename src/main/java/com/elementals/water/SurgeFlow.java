@@ -26,6 +26,8 @@ public final class SurgeFlow {
 	public static final double STOP_SIZE = 0.3;
 	private static final int MAX_DROP = 4;
 	private static final int MAX_CLIMB = 3;
+	/** How far the drawing smooths: lanes and steps to each side (half a block sideways, 0.75 blocks along). */
+	private static final int SMOOTH_LANES = 2, SMOOTH_STEPS = 3;
 
 	private final Vec3 feet, dir, side;
 	private final int lanes, steps;
@@ -35,6 +37,8 @@ public final class SurgeFlow {
 	/** The last step each lane reaches, and whether it stopped against a step up (it splashes back there). */
 	private final int[] last;
 	private final boolean[] blocked;
+	/** Smoothed ground and size, for drawing (see {@link #smooth()}). */
+	private double[][] smoothGround, smoothSize;
 
 	private SurgeFlow(Vec3 feet, Vec3 dir, int lanes, int steps) {
 		this.feet = feet;
@@ -92,9 +96,63 @@ public final class SurgeFlow {
 				flow.ground[l][i] = cur;
 				flow.size[l][i] = s;
 			}
+			// Past where it stopped: the same ground and size (only used near the stop).
+			for (int i = lastStep + 1; i <= steps; i++) {
+				flow.ground[l][i] = flow.ground[l][lastStep];
+				flow.size[l][i] = flow.size[l][lastStep];
+			}
 			flow.last[l] = lastStep;
 		}
+		flow.smooth();
 		return flow;
+	}
+
+	/**
+	 * Smoothed ground and size for drawing: averaged over nearby lanes and steps, so going up a step the water rises and
+	 * shrinks gradually instead of jumping per lane. Past where a lane stopped it counts as size 0, so the wave tapers
+	 * off there.
+	 */
+	private void smooth() {
+		smoothGround = new double[lanes][steps + 1];
+		smoothSize = new double[lanes][steps + 1];
+		for (int l = 0; l < lanes; l++) {
+			for (int i = 0; i <= steps; i++) {
+				double g = 0, s = 0;
+				int n = 0;
+				for (int dl = -SMOOTH_LANES; dl <= SMOOTH_LANES; dl++) {
+					int ll = Math.max(0, Math.min(lanes - 1, l + dl));
+					for (int di = -SMOOTH_STEPS; di <= SMOOTH_STEPS; di++) {
+						int ii = Math.max(0, Math.min(steps, i + di));
+						g += ground[ll][ii];
+						s += ii <= last[ll] ? size[ll][ii] : 0;
+						n++;
+					}
+				}
+				smoothGround[l][i] = g / n;
+				smoothSize[l][i] = s / n;
+			}
+		}
+	}
+
+	/** Smoothed ground top (world y) at a sideways offset and distance, blended between lanes and steps (for drawing). */
+	public double smoothGroundAt(double lateral, double along) {
+		return blend(smoothGround, lateral, along);
+	}
+
+	/** Smoothed size (0..1) at a sideways offset and distance, blended between lanes and steps (for drawing). */
+	public double smoothSizeAt(double lateral, double along) {
+		return blend(smoothSize, lateral, along);
+	}
+
+	private double blend(double[][] a, double lateral, double along) {
+		double fl = Math.max(0, Math.min(lanes - 1, (lateral + MAX_HALF_WIDTH) / LANE));
+		double fi = Math.max(0, Math.min(steps, along / STEP));
+		int l0 = (int) Math.floor(fl), i0 = (int) Math.floor(fi);
+		int l1 = Math.min(lanes - 1, l0 + 1), i1 = Math.min(steps, i0 + 1);
+		double tl = fl - l0, ti = fi - i0;
+		double near = a[l0][i0] * (1 - ti) + a[l0][i1] * ti;
+		double far = a[l1][i0] * (1 - ti) + a[l1][i1] * ti;
+		return near * (1 - tl) + far * tl;
 	}
 
 	private static boolean solid(Level level, BlockPos pos) {

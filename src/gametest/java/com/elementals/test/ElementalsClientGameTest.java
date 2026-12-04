@@ -68,6 +68,19 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			sp.getConnection().waitForClientboundPackets();
 			ctx.setScreen(() -> null);
 
+			// ELEMENTALS_TEST=push_pull runs only that part (quicker when working on one thing).
+			if ("push_pull".equals(System.getenv("ELEMENTALS_TEST"))) {
+				// A water source behind you (the full run has water from the earlier checks).
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					p.level().setBlock(p.blockPosition().north(3).below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+				});
+				ctx.getInput().lookAt(0, 0);
+				ctx.waitTicks(3);
+				checkPushPull(ctx, sp, server);
+				return;
+			}
+
 			checkPouchSlot(ctx, sp, server);
 			checkWaterWall(ctx, sp, server);
 			checkIceWall(ctx, sp, server);
@@ -666,6 +679,57 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.takeScreenshot("elementals_water_ball");
 		ctx.waitTicks(30);
 
+		checkPushPull(ctx, sp, server);
+
+
+		// A step up 3 blocks to the east, and a 1-deep trench 2 blocks to the west.
+		int[] cows = new int[2];
+		Vec3[] center = new Vec3[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			BlockPos feet = p.blockPosition().north(10);
+			p.teleportTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+			ServerLevel level = p.level();
+			for (int z = -6; z <= 6; z++) {
+				level.setBlock(feet.offset(3, 0, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+				level.setBlock(feet.offset(-2, -1, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+			cows[0] = cow(level, feet.getX() + 4.5, feet.getY(), feet.getZ() + 0.5);
+			cows[1] = cow(level, feet.getX() - 1.5, feet.getY() - 1, feet.getZ() + 0.5);
+			center[0] = new Vec3(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+		});
+		sp.getConnection().waitForClientboundPackets();
+		ctx.getInput().lookAt(0, 60);
+		ctx.waitTicks(5);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			SpillWaveEntity wave = new SpillWaveEntity(ModEntities.SPILL_WAVE, p.level());
+			wave.setPos(center[0]);
+			p.level().addFreshEntity(wave);
+		});
+		boolean[] trenchSlowed = new boolean[1];
+		for (int i = 0; i < 34; i++) {
+			ctx.waitTick();
+			server.runOnServer(s -> {
+				ServerLevel level = player(s).level();
+				LivingEntity behindStep = (LivingEntity) level.getEntity(cows[0]);
+				LivingEntity inTrench = (LivingEntity) level.getEntity(cows[1]);
+				if (behindStep.hasEffect(MobEffects.SLOWNESS)) throw new AssertionError("The wave went up the step");
+				if (inTrench.hasEffect(MobEffects.SLOWNESS)) trenchSlowed[0] = true;
+			});
+			if (i == 18) ctx.takeScreenshot("elementals_spill_wave");
+		}
+		if (!trenchSlowed[0]) throw new AssertionError("The wave never reached the cow in the trench");
+		server.runOnServer(s -> {
+			ServerLevel level = player(s).level();
+			for (int id : cows) level.getEntity(id).discard();
+		});
+		ctx.waitTicks(20);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	/** Push & Pull: the big wave, a 2-high wall that stops it, and a wide 1-block step crossed straight and diagonally. */
+	private static void checkPushPull(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		// Push & Pull: the big wave, from behind, early and halfway; a cow at the side of the wider end is hit too.
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		int[] sideCow = new int[1];
@@ -724,28 +788,38 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			// Lower the wall to a 1-block step running on to the end, with a cow on top.
 			Vec3 flat = new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize();
 			Vec3 side = new Vec3(-flat.z, 0, flat.x);
-			for (int w = -4; w <= 4; w++) {
+			for (int w = -24; w <= 24; w++) {
 				BlockPos top = BlockPos.containing(p.position().add(flat.scale(5)).add(side.scale(w * 0.5))).above(1);
 				p.level().setBlock(top, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-				for (int d = 6; d <= 9; d++) {
+				// Wide (12 blocks), so the diagonal wave also runs up it.
+				for (int d = 5; d <= 9; d++) {
 					p.level().setBlock(BlockPos.containing(p.position().add(flat.scale(d)).add(side.scale(w * 0.5))), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
 				}
 			}
 			Vec3 at = p.position().add(flat.scale(8));
 			waveCows[1] = cow(p.level(), at.x, p.getY() + 1, at.z);
 		});
-		server.runCommand("elementals chi fill @a");
-		server.runCommand("elementals cast push_pull @a");
-		ctx.waitTicks(14);
-		ctx.takeScreenshot("elementals_push_pull_step");
-		ctx.waitTicks(20);
-		// The same step, crossed diagonally: the wave gets lower over the block corners, no strips cut out.
-		ctx.getInput().lookAt(35, 0);
+		// Looking down a bit, so the screenshots show the wave going up the step over your head.
+		ctx.getInput().lookAt(0, 40);
 		ctx.waitTicks(2);
 		server.runCommand("elementals chi fill @a");
 		server.runCommand("elementals cast push_pull @a");
-		ctx.waitTicks(14);
-		ctx.takeScreenshot("elementals_push_pull_diagonal");
+		ctx.waitTicks(5);
+		for (int i = 0; i < 5; i++) {
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("elementals_push_pull_step_" + i);
+		}
+		ctx.waitTicks(20);
+		// The same step, crossed diagonally: the wave gets lower over the block corners, no strips cut out.
+		ctx.getInput().lookAt(35, 40);
+		ctx.waitTicks(2);
+		server.runCommand("elementals chi fill @a");
+		server.runCommand("elementals cast push_pull @a");
+		ctx.waitTicks(5);
+		for (int i = 0; i < 5; i++) {
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("elementals_push_pull_diagonal_" + i);
+		}
 		ctx.getInput().lookAt(0, 0);
 		ctx.waitTicks(20);
 		server.runOnServer(s -> {
@@ -755,57 +829,12 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			c.discard();
 			Vec3 flat = new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize();
 			Vec3 side = new Vec3(-flat.z, 0, flat.x);
-			for (int w = -4; w <= 4; w++) {
+			for (int w = -24; w <= 24; w++) {
 				for (int d = 5; d <= 9; d++) {
 					p.level().setBlock(BlockPos.containing(p.position().add(flat.scale(d)).add(side.scale(w * 0.5))), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 				}
 			}
 		});
-		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-
-		// A step up 3 blocks to the east, and a 1-deep trench 2 blocks to the west.
-		int[] cows = new int[2];
-		Vec3[] center = new Vec3[1];
-		server.runOnServer(s -> {
-			ServerPlayer p = player(s);
-			BlockPos feet = p.blockPosition().north(10);
-			p.teleportTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
-			ServerLevel level = p.level();
-			for (int z = -6; z <= 6; z++) {
-				level.setBlock(feet.offset(3, 0, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-				level.setBlock(feet.offset(-2, -1, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-			}
-			cows[0] = cow(level, feet.getX() + 4.5, feet.getY(), feet.getZ() + 0.5);
-			cows[1] = cow(level, feet.getX() - 1.5, feet.getY() - 1, feet.getZ() + 0.5);
-			center[0] = new Vec3(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
-		});
-		sp.getConnection().waitForClientboundPackets();
-		ctx.getInput().lookAt(0, 60);
-		ctx.waitTicks(5);
-		server.runOnServer(s -> {
-			ServerPlayer p = player(s);
-			SpillWaveEntity wave = new SpillWaveEntity(ModEntities.SPILL_WAVE, p.level());
-			wave.setPos(center[0]);
-			p.level().addFreshEntity(wave);
-		});
-		boolean[] trenchSlowed = new boolean[1];
-		for (int i = 0; i < 34; i++) {
-			ctx.waitTick();
-			server.runOnServer(s -> {
-				ServerLevel level = player(s).level();
-				LivingEntity behindStep = (LivingEntity) level.getEntity(cows[0]);
-				LivingEntity inTrench = (LivingEntity) level.getEntity(cows[1]);
-				if (behindStep.hasEffect(MobEffects.SLOWNESS)) throw new AssertionError("The wave went up the step");
-				if (inTrench.hasEffect(MobEffects.SLOWNESS)) trenchSlowed[0] = true;
-			});
-			if (i == 18) ctx.takeScreenshot("elementals_spill_wave");
-		}
-		if (!trenchSlowed[0]) throw new AssertionError("The wave never reached the cow in the trench");
-		server.runOnServer(s -> {
-			ServerLevel level = player(s).level();
-			for (int id : cows) level.getEntity(id).discard();
-		});
-		ctx.waitTicks(20);
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 

@@ -367,24 +367,43 @@ public final class WaterEffects {
 					double across = 0.35 + 0.65 * Math.sqrt(1 - side * side);
 					double ripple = 0.88 + 0.12 * W * Math.sin(lat * 3 + tau * 10) * Math.cos(along * 2 - tau * 8);
 					double sample = Math.min(along, laneReach);
-					double scale = HEIGHT * flow.sizeAt(lane, sample) * grow * fade * drain * across * ripple;
-					int y0 = WaterVoxels.cell(flow.groundAt(lane, sample) + 1.0E-3);
-					// The lane steps up a little later than this column may (crossing a block corner diagonally): stand on the
-					// block that is really there, instead of hiding inside it and leaving a strip out.
-					for (int k = 0; k < 3 && v.solidCell(ix, y0, iz); k++) y0 = (Math.floorDiv(y0, WaterLook.CELLS_PER_BLOCK) + 1) * WaterLook.CELLS_PER_BLOCK;
+					// The water's surface is worked out from the smoothed ground and size (the same around neighbouring
+					// columns), and the water fills from the real ground of this column up to it. Going up a step the surface
+					// rises and shrinks gradually, so the water over the step is just thinner: no spikes, no strips.
+					double base = flow.smoothGroundAt(lat, sample);
+					double scale = HEIGHT * flow.smoothSizeAt(lat, sample) * grow * fade * drain * across * ripple;
+					int b = WaterVoxels.cell(base + 1.0E-3);
+					int g = realGround(v, ix, iz, flow.groundAt(lane, sample));
 					if (along <= end) {
 						double h = scale * profile((along - laneBack) / (laneFront - laneBack));
-						for (int iy = 0; iy * WaterLook.CUBE < h; iy++) v.addCell(ix, y0 + iy, iz);
+						// Right past a step edge the smooth surface is still low: keep most of the wave's own thickness there.
+						double top = Math.max(b * WaterLook.CUBE + h, g * WaterLook.CUBE + 0.75 * h);
+						for (int y = g; y * WaterLook.CUBE < top; y++) v.addCell(ix, y, iz);
 					} else {
 						// The lip curling out past the front: only its upper part, over a hollow, thinner further out.
 						double crest = scale * profile(CREST);
 						double out = (along - laneFront) / CURL;
 						double from = crest * (0.5 + 0.45 * out), to = crest * (1.02 - 0.12 * out);
-						for (int iy = (int) (from / WaterLook.CUBE); iy * WaterLook.CUBE < to; iy++) v.addCell(ix, y0 + iy, iz);
+						int lip = Math.max(b, g);
+						for (int iy = (int) (from / WaterLook.CUBE); iy * WaterLook.CUBE < to; iy++) {
+							v.addCell(ix, lip + iy, iz);
+						}
 					}
 				}
 			}
 			return true;
+		}
+
+		/**
+		 * The lowest free cell of a column, starting from the lane's ground: up onto a block that is really there (the
+		 * lane may step up a little later than this column, crossing a block corner), or down into a dip.
+		 */
+		private static int realGround(WaterVoxels v, int ix, int iz, double laneGround) {
+			int n = WaterLook.CELLS_PER_BLOCK;
+			int y = WaterVoxels.cell(laneGround + 1.0E-3);
+			for (int k = 0; k < 3 && v.solidCell(ix, y, iz); k++) y = (Math.floorDiv(y, n) + 1) * n;
+			for (int k = 0; k < 4 && !v.solidCell(ix, y - 1, iz); k++) y = (Math.floorDiv(y - 1, n)) * n;
+			return y;
 		}
 
 		private static double min(double[] a) {
