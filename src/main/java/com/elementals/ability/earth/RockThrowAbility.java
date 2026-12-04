@@ -31,8 +31,8 @@ public final class RockThrowAbility extends EarthAbility {
 	/** Where it pops up (blocks in front of you), and how long it takes to rise (suggested 0.25 s). */
 	private static final double POP_DISTANCE = 2;
 	private static final int POP_TICKS = 5;
-	/** Its radius: 0.3 blocks at level 0, 0.55 at level 50, about 0.4 at level 10 and 0.5 at 25 (suggested). */
-	private static final double MIN_RADIUS = 0.3, MAX_RADIUS = 0.55;
+	/** Its radius: 0.45 blocks at level 0, 0.85 at level 50, about 0.6 at level 10 and 0.76 at 25 (suggested). */
+	private static final double MIN_RADIUS = 0.45, MAX_RADIUS = 0.85;
 
 	public RockThrowAbility() {
 		super("rock_throw", 15, List.of(BendKey.FIRST, BendKey.THIRD), false);

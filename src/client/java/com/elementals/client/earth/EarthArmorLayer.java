@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.AABB;
 
 /**
  * Draws Earth Armor on players wearing it (who have an {@link EarthArmorEntity}), as a model that moves with the
@@ -35,11 +34,16 @@ public class EarthArmorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 				LivingEntityRenderer.getOverlayCoords(state, 0.0F), state.outlineColor);
 	}
 
-	/** True if the player has Earth Armor on (its plates entity is next to them). */
+	/**
+	 * True if the player has Earth Armor on: an armor entity belongs to them. Looked up by owner, not by position: the
+	 * armor entity's position reaches the client a little late, so while walking it can lag behind the player.
+	 */
 	private static boolean wearing(AvatarRenderState state) {
 		var level = Minecraft.getInstance().level;
 		if (level == null) return false;
-		AABB around = new AABB(state.x - 1, state.y - 1, state.z - 1, state.x + 1, state.y + 3, state.z + 1);
-		return !level.getEntitiesOfClass(EarthArmorEntity.class, around, a -> a.ownerId() == state.id).isEmpty();
+		for (var e : level.entitiesForRendering()) {
+			if (e instanceof EarthArmorEntity armor && armor.ownerId() == state.id) return true;
+		}
+		return false;
 	}
 }
