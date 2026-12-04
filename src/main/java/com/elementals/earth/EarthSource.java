@@ -63,4 +63,9 @@ public final class EarthSource {
 		}
 		return Optional.empty();
 	}
+
+	/** The ground under a spot, only if it is earth (sand and other blocks don't count: nothing rises from them). */
+	public static Optional<BlockPos> earthBelow(Level level, Vec3 at, int maxDown) {
+		return groundBelow(level, at, maxDown).filter(pos -> EarthBlocks.isEarth(level.getBlockState(pos)));
+	}
 }

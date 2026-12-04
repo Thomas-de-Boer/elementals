@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Earth Pillar: a round column of rock, wider at the base (1.5 across) than at the top (1 across), 3 blocks high (2 when weak) that shoots up out of the ground, lifting
+ * Earth Pillar: a round column of rock, wider at the base (1.5 across) than at the top (1 across), 4 blocks high (2 when weak) that shoots up out of the ground, lifting
  * what stands on it, stays 5 seconds and sinks back. See docs/Bending Styles/Earth Abilities/Earth Pillar.md.
  */
 public class EarthPillarEntity extends EarthShapeEntity {

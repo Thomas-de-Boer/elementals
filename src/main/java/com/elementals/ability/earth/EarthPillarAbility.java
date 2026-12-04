@@ -29,6 +29,8 @@ import java.util.Optional;
  */
 public final class EarthPillarAbility extends EarthAbility {
 	private static final double RANGE = 15;
+	/** Full height (4 blocks since 2026-12-04; the weak version is 2). */
+	private static final float HEIGHT = 4;
 	private static final float DAMAGE = 2f;
 	/** Looking at the ground this close to your feet makes the pillar rise under you. */
 	private static final double SELF_RADIUS = 2;
@@ -48,16 +50,16 @@ public final class EarthPillarAbility extends EarthAbility {
 		Vec3 eye = player.getEyePosition();
 		Optional<LivingEntity> mob = WaterFx.firstEntity(player, eye, direction, RANGE);
 		if (mob.isPresent()) {
-			return EarthSource.groundBelow(level, mob.get().position().add(0, 0.1, 0), 3).map(g -> new Target(mob.get(), g));
+			return EarthSource.earthBelow(level, mob.get().position().add(0, 0.1, 0), 3).map(g -> new Target(mob.get(), g));
 		}
 		BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(direction.scale(RANGE)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		if (hit.getType() != HitResult.Type.BLOCK) return Optional.empty();
 		Vec3 at = hit.getLocation();
 		// Looking down at your own feet: it rises under you.
 		if (Math.hypot(at.x - player.getX(), at.z - player.getZ()) <= SELF_RADIUS && at.y <= player.getY() + 0.1) {
-			return EarthSource.groundBelow(level, player.position().add(0, 0.1, 0), 3).map(g -> new Target(null, g));
+			return EarthSource.earthBelow(level, player.position().add(0, 0.1, 0), 3).map(g -> new Target(null, g));
 		}
-		return EarthSource.groundBelow(level, at.add(0, 0.1, 0), 3).map(g -> new Target(null, g));
+		return EarthSource.earthBelow(level, at.add(0, 0.1, 0), 3).map(g -> new Target(null, g));
 	}
 
 	@Override
@@ -88,7 +90,7 @@ public final class EarthPillarAbility extends EarthAbility {
 			return;
 		}
 		BlockPos ground = target.get().ground();
-		float height = strength >= 1 ? 3 : 2;
+		float height = strength >= 1 ? HEIGHT : 2;
 		EarthMaterials materials = EarthMaterials.sample(level, ground);
 		level.addFreshEntity(EarthPillarEntity.create(level, ground, height, materials));
 		Vec3 base = Vec3.atBottomCenterOf(ground.above());

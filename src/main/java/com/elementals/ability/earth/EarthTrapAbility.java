@@ -31,6 +31,16 @@ public final class EarthTrapAbility extends EarthAbility {
 		super("earth_trap", 35, List.of(BendKey.FIRST, BendKey.SECOND, BendKey.FIRST, BendKey.THIRD), true);
 	}
 
+	/** The mob in your crosshair must stand on earth (not sand), or nothing happens and no chi is used. */
+	@Override
+	protected boolean canFire(ServerPlayer player) {
+		if (!super.canFire(player)) return false;
+		Optional<LivingEntity> target = WaterFx.firstEntity(player, player.getEyePosition(), player.getLookAngle(), RANGE);
+		if (target.isEmpty() || EarthSource.earthBelow(player.level(), target.get().position().add(0, -0.05, 0), 1).isPresent()) return true;
+		player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.elementals.no_ground"));
+		return false;
+	}
+
 	@Override
 	protected void cast(ServerPlayer player, Vec3 direction, float strength, BlockState earth) {
 		ServerLevel level = player.level();
@@ -44,7 +54,7 @@ public final class EarthTrapAbility extends EarthAbility {
 
 	/** Traps {@code target}'s feet if it is on (or just above) the ground. */
 	static boolean trap(ServerLevel level, LivingEntity target, int ticks, BlockState earth) {
-		Optional<BlockPos> ground = EarthSource.groundBelow(level, target.position().add(0, -0.05, 0), 1);
+		Optional<BlockPos> ground = EarthSource.earthBelow(level, target.position().add(0, -0.05, 0), 1);
 		if (ground.isEmpty() || target.getY() - (ground.get().getY() + 1) > 0.5) return false;
 		EarthMaterials materials = EarthMaterials.sample(level, ground.get());
 		level.addFreshEntity(EarthTrapEntity.create(level, target, ticks, materials));

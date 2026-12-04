@@ -72,7 +72,7 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		String earth = "book.elementals.bending_basics.earth.page.";
 		b.add(earth + 1, "Earth Bending\n\nYou need earth close by (5 blocks at first, more at higher levels): stone, dirt, gravel and the like. Not sand.\n\nEarth is never used up, and the ground stays as it is.");
 		b.add(earth + 2, "Your First Moves\n\nRock Throw: Z C\nThrow a rock at what you look at.\n\nEarth Wall: C C X\nA wall of rock for 8 seconds.\n\nEarth Pillar: X X Z\nA pillar under a mob, or under you.\n\nShockwave: C X\nStomp: rock knocks mobs back.");
-		b.add(earth + 3, "More Moves\n\nEarth Armor, Earth Trap and Tunnel are taught by skill books. Look in mineshafts, dungeons and strongholds.");
+		b.add(earth + 3, "More Moves\n\nEarth Armor and Earth Trap are taught by skill books. Look in mineshafts, dungeons and strongholds.");
 
 		// Water abilities. See docs/Bending Styles/Water Abilities.md.
 		b.add(Abilities.PUSH_PULL.translationKey(), "Push & Pull");
@@ -90,10 +90,9 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(Abilities.EARTH_WALL.translationKey(), "Earth Wall");
 		b.add(Abilities.EARTH_PILLAR.translationKey(), "Earth Pillar");
 		b.add(Abilities.SHOCKWAVE.translationKey(), "Shockwave");
-		b.add("message.elementals.no_ground", "No ground there");
+		b.add("message.elementals.no_ground", "No earth there");
 		b.add(Abilities.EARTH_ARMOR.translationKey(), "Earth Armor");
 		b.add(Abilities.EARTH_TRAP.translationKey(), "Earth Trap");
-		b.add(Abilities.TUNNEL.translationKey(), "Tunnel");
 		b.add("message.elementals.no_earth", "No earth nearby");
 		b.add(ModEffects.EARTH_ARMOR.value().getDescriptionId(), "Earth Armor");
 
@@ -114,13 +113,10 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(ModItems.ICE_SPIKES_BOOK.pageKey(2), "When to use it\n\nStrike mobs from a distance before they reach you.\n\nThe shards spread a little, so aim for groups.");
 		b.add(ModItems.EARTH_ARMOR_BOOK, "Skill Book: Earth Armor");
 		b.add(ModItems.EARTH_TRAP_BOOK, "Skill Book: Earth Trap");
-		b.add(ModItems.TUNNEL_BOOK, "Skill Book: Tunnel");
 		b.add(ModItems.EARTH_ARMOR_BOOK.pageKey(1), "Earth Armor\n\nPull the ground up onto your body as plates of rock.\n\nFor half a minute you take less damage, but you are slower.");
 		b.add(ModItems.EARTH_ARMOR_BOOK.pageKey(2), "When to use it\n\nBefore a fight you can't run from.\n\nWhen arrows fly and there is no wall to hide behind.");
 		b.add(ModItems.EARTH_TRAP_BOOK.pageKey(1), "Earth Trap\n\nMake the ground grab the feet of the mob you look at.\n\nFor a few seconds it can't walk or jump.");
 		b.add(ModItems.EARTH_TRAP_BOOK.pageKey(2), "When to use it\n\nStop a mob that is chasing you, so you can get away or strike first.\n\nIt only works on mobs standing on the ground.");
-		b.add(ModItems.TUNNEL_BOOK.pageKey(1), "Tunnel\n\nHold left click after firing and the earth in front of you opens up. Walk through.\n\nIt closes again behind you, and you can see in the dark while you dig.");
-		b.add(ModItems.TUNNEL_BOOK.pageKey(2), "When to use it\n\nGet through a hill or down into a cave.\n\nOnly stone, dirt and gravel open up. Ores, sand and wood stop you.");
 		b.add("book.elementals.hint.missing", "How to do it\n\nThe moves go something like this, but one is missing:\n\n%s\n\nKeep trying until it works.");
 		b.add("book.elementals.hint.order", "How to do it\n\nThese are the moves, but not in the right order:\n\n%s\n\nKeep trying until it works.");
 		b.add("book.elementals.hint.unknown", "How to do it\n\nThe page is blurry. Close the book and open it again.");

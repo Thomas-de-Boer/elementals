@@ -55,6 +55,8 @@ public final class ShockwaveAbility extends EarthAbility {
 			double along = rel.x * dir.x + rel.z * dir.z;
 			double lateral = Math.abs(rel.x * dir.z - rel.z * dir.x);
 			if (along < 0.3 || Math.hypot(along, lateral) > range || Math.atan2(lateral, along) > HALF_ANGLE || Math.abs(rel.y) > 2.5) continue;
+			// The ridge only rolls through earth: a mob on sand (or another non-earth block) isn't hit.
+			if (com.elementals.earth.EarthSource.earthBelow(level, e.position().add(0, -0.05, 0), 2).isEmpty()) continue;
 			int delay = (int) Math.round(along / SPEED * 20);
 			PendingCasts.schedule(player, delay, p -> {
 				if (!e.isAlive() || e.level() != level) return;

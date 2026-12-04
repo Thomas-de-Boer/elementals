@@ -33,6 +33,13 @@ public class ElementalsClient implements ClientModInitializer {
 		// Water entities are drawn as water cubes by WaterRenderer, not by their entity renderers.
 		WaterRenderer.init();
 		PouchRenderer.init();
+		// Earth Armor: a model on the player that moves with the body (like vanilla armor).
+		net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(com.elementals.client.earth.EarthArmorModel.LAYER, com.elementals.client.earth.EarthArmorModel::createLayer);
+		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatar) {
+				helper.register(new com.elementals.client.earth.EarthArmorLayer(avatar, context.getModelSet()));
+			}
+		});
 		EntityRendererRegistry.register(ModEntities.WATER_BALL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WATER_WALL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SPILL_WAVE, NoopRenderer::new);

@@ -1193,6 +1193,11 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 	/** The earth starter abilities, cast with the debug command on flat grass. */
 	private static void checkEarthStarters(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		// Clean grass away from the earlier checks (their water, ice and blocks aren't earth).
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.teleportTo(p.getX() - 60, p.getY(), p.getZ());
+		});
 		server.runCommand("elementals style earth @a");
 		server.runCommand("elementals chi infinite @a");
 		server.runCommand("elementals level 20 @a");
@@ -1326,11 +1331,10 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 
-	/** Earth Armor, Earth Trap and Tunnel (the earth book abilities). Free chi is on. */
+	/** Earth Armor and Earth Trap (the earth book abilities), and no bending on sand. Free chi is on. */
 	private static void checkEarthBooks(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server, double[] start) {
 		server.runCommand("elementals learn earth_armor @a");
 		server.runCommand("elementals learn earth_trap @a");
-		server.runCommand("elementals learn tunnel @a");
 		server.runOnServer(s -> player(s).teleportTo(start[0], start[1], start[2]));
 		sp.getConnection().waitForClientboundPackets();
 		ctx.getInput().lookAt(0, 0);
@@ -1388,54 +1392,26 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			c.discard();
 		});
 
-		// Tunnel: hold left click and walk into a stone hill; it opens, closes behind, and is all back afterwards.
-		BlockPos[] hill = new BlockPos[1];
+		// Sand isn't earth: a wall can't rise on it (nothing happens).
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			hill[0] = BlockPos.containing(start[0], start[1], start[2] + 2);
-			for (int x = -1; x <= 1; x++) {
-				for (int y = 0; y <= 2; y++) {
-					for (int z = 0; z < 8; z++) p.level().setBlock(hill[0].offset(x, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-				}
+			for (int x = -3; x <= 3; x++) {
+				for (int z = 1; z <= 4; z++) p.level().setBlock(BlockPos.containing(start[0] + x, start[1] - 1, start[2] + z), Blocks.SAND.defaultBlockState(), Block.UPDATE_ALL);
 			}
+			p.teleportTo(start[0], start[1], start[2]);
 		});
-		ctx.waitTick();
-		ctx.getInput().pressKey(ModKeys.BEND_3);
-		ctx.getInput().pressKey(ModKeys.BEND_2);
-		ctx.getInput().pressKey(ModKeys.BEND_1);
-		ctx.getInput().pressKey(ModKeys.BEND_2);
-		ctx.waitTick();
-		ctx.getInput().holdKey(options -> options.keyAttack);
-		sp.getConnection().waitForServerboundPackets();
-		ctx.waitTicks(12);
-		ctx.getInput().holdKey(options -> options.keyUp);
-		ctx.waitTicks(40);
-		ctx.takeScreenshot("elementals_tunnel");
-		server.runOnServer(s -> {
-			ServerPlayer p = player(s);
-			if (p.getZ() < hill[0].getZ() + 3) throw new AssertionError("Didn't get into the hill: z " + (p.getZ() - hill[0].getZ()));
-			if (!p.hasEffect(MobEffects.NIGHT_VISION)) throw new AssertionError("No night vision while tunneling");
-			// Closed again more than 3 blocks behind.
-			if (p.level().getBlockState(hill[0]).isAir() && p.getZ() > hill[0].getZ() + 5) throw new AssertionError("Tunnel entrance didn't close behind");
-		});
-		ctx.getInput().releaseKey(options -> options.keyUp);
-		ctx.getInput().releaseKey(options -> options.keyAttack);
-		sp.getConnection().waitForServerboundPackets();
-		server.runOnServer(s -> player(s).teleportTo(start[0], start[1], start[2] - 6));
+		ctx.getInput().lookAt(0, 0);
+		ctx.waitTicks(3);
+		server.runCommand("elementals cast earth_wall @a");
 		ctx.waitTicks(15);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			if (!com.elementals.earth.Tunnels.get(p.level()).openBlocks().isEmpty()) throw new AssertionError("Tunnel blocks still open");
-			for (int x = -1; x <= 1; x++) {
-				for (int y = 0; y <= 2; y++) {
-					for (int z = 0; z < 8; z++) {
-						BlockPos pos = hill[0].offset(x, y, z);
-						if (!p.level().getBlockState(pos).is(Blocks.STONE)) throw new AssertionError("Hill not restored at " + pos);
-						p.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-					}
-				}
+			if (!p.level().getEntitiesOfClass(com.elementals.entity.EarthWallEntity.class, p.getBoundingBox().inflate(8)).isEmpty()) {
+				throw new AssertionError("An Earth Wall rose on sand");
 			}
-			p.teleportTo(start[0], start[1], start[2]);
+			for (int x = -3; x <= 3; x++) {
+				for (int z = 1; z <= 4; z++) p.level().setBlock(BlockPos.containing(start[0] + x, start[1] - 1, start[2] + z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+			}
 		});
 		ctx.waitTicks(3);
 	}

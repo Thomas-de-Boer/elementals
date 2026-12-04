@@ -3,7 +3,6 @@ package com.elementals.ability;
 import com.elementals.ability.earth.EarthArmorAbility;
 import com.elementals.ability.earth.EarthPillarAbility;
 import com.elementals.ability.earth.EarthTrapAbility;
-import com.elementals.ability.earth.TunnelAbility;
 import com.elementals.ability.earth.EarthWallAbility;
 import com.elementals.ability.earth.RockThrowAbility;
 import com.elementals.ability.earth.ShockwaveAbility;
@@ -46,7 +45,6 @@ public final class Abilities {
 	// Earth: learned from skill books.
 	public static final Ability EARTH_ARMOR = register(new EarthArmorAbility());
 	public static final Ability EARTH_TRAP = register(new EarthTrapAbility());
-	public static final Ability TUNNEL = register(new TunnelAbility());
 
 	private Abilities() {
 	}

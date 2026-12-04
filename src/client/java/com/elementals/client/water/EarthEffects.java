@@ -217,10 +217,11 @@ public final class EarthEffects {
 					Integer top = groundTop.get(key);
 					if (top == null) {
 						BlockPos g = groundAt(level, Math.floorDiv(ix, WaterLook.CELLS_PER_BLOCK), Math.floorDiv(iz, WaterLook.CELLS_PER_BLOCK));
-						top = g == null ? Integer.MIN_VALUE : (g.getY() + 1) * WaterLook.CELLS_PER_BLOCK;
+						BlockState state = g == null ? null : level.getBlockState(g);
+						// Only through earth: not over sand or other blocks.
+						top = state == null || !EarthBlocks.isEarth(state) ? Integer.MIN_VALUE : (g.getY() + 1) * WaterLook.CELLS_PER_BLOCK;
 						groundTop.put(key, top);
-						BlockState state = g == null ? fallback : level.getBlockState(g);
-						groundBlock.put(key, EarthBlocks.isEarth(state) ? state : fallback);
+						groundBlock.put(key, state == null ? fallback : state);
 					}
 					if (top == Integer.MIN_VALUE) continue;
 					EarthMaterials materials = EarthMaterials.of(groundBlock.get(key));

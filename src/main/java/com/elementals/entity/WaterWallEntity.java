@@ -355,7 +355,7 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 		if (wall != null) wall.drop();
 	}
 
-	/** True while the player still holds left click since firing (held abilities like the Water Wall and Tunnel). */
+	/** True while the player still holds left click since firing (held abilities like the Water Wall). */
 	public static boolean holdsClick(ServerPlayer player) {
 		return HOLDING.contains(player.getUUID());
 	}

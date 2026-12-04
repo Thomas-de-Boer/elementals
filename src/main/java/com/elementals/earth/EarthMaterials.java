@@ -31,6 +31,8 @@ public record EarthMaterials(BlockState top, BlockState surface, BlockState surf
 	public static final double STONE_BASE = 0.35, STONE_PATCHES = 0.15;
 	/** How much of the second material is mixed in. */
 	private static final double SECOND = 0.3;
+	/** Grass on top only above this part of the height, and how much of the stone is cobblestone. */
+	private static final double GRASS_FROM = 0.6, COBBLE = 0.2;
 	/** Dirt with plain stone (when no ground is found). Below the sets it uses. */
 	public static final EarthMaterials DEFAULT = of(Blocks.DIRT.defaultBlockState());
 
@@ -109,10 +111,20 @@ public record EarthMaterials(BlockState top, BlockState surface, BlockState surf
 		double r = hash(x, y, z, 1);
 		// Wide patches (2 by 2 cubes), so the materials make blotches rather than noise.
 		double patch = hash(Math.floorDiv(x, 2), Math.floorDiv(y, 2), Math.floorDiv(z, 2), 2);
-		if (top && grassTop() && r < 0.85) return top();
+		// Grass only on the upper part: never on the stone part, also not where a sloping side ends low.
+		if (top && grassTop() && height > GRASS_FROM && r < 0.85) return top();
 		double line = STONE_BASE + (hash(Math.floorDiv(x, 3), 0, Math.floorDiv(z, 3), 3) - 0.5) * 0.16;
-		if (height < line || patch < STONE_PATCHES) return patch < SECOND ? stone2 : stone;
+		if (height < line || patch < STONE_PATCHES) {
+			// Some cobblestone sprinkled into the stone.
+			if (hash(x, y, z, 4) < COBBLE) return cobble(patch < SECOND ? stone2 : stone);
+			return patch < SECOND ? stone2 : stone;
+		}
 		return patch > 1 - SECOND ? surface2 : surface;
+	}
+
+	/** The cobbled version of a stone (cobbled deepslate for deepslate, cobblestone for the rest). */
+	private static BlockState cobble(BlockState stone) {
+		return stone.is(Blocks.DEEPSLATE) || stone.is(Blocks.COBBLED_DEEPSLATE) ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState();
 	}
 
 	/** A stable pseudo-random number in [0, 1) for a cube. */

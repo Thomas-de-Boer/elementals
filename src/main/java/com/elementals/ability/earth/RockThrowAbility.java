@@ -31,11 +31,25 @@ public final class RockThrowAbility extends EarthAbility {
 	/** Where it pops up (blocks in front of you), and how long it takes to rise (suggested 0.25 s). */
 	private static final double POP_DISTANCE = 2;
 	private static final int POP_TICKS = 5;
-	/** Its radius: 0.3 blocks at level 1, 0.55 at level 50 (suggested). */
+	/** Its radius: 0.3 blocks at level 0, 0.55 at level 50, about 0.4 at level 10 and 0.5 at 25 (suggested). */
 	private static final double MIN_RADIUS = 0.3, MAX_RADIUS = 0.55;
 
 	public RockThrowAbility() {
 		super("rock_throw", 15, List.of(BendKey.FIRST, BendKey.THIRD), false);
+	}
+
+	/** The earth block the boulder pops out of, in front of you (only earth: not sand). */
+	private static Optional<BlockPos> popGround(ServerPlayer player, Vec3 direction) {
+		Vec3 spot = player.position().add(WaterFx.flat(direction, player).scale(POP_DISTANCE));
+		return EarthSource.earthBelow(player.level(), new Vec3(spot.x, player.getY() + 1, spot.z), 4);
+	}
+
+	@Override
+	protected boolean canFire(ServerPlayer player) {
+		if (!super.canFire(player)) return false;
+		if (popGround(player, player.getLookAngle()).isPresent()) return true;
+		player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.elementals.no_ground"));
+		return false;
 	}
 
 	/** Nothing is gathered first: the boulder pops up on the click. */
@@ -49,10 +63,11 @@ public final class RockThrowAbility extends EarthAbility {
 		ServerLevel level = player.level();
 		Vec3 flat = WaterFx.flat(direction, player);
 		Vec3 spot = player.position().add(flat.scale(POP_DISTANCE));
-		Optional<BlockPos> ground = EarthSource.groundBelow(level, new Vec3(spot.x, player.getY() + 1, spot.z), 4);
+		Optional<BlockPos> ground = popGround(player, direction);
 		double groundY = ground.map(g -> g.getY() + 1.0).orElse(player.getY());
 		EarthMaterials materials = ground.map(g -> EarthMaterials.sample(level, g)).orElse(EarthMaterials.of(earth));
-		double radius = MIN_RADIUS + (MAX_RADIUS - MIN_RADIUS) * Math.max(0, Math.min(1, (level(player) - 1) / 49.0));
+		// Fast at the first levels, slower later (the same curve as the strength, see AbilityLevels).
+		double radius = MIN_RADIUS + (MAX_RADIUS - MIN_RADIUS) * com.elementals.bending.AbilityLevels.curve(level(player));
 
 		RockEntity rock = new RockEntity(player, level, (float) (DAMAGE * strength * power(player)), materials, radius);
 		rock.fromAbility(this);

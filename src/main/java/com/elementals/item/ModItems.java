@@ -38,9 +38,8 @@ public final class ModItems {
 	public static final SkillBookItem ICE_SPIKES_BOOK = skillBook(Abilities.ICE_SPIKES);
 	public static final SkillBookItem EARTH_ARMOR_BOOK = skillBook(Abilities.EARTH_ARMOR);
 	public static final SkillBookItem EARTH_TRAP_BOOK = skillBook(Abilities.EARTH_TRAP);
-	public static final SkillBookItem TUNNEL_BOOK = skillBook(Abilities.TUNNEL);
 	public static final List<SkillBookItem> SKILL_BOOKS = List.of(FREEZE_BOOK, ICE_WALL_BOOK, ICE_SPIKES_BOOK,
-			EARTH_ARMOR_BOOK, EARTH_TRAP_BOOK, TUNNEL_BOOK);
+			EARTH_ARMOR_BOOK, EARTH_TRAP_BOOK);
 
 	/** Number of pages in the Bending Basics book (book.elementals.bending_basics.page.1 ... N). */
 	public static final int BENDING_BASICS_PAGES = 8;
