@@ -21,3 +21,7 @@
 - when suctioning items towards you actualy make them pick up. the distance for mobs that they are left at from the player is okay so leave that the same
 - i feel like the tornado shield needs a nerf. right now you could just run op to someone while its active, i think a slowness effect should work, maybe slowness 3
 - i want you to redo most of the air things, it just looks kinda underwealming. ask questions about how i want it
+
+## Air
+- staff boost should be very expensive
+- staff should only be used in main hand, and when you fly with it disable any use of the offhand.
