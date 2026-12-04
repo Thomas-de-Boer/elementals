@@ -17,6 +17,7 @@ You don't cast it on its own: you freeze your [[Water Wall]].
   - If not, it drops.
 - **One wall per player:** casting Water Wall while your ice wall still stands melts the ice wall.
 - Without the Ice Wall book, right click does nothing to your Water Wall.
+- **Level:** shares one level with the [[Water Wall]] (see [[Ability Levels]]).
 
 ## Blocking
 - Ice blocks attacks from **both sides**, also yours and your teammates' (unlike the one-sided Water Wall).

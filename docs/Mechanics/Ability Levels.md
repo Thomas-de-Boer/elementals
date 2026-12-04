@@ -8,7 +8,7 @@ Every ability has its **own level, 1 to 50**, that grows by using it. If you tra
 - Each **correct cast** gives that ability **10 XP** (suggested). If it hits something (a mob or a player), it gets **5 more** (once per cast).
 - **Wrong sequences give nothing**, also when they work weakly.
 - **The other abilities grow too, slower:** the other abilities of the **same style** that you know get **20%** of that XP (suggested). Other styles get nothing.
-- Freezing your Water Wall gives [[Ice Wall]] its XP.
+- **[[Water Wall]] and [[Ice Wall]] share one level**: they are the same water, so XP for either goes to both, and they count as one ability for your bender level. Freezing your Water Wall gives that shared level its XP.
 - When an ability levels up, a short message says so: "Water Whip reached level 6".
 
 ## Levels
