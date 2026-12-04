@@ -55,7 +55,7 @@ All numbers are a starting point to tune later. The book abilities may change af
 - **Ice:** the [[Ice Wall]] is drawn as ice cubes on the same grid (see [[Water Rendering]]). [[Freeze]] and [[Ice Spikes]] keep their current look for now.
 
 ## Where the water comes from
-It depends on your level in that ability (see [[Ability Levels]]):
+It depends on your **bender level** (see [[Ability Levels#Your bender level]]). Not the level of one ability: there is no wheel, so while you type, the mod doesn't know yet which ability it is (see [[Controls]]).
 - **Below level 25: 50/50 each cast.**
   - **Via you:** the water comes from the source to you, then the attack starts from you (as described above).
   - **Straight from the source:** the water rises out of the source in a short spout, and the attack starts right there. The [[Water Whip]] lashes from the source, so it can come in from the side. The [[Water Ball]] and the [[Ice Spikes]] shards fly from the source to what you aim at.
@@ -72,7 +72,7 @@ It depends on your level in that ability (see [[Ability Levels]]):
   - If the sequence burns (see [[Controls#Burning the sequence]]), or you die, the circling water falls down and splashes.
   - The pouch or bucket is still only used when you fire.
 - **Always the same:** [[Push & Pull]] always comes via you (the wave starts at your feet). The [[Water Wall]] always goes straight to the wall (or from the circling water to the wall).
-- This goes for all water abilities, also [[Ice Spikes]]. [[Freeze]] is the exception: on water it freezes where you aim without picking water up, and on a mob the water always flies straight from the source to the mob (see [[Freeze]]). Failed sequences come to you as before, or from the circling water if there is any.
+- This goes for all water abilities, also [[Ice Spikes]]. [[Freeze]] is the exception: on water it freezes where you aim without picking water up (circling water drops and splashes), and on a mob the water flies straight from the source to the mob, or from the circling water if there is any (see [[Freeze]]). Failed sequences come to you as before, or from the circling water if there is any.
 
 ## Wrong sequences
 The [[Controls#Doing it wrong|failure outcomes]] for water abilities:

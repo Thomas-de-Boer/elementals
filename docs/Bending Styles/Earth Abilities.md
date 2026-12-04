@@ -57,9 +57,9 @@ The first version looks wrong: walls and pillars look like blocks with bits stic
 - **A bit of grass on top.** In a grassy area, the top of a wall or a thrown rock shows a little grass, so the top isn't all dirt.
 - **[[Earth Armor]]:** much bigger and more impressive than a few cubes around you. Heavy plates on your body; from level 25 to 30 in the ability, a growing chance that a few rocks also circle you; always from 30.
 - **[[Earth Trap]]:** a **cone of rock around the feet and ankles**, like in the series.
-- **[[Rock Throw]]:** a boulder **pops up out of the ground** in front of you while you type the sequence, and flies when you click. It gets **bigger at higher levels**.
+- **[[Rock Throw]]:** when you click, a boulder **pops up out of the ground** in front of you and is thrown right after (a quick pop-and-punch). It gets **bigger at higher levels**.
 - **[[Shockwave]]:** a **rolling ridge**: a bump of earth rolls through the ground in the cone, like a wave under the ground.
-- **[[Tunnel]]:** looking up opens more blocks upwards than forwards, so you can always dig your way out of a hole. Voxel pieces fall from the earth in front of you while you dig.
+- **[[Tunnel]]:** looking up opens more blocks upwards than forwards, so you can always dig your way out of a hole. Voxel pieces fall from the earth in front of you while you dig. and the hole should be bigger
 - **Weight.** Earth should feel heavy:
   - **Camera shake** on big casts (wall, pillar, shockwave), for you and the people nearby.
   - **Dust clouds** at the base when something rises or lands.

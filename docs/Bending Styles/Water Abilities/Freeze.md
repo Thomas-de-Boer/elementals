@@ -7,8 +7,8 @@ A book ability of [[Water Bending]], learned from the Freeze [[Skill Books|skill
 | 2, 1, 3, 1 (**X Z C Z**) | 40 | 3 | Freeze book |
 
 ## What it does
-- **Aimed at water:** the water within about 3 blocks turns to ice **right where it is**. Freeze doesn't pick any water up first, and it **needs no water source** for this (and uses no pouch). Only the top layer freezes, so nothing gets trapped under the ice.
-- **Aimed at a mob** (first mob in your crosshair, up to 10 blocks): this **needs a water source**. The water flies **straight from the source to the mob** (always, never via you or out of circling water) and freezes around its legs: the mob is frozen to the ground and can't move for 3 seconds. A bucket or pouch is used up as usual.
+- **Aimed at water:** the water within about 3 blocks turns to ice **right where it is**. Freeze doesn't pick any water up first, and it **needs no water source** for this (and uses no pouch). **If water is circling you**, it drops down and splashes, and the water where you aim freezes. Only the top layer freezes, so nothing gets trapped under the ice.
+- **Aimed at a mob** (first mob in your crosshair, up to 10 blocks): this **needs a water source**. The water flies **straight from the source to the mob** (never via you). **If water is circling you** (see [[Water Abilities#Where the water comes from]]), the circling water flies to the mob instead and freezes around its legs: the mob is frozen to the ground and can't move for 3 seconds. A bucket or pouch is used up as usual.
 - Ice from Freeze follows [[Water Bending#Bent water and ice]].
 
 ## How it looks

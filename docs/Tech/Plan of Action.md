@@ -37,7 +37,7 @@ See [[Controls]]. Status: **planned** (decided 2026-12-04).
 2. **The sequence picks the ability:** on left click, match the typed keys against the abilities you know in your current style.
 3. **Wrong sequences:** a failure of the closest ability (fewest keys different, random on a tie). The correct sequence of an unlearned ability counts as wrong.
 4. **Burning:** switching ability is no longer a reason. **HUD:** only the typed keys and the countdown.
-5. **Water:** the first key grabs the water into the ring (from the circling level), whatever you type.
+5. **Water:** the first key grabs the water into the ring, whatever you type. Whether it circles is decided by your **bender level** (not the ability level, which isn't known yet while typing).
 6. Update the [[Bending Basics]] book text.
 
 ## Phase 3: Earth bending
@@ -65,7 +65,7 @@ Status: **planned.**
 2. **Materials:** gather from the ground 1 to 7 blocks around the bending spot. Layers like the ground: surface material on top and outside, a little grass on top in grassy areas, stone at the base, ripped up from a few blocks below (plain stone if none is found).
 3. **Weight:** rise and settle (overshoot and thud), dust clouds at the base, camera shake on big casts, heavy rumble and thud sounds. Shared by all earth abilities.
 4. **[[Earth Wall]] and [[Earth Pillar]]** on the new shape.
-5. **[[Rock Throw]]:** the boulder pops up on the first key, stays until you are 4 blocks away and then follows, flies where you aim, gets bigger with level, and is used by the failures.
+5. **[[Rock Throw]]:** on click the boulder pops up out of the ground and is thrown right after, where you aim; it gets bigger with level and is used by the failures.
 6. **[[Shockwave]]:** the rolling ridge.
 7. **[[Earth Armor]]:** heavy plates, and the circling rocks from level 25 to 30.
 8. **[[Earth Trap]]:** the cone of rock around the feet and ankles.

@@ -31,7 +31,7 @@ Every ability has its **own level, 1 to 50**, that grows by using it. If you tra
 - It is still what sets your max [[Chi]] and how far away your water or earth can be.
 
 ## Water: where the water comes from
-Your level in a water ability changes where its water comes from (see [[Water Abilities#Where the water comes from]]):
+Your **bender level** (not the level of one ability, which isn't known yet while you type) changes where the water comes from (see [[Water Abilities#Where the water comes from]]):
 - Below level 25: 50/50 via you or straight from the source.
 - Level 25 to 30: a growing chance (0% at 25, 100% at 30, suggested) that the water circles you instead.
 - From level 30: it always circles you.
