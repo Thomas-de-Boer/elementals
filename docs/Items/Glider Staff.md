@@ -1,0 +1,30 @@
+# Glider Staff
+
+A wooden staff that opens into a glider, like Aang's staff in the first series. Comes with [[Air Bending]].
+
+## Getting one
+- Every airbender **gets one when they choose air** (on first join, or when switching to air).
+- It **drops on death** like the rest of your inventory (unless `keepInventory` is on).
+- **Crafting:** a new one is made from **sticks and wool**, simple on purpose. Suggested: 3 sticks in a diagonal line, with 2 wool next to the top.
+
+```
+ WS
+ SW
+S
+```
+
+## Gliding (airbenders only)
+- With the staff in your hand, **press space while falling** and the wings open: you glide like with an elytra, steered by looking.
+- When you land it folds back into a staff.
+- **Boost:** press space while gliding for a gust that pushes you forward. It costs [[Chi]] and has a cooldown (suggested: **10 chi, 3 seconds**).
+
+## Weapon (airbenders only)
+- Hits with **extra reach** and **extra knockback**, but **low damage**.
+- Each hit is a small **area hit** in front of you, so it's easy to hit someone. It looks like air bent from the staff (wisps, see [[Air Abilities#Shared look]]).
+- Suggested: **2 hearts**, **1.5 blocks** more reach, knockback like Knockback II, hits everyone in a cone about **1.5 blocks wide** in front.
+
+## Other players
+- Anyone can pick it up and hold it, but for a non-airbender it's **just a stick**: no gliding, no area hit, no extra reach.
+
+## Open points
+- All numbers and the recipe shape are suggested starting values (2026-12-04).

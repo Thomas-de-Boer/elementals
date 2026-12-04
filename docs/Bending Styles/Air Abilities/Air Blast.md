@@ -1,0 +1,22 @@
+# Air Blast
+
+A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
+
+| Keys | Chi | Learned from |
+|---|---|---|
+| 2, 1 (**X Z**) | 15 | known from the start |
+
+## What it does
+- A fast gust of air from your hands towards your crosshair, up to **20 blocks** (suggested).
+- The first mob it hits takes **1 heart** and a **strong knockback** away from you (suggested).
+- Walls stop it (see [[Air Abilities#Air and walls]]).
+
+## How it looks
+- A short streak of air wisps (see [[Air Abilities#Shared look]]) shooting forward, with a puff where it hits.
+
+## Failures
+- **Weak version:** half the damage and half the knockback.
+- Other failures: see [[Air Abilities#Wrong sequences]].
+
+## Open points
+- All numbers are suggested starting values (2026-12-04).

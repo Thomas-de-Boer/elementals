@@ -1,6 +1,8 @@
 # Open Questions
 
-- **Abilities:** specific abilities for fire and air. To be filled in later. Water: see [[Water Abilities]]. Earth: see [[Earth Abilities]].
+- **Abilities:** specific abilities for fire. To be filled in later. Water: see [[Water Abilities]]. Earth: see [[Earth Abilities]]. Air: see [[Air Abilities]].
+- **Air numbers:** all air numbers, the sequences and the air failure outcomes are suggested starting values (2026-12-04). Check them when playing. See [[Air Abilities]].
+- **Glider Staff numbers:** the boost (10 chi, 3 s), the weapon numbers and the recipe shape are suggested. See [[Glider Staff]].
 - **Earth numbers:** all earth numbers and the earth failure outcomes are suggested starting values (2026-11-29). Check them when playing. See [[Earth Abilities]].
 - **Earth holes:** which later earth abilities leave a real hole, and whether it fills back in. Not decided yet. See [[Earth Bending#Bent earth]].
 - **Water Spout:** a later water book. When, and its numbers, not decided yet. See [[Water Abilities#Later]].
@@ -14,7 +16,7 @@
 - **Ability levels:** the XP, the strength curve and the bender level average are suggested starting values. See [[Ability Levels]].
 - **Held water:** its size and pull speed per level are suggested. Not decided: at a high level, should the water swirl around your arms (on the arms looks bad, too far looks bad)? See [[Water Abilities#Where the water comes from]].
 - **Water timing and positions:** how fast the water travels from a source (now 20 blocks per second, 0.15 to 0.5 seconds), and how far the Water Wall is held in front of you (2.5 blocks). Starting points to tune.
-- **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Earth: see [[Earth Abilities#Earth and walls]]. Which attacks of fire and air go through is decided when they are added. See [[Water Wall]].
+- **Water Wall and attacks:** ice shards go through with half damage; Freeze counts as a water attack and is stopped. Starting points, check when playing. Earth: see [[Earth Abilities#Earth and walls]]. Air: walls stop it going through, but it goes around (see [[Air Abilities#Air and walls]]). Which attacks of fire go through is decided when they are added. See [[Water Wall]].
 - **NPCs:** where NPCs live besides temples, what non-benders do, how strong NPC benders are and which abilities they use, and what "more aggressive" means for fire temples. Not decided yet. See [[NPCs]].
 - **Arena:** whether it comes, the lore, where it is, how the bracket works and what you win. Not decided yet. See [[Arena]].
 - **Earth remake:** the circling chance for [[Earth Armor]] (25 to 30) and all the remake details (sizes, layers, shake, timing) are suggested. See [[Earth Abilities#Remake]].

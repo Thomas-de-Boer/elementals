@@ -1,0 +1,24 @@
+# Tornado Shield
+
+A book ability of [[Air Bending]], learned from its own [[Skill Books|skill book]]. Overview: [[Air Abilities]].
+
+| Keys | Chi | Learned from |
+|---|---|---|
+| 3, 1, 2, 1 (**C Z X Z**) | 35, then 5 per second held | Tornado Shield book |
+
+## What it does
+- A tornado spins up **around you** and protects you.
+- **You hold it up:** fire it with left click and keep the button held, like the [[Water Wall]]. It ends when you let go, run out of [[Chi]], or after **20 seconds** at most.
+- About **2 blocks** around you and **4 blocks high** (suggested).
+- **Projectiles** caught in it spin up to the top and are **flung out** in a random outward direction. This counts for all projectiles: arrows, tridents, snowballs, fireballs, and bending attacks like the [[Water Ball]], ice shards and [[Rock Throw]].
+- **Mobs** that walk into it are spun up to the top and flung out too.
+
+## How it looks
+- A wall of spiraling air wisps around you, with the caught things circling up inside it.
+
+## Failures
+- **Weak version:** half the time.
+- Other failures: see [[Air Abilities#Wrong sequences]].
+
+## Open points
+- All numbers are suggested starting values (2026-12-04).

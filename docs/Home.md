@@ -14,6 +14,7 @@ Short overview: [[Summary]]
   - [[Earth Abilities]]
 - [[Fire Bending]]
 - [[Air Bending]]
+  - [[Air Abilities]]
 
 ## Specials
 - [[Specials]]: what they are and how you unlock them
@@ -56,6 +57,7 @@ Short overview: [[Summary]]
 
 ## Items
 - [[Water Pouch]]
+- [[Glider Staff]]
 - [[Skill Books]]
 - [[Bending Basics]]
 

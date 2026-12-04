@@ -1,0 +1,22 @@
+# Air Jump
+
+A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
+
+| Keys | Chi | Learned from |
+|---|---|---|
+| 2, 2, 3 (**X X C**) | 20 | known from the start |
+
+## What it does
+- Blast the ground under you to leap: always a **fixed arc, up and forward** in the direction you face (not where you look up or down).
+- About **5 blocks up and 6 forward** (suggested).
+- **No fall damage** from the landing right after the jump.
+
+## How it looks
+- A ring of air wisps bursts out from your feet as you take off.
+
+## Failures
+- **Weak version:** half the height and distance.
+- Other failures: see [[Air Abilities#Wrong sequences]].
+
+## Open points
+- All numbers are suggested starting values (2026-12-04).

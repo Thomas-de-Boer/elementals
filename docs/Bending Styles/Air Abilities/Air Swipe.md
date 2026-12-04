@@ -1,0 +1,22 @@
+# Air Swipe
+
+A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
+
+| Keys | Chi | Learned from |
+|---|---|---|
+| 3, 1 (**C Z**) | 20 | known from the start |
+
+## What it does
+- A slicing arc of air sweeps sideways in front of you: **90 degrees** wide and **8 blocks** far (suggested).
+- Every mob in the arc takes **1.5 hearts** and a light knockback (suggested).
+- Walls stop the part of the arc that hits them; the rest of the arc goes on around them (see [[Air Abilities#Air and walls]]).
+
+## How it looks
+- A thin curved band of air wisps sweeping from one side to the other.
+
+## Failures
+- **Weak version:** half the range and half the damage.
+- Other failures: see [[Air Abilities#Wrong sequences]].
+
+## Open points
+- All numbers are suggested starting values (2026-12-04).
