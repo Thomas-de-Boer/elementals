@@ -54,6 +54,11 @@ public final class AbilityHandler {
 	public static void perform(ServerPlayer player, List<BendKey> keys) {
 		if (!player.isAlive() || player.isSpectator()) return;
 		if (keys.isEmpty() || keys.size() > Ability.MAX_SEQUENCE_LENGTH) return;
+		// No bending while gliding (see docs/Items/Glider Staff.md).
+		if (player.isFallFlying()) {
+			player.sendOverlayMessage(Component.translatable("message.elementals.no_bending_gliding"));
+			return;
+		}
 		Optional<Match> match = resolve(BendingAttachments.get(player), keys, player.getRandom());
 		if (match.isEmpty()) return;
 		Ability ability = match.get().ability();

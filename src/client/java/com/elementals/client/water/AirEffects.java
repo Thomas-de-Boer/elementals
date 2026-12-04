@@ -111,7 +111,7 @@ public final class AirEffects {
 		if (strength <= 0) return;
 		Vec3 base = t.getPosition(partial);
 		double height = t.height() * (0.4 + 0.6 * strength);
-		spiral(layers, base, height, TornadoEntity.BOTTOM_RADIUS, TornadoEntity.TOP_RADIUS, 70, now + t.getId() * 0.37, 8, strength);
+		spiral(layers, base, height, t.bottomRadius(), t.topRadius(), (int) (70 * t.scale()), now + t.getId() * 0.37, 8, strength);
 	}
 
 	/** A wall of spiraling wisps around the owner (drawn where the owner is now, so it doesn't lag behind them). */
@@ -120,8 +120,8 @@ public final class AirEffects {
 		Vec3 base = owner != null ? owner.getPosition(partial) : s.getPosition(partial);
 		float age = s.tickCount + partial;
 		float strength = s.ending() ? 0.4f : Mth.clamp(age / TornadoShieldEntity.GROW_TICKS, 0, 1);
-		double r = TornadoShieldEntity.RADIUS;
-		spiral(layers, base, TornadoShieldEntity.HEIGHT * (0.5 + 0.5 * strength), r * 0.85, r * 1.1, 110, now + s.getId() * 0.37, 7, strength);
+		double r = s.radius();
+		spiral(layers, base, s.height() * (0.5 + 0.5 * strength), r * 0.85, r * 1.1, (int) (110 * r / TornadoShieldEntity.RADIUS), now + s.getId() * 0.37, 7, strength);
 	}
 
 	/**

@@ -125,12 +125,17 @@ public final class WaterFx {
 
 	/** The first living entity (not {@code source}) along the ray, stopping at blocks. */
 	public static Optional<LivingEntity> firstEntity(Entity source, Vec3 from, Vec3 direction, double range) {
+		return firstEntity(source, from, direction, range, 0.3);
+	}
+
+	/** Like {@link #firstEntity(Entity, Vec3, Vec3, double)}, hitting anything within {@code width} blocks of the ray. */
+	public static Optional<LivingEntity> firstEntity(Entity source, Vec3 from, Vec3 direction, double range, double width) {
 		Vec3 to = blockHit(source, from, from.add(direction.scale(range)));
-		AABB area = new AABB(from, to).inflate(1);
+		AABB area = new AABB(from, to).inflate(Math.max(1, width + 0.5));
 		LivingEntity best = null;
 		double bestDist = Double.MAX_VALUE;
 		for (LivingEntity e : source.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != source && e.isAlive() && !e.isSpectator())) {
-			Optional<Vec3> hit = e.getBoundingBox().inflate(0.3).clip(from, to);
+			Optional<Vec3> hit = e.getBoundingBox().inflate(width).clip(from, to);
 			if (hit.isEmpty()) continue;
 			double dist = hit.get().distanceToSqr(from);
 			if (dist < bestDist) {

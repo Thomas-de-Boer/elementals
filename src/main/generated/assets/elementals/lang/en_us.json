@@ -88,6 +88,7 @@
   "message.elementals.book_wrong_style": "You can only learn this with %s",
   "message.elementals.learned": "You learned %s!",
   "message.elementals.no_air": "No air to bend underwater",
+  "message.elementals.no_bending_gliding": "You can't bend while gliding",
   "message.elementals.no_earth": "No earth nearby",
   "message.elementals.no_ground": "No earth there",
   "message.elementals.no_water": "No water nearby",

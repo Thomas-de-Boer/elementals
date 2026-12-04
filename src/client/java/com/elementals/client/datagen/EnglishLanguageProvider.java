@@ -110,6 +110,7 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(Abilities.AIR_SUCTION.translationKey(), "Air Suction");
 		b.add(Abilities.TORNADO_SHIELD.translationKey(), "Tornado Shield");
 		b.add("message.elementals.no_air", "No air to bend underwater");
+		b.add("message.elementals.no_bending_gliding", "You can't bend while gliding");
 
 		// Water Pouch
 		b.add(ModItems.WATER_POUCH, "Water Pouch");

@@ -13,11 +13,14 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Air Blast: a fast gust from your hands at the crosshair, up to 20 blocks. The first mob it hits takes 1 heart and a
+ * Air Blast: a fast gust from your hands at the crosshair, 10 blocks at level 1 up to 16 at level 50, hitting anything
+ * within 0.5 to 1 block of its path. The first mob it hits takes 1 heart and a
  * strong knockback. A wall in the way stops it. Starter ability. See docs/Bending Styles/Air Abilities/Air Blast.md.
  */
 public final class AirBlastAbility extends AirAbility {
-	private static final double RANGE = 20;
+	private static final double RANGE = 16;
+	/** How close to its path it hits: 0.5 blocks at level 1, 1 at level 50. */
+	private static final double MIN_WIDTH = 0.5, MAX_WIDTH = 1.0;
 	private static final float DAMAGE = 2f;
 	/** Knockback away from you, and a little up (suggested). */
 	private static final double PUSH = 1.6, LIFT = 0.35;
@@ -33,7 +36,8 @@ public final class AirBlastAbility extends AirAbility {
 		ServerLevel level = player.level();
 		double range = RANGE * size(player) * (strength < 1 ? 0.75 : 1);
 		Vec3 eye = player.getEyePosition();
-		Optional<LivingEntity> target = WaterFx.firstEntity(player, eye, direction, range);
+		double width = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * AbilityLevels.curve(level(player));
+		Optional<LivingEntity> target = WaterFx.firstEntity(player, eye, direction, range, width);
 		Vec3 end = target.map(e -> e.getBoundingBox().getCenter())
 				.orElseGet(() -> WaterFx.blockHit(player, eye, eye.add(direction.scale(range))));
 		Vec3 from = hands(player);

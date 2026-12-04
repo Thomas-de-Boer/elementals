@@ -34,14 +34,16 @@ import java.util.UUID;
 public class TornadoShieldEntity extends Entity {
 	private static final EntityDataAccessor<Integer> DATA_OWNER = SynchedEntityData.defineId(TornadoShieldEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_ENDING = SynchedEntityData.defineId(TornadoShieldEntity.class, EntityDataSerializers.BOOLEAN);
+	/** How much bigger than at level 1 (1 to 2). */
+	private static final EntityDataAccessor<Float> DATA_SCALE = SynchedEntityData.defineId(TornadoShieldEntity.class, EntityDataSerializers.FLOAT);
 
 	public static final int MAX_HOLD_TICKS = 20 * 20;
 	public static final float CHI_PER_SECOND = 5f;
-	/** Its radius and height (suggested), and how long it takes to spin up and die down (ticks). */
+	/** Its radius and height at level 1 (twice that at level 50), and how long it takes to spin up and die down (ticks). */
 	public static final double RADIUS = 2, HEIGHT = 4;
 	public static final int GROW_TICKS = 6, END_TICKS = 8;
-	/** Projectiles flying towards you are caught a little further out, so fast arrows can't skip past it in one tick. */
-	private static final double CATCH_PROJECTILES = 3.5;
+	/** Projectiles flying towards you are caught this much further out, so fast arrows can't skip past it in one tick. */
+	private static final double CATCH_PROJECTILES = 1.5;
 	private static final double TURN = 0.4, RISE = 0.22, FLING = 1.3;
 
 	/** Server side: each player's shield. */
@@ -65,13 +67,14 @@ public class TornadoShieldEntity extends Entity {
 	}
 
 	/** Spins up a shield around {@code player} (one at a time), lasting at most {@code maxTicks}. */
-	public static void raise(ServerPlayer player, int maxTicks) {
+	public static void raise(ServerPlayer player, int maxTicks, float scale) {
 		TornadoShieldEntity old = SHIELDS.remove(player.getUUID());
 		if (old != null) old.discard();
 		TornadoShieldEntity s = new TornadoShieldEntity(ModEntities.TORNADO_SHIELD, player.level());
 		s.owner = player.getUUID();
 		s.maxTicks = maxTicks;
 		s.entityData.set(DATA_OWNER, player.getId());
+		s.entityData.set(DATA_SCALE, scale);
 		s.setPos(player.position());
 		player.level().addFreshEntity(s);
 		SHIELDS.put(player.getUUID(), s);
@@ -85,6 +88,14 @@ public class TornadoShieldEntity extends Entity {
 
 	public int ownerId() {
 		return entityData.get(DATA_OWNER);
+	}
+
+	public double radius() {
+		return RADIUS * entityData.get(DATA_SCALE);
+	}
+
+	public double height() {
+		return HEIGHT * entityData.get(DATA_SCALE);
 	}
 
 	public boolean ending() {
@@ -107,24 +118,25 @@ public class TornadoShieldEntity extends Entity {
 			return;
 		}
 		Vec3 base = position();
-		AABB area = new AABB(base.x - CATCH_PROJECTILES, base.y - 1, base.z - CATCH_PROJECTILES,
-				base.x + CATCH_PROJECTILES, base.y + HEIGHT + 1, base.z + CATCH_PROJECTILES);
+		double radius = radius(), height = height(), catchProjectiles = radius + CATCH_PROJECTILES;
+		AABB area = new AABB(base.x - catchProjectiles, base.y - 1, base.z - catchProjectiles,
+				base.x + catchProjectiles, base.y + height + 1, base.z + catchProjectiles);
 		for (Entity e : level.getEntities(this, area, e -> e != player && e.isAlive() && !e.isSpectator())) {
 			Vec3 rel = e.position().subtract(base);
 			double d = rel.horizontalDistance();
-			if (rel.y < -1 || rel.y > HEIGHT + 0.5 || !spin.canCatch(e)) continue;
+			if (rel.y < -1 || rel.y > height + 0.5 || !spin.canCatch(e)) continue;
 			if (e instanceof Projectile proj) {
 				if (proj.getOwner() == player) continue;
 				// Arrows stuck in the ground (barely moving) stay where they are.
 				if (proj instanceof AbstractArrow && proj.getDeltaMovement().lengthSqr() < 0.01) continue;
 				// Close, or coming at you from a little further out.
 				boolean incoming = proj.getDeltaMovement().dot(rel) < 0;
-				if (d <= RADIUS + 0.6 || (incoming && d <= CATCH_PROJECTILES)) spin.catchEntity(e, base);
-			} else if (e instanceof LivingEntity && d <= RADIUS + e.getBbWidth() / 2 + 0.3) {
+				if (d <= radius + 0.6 || (incoming && d <= catchProjectiles)) spin.catchEntity(e, base);
+			} else if (e instanceof LivingEntity && d <= radius + e.getBbWidth() / 2 + 0.3) {
 				spin.catchEntity(e, base);
 			}
 		}
-		spin.step(base, RADIUS, HEIGHT, TURN, RISE, FLING, e -> {
+		spin.step(base, radius, height, TURN / entityData.get(DATA_SCALE), RISE * entityData.get(DATA_SCALE), FLING, e -> {
 		});
 		if (tickCount % 8 == 0) AirFx.whoosh(level, base.add(0, 1.5, 0), 0.7f);
 	}
@@ -149,6 +161,7 @@ public class TornadoShieldEntity extends Entity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_OWNER, -1);
 		builder.define(DATA_ENDING, false);
+		builder.define(DATA_SCALE, 1f);
 	}
 
 	@Override

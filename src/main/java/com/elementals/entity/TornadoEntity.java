@@ -34,8 +34,10 @@ import java.util.UUID;
 public class TornadoEntity extends Entity {
 	private static final EntityDataAccessor<Float> DATA_HEIGHT = SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Integer> DATA_LIFE = SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.INT);
+	/** How much bigger than at level 1 (1 to 4): its width. Its height is set on its own. */
+	private static final EntityDataAccessor<Float> DATA_SCALE = SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.FLOAT);
 
-	/** Blocks per tick (5 per second), how far from the owner it can go, and its radius at the bottom and top. */
+	/** Blocks per tick (5 per second), how far from the owner it can go, and its radius at the bottom and top at level 1. */
 	public static final double SPEED = 0.25, MAX_DISTANCE = 20, BOTTOM_RADIUS = 0.6, TOP_RADIUS = 1.5;
 	/** How fast caught things turn and rise, and how hard they are flung out. */
 	private static final double TURN = 0.45, RISE = 0.18, FLING = 1.1;
@@ -55,7 +57,7 @@ public class TornadoEntity extends Entity {
 		this.noPhysics = true;
 	}
 
-	public static TornadoEntity spawn(ServerPlayer owner, Ability ability, Vec3 at, int life, float height, float damage, double maxDistance) {
+	public static TornadoEntity spawn(ServerPlayer owner, Ability ability, Vec3 at, int life, float height, float scale, float damage, double maxDistance) {
 		TornadoEntity t = new TornadoEntity(ModEntities.TORNADO, owner.level());
 		t.owner = owner.getUUID();
 		t.ability = ability;
@@ -63,6 +65,7 @@ public class TornadoEntity extends Entity {
 		t.maxDistance = maxDistance;
 		t.entityData.set(DATA_LIFE, life);
 		t.entityData.set(DATA_HEIGHT, height);
+		t.entityData.set(DATA_SCALE, scale);
 		t.setPos(at);
 		owner.level().addFreshEntity(t);
 		return t;
@@ -70,6 +73,18 @@ public class TornadoEntity extends Entity {
 
 	public float height() {
 		return entityData.get(DATA_HEIGHT);
+	}
+
+	public float scale() {
+		return entityData.get(DATA_SCALE);
+	}
+
+	public double bottomRadius() {
+		return BOTTOM_RADIUS * scale();
+	}
+
+	public double topRadius() {
+		return TOP_RADIUS * scale();
 	}
 
 	public int life() {
@@ -96,13 +111,14 @@ public class TornadoEntity extends Entity {
 		Vec3 base = position();
 		double height = height();
 		// Catch the mobs it touches.
-		AABB area = new AABB(base.x - TOP_RADIUS, base.y - 0.5, base.z - TOP_RADIUS, base.x + TOP_RADIUS, base.y + height, base.z + TOP_RADIUS);
+		double top = topRadius(), bottom = bottomRadius();
+		AABB area = new AABB(base.x - top, base.y - 0.5, base.z - top, base.x + top, base.y + height, base.z + top);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive() && !e.isSpectator())) {
 			double h = Math.clamp((e.getY() - base.y) / height, 0, 1);
-			double r = BOTTOM_RADIUS + (TOP_RADIUS - BOTTOM_RADIUS) * h + e.getBbWidth() / 2;
+			double r = bottom + (top - bottom) * h + e.getBbWidth() / 2;
 			if (e.position().subtract(base).horizontalDistance() <= r && spin.canCatch(e)) spin.catchEntity(e, base);
 		}
-		spin.step(base, 0.9, height, TURN, RISE, FLING, e -> {
+		spin.step(base, 0.9 * scale(), height, TURN / Math.sqrt(scale()), RISE * Math.sqrt(scale()), FLING * Math.sqrt(scale()), e -> {
 			if (e instanceof LivingEntity living) {
 				living.hurtServer(level, player.damageSources().playerAttack(player), damage);
 				if (ability != null) AbilityLevels.hit(player, ability);
@@ -190,6 +206,7 @@ public class TornadoEntity extends Entity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_HEIGHT, 4f);
 		builder.define(DATA_LIFE, 120);
+		builder.define(DATA_SCALE, 1f);
 	}
 
 	@Override

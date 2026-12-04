@@ -31,7 +31,9 @@ public class GliderStaffItem extends Item {
 	/** Boost: chi, cooldown (ticks) and how hard it pushes (suggested). */
 	public static final float BOOST_CHI = 10;
 	public static final int BOOST_COOLDOWN = 3 * 20;
+	/** The boost at bender level 10; it grows with your bender level (about 0.8 times at level 1, 1.3 times at 50). */
 	private static final double BOOST_SPEED = 1.1, MAX_SPEED = 2.6;
+	private static final int BOOST_BASE_LEVEL = 10;
 	/** Weapon: damage, reach, cone width, knockback, and the time between swings (suggested). */
 	private static final float HIT_DAMAGE = 4;
 	private static final double HIT_REACH = 3 + 1.5, HIT_HALF_WIDTH = 0.75, HIT_PUSH = 1.0, HIT_LIFT = 0.35;
@@ -76,8 +78,10 @@ public class GliderStaffItem extends Item {
 			return;
 		}
 		Vec3 look = player.getLookAngle();
-		Vec3 v = player.getDeltaMovement().add(look.scale(BOOST_SPEED));
-		if (v.length() > MAX_SPEED) v = v.normalize().scale(MAX_SPEED);
+		int benderLevel = com.elementals.bending.AbilityLevels.benderLevel(com.elementals.bending.BendingAttachments.get(player));
+		double k = com.elementals.bending.AbilityLevels.size(benderLevel) / com.elementals.bending.AbilityLevels.size(BOOST_BASE_LEVEL);
+		Vec3 v = player.getDeltaMovement().add(look.scale(BOOST_SPEED * k));
+		if (v.length() > MAX_SPEED * k) v = v.normalize().scale(MAX_SPEED * k);
 		player.setDeltaMovement(v);
 		com.elementals.air.Motion.sync(player);
 		player.getCooldowns().addCooldown(staff, BOOST_COOLDOWN);

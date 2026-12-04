@@ -15,12 +15,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Air Swipe: a slicing arc of air sweeps sideways in front of you, 90 degrees wide and 8 blocks far. Every mob in it
+ * Air Swipe: a slicing arc of air sweeps sideways in front of you, 90 degrees wide, 3.5 blocks far at level 1 and 6 at
+ * level 50. Every mob in it
  * takes 1.5 hearts and a light knockback. The part of the arc that hits a wall (or a block) stops; the rest goes on
  * past it. Starter ability. See docs/Bending Styles/Air Abilities/Air Swipe.md.
  */
 public final class AirSwipeAbility extends AirAbility {
-	private static final double RANGE = 8;
+	private static final double RANGE = 6;
 	private static final double HALF_ANGLE = Math.toRadians(45);
 	private static final float DAMAGE = 3f;
 	private static final double PUSH = 0.6, LIFT = 0.2;

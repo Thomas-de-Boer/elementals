@@ -17,7 +17,8 @@ S
 - With the staff in your hand, **press space while falling** and the wings open: you glide like with an elytra, steered by looking.
 - When you land it folds back into a staff.
 - **Boost:** press space while gliding for a gust that pushes you forward. It costs [[Chi]] and has a cooldown (suggested: **10 chi, 3 seconds**). The cooldown shows on the staff in your hotbar, like an ender pearl's. The space press that opens the wings is not a boost.
-
+  - **Grows with your bender level** (decided 2026-12-04): the strength it had at first is now the strength at bender level 10. It is about 0.8 times that at level 1 and 1.3 times at level 50 (suggested; see [[Ability Levels]]).
+- **No bending while gliding** (decided 2026-12-04): firing a sequence while gliding does nothing (no chi used) and a message says so. Land first.
 ## How it looks
 - **In your hand and inventory:** a diagonal wooden staff with the orange cloth folded along its top and red caps.
 - **Gliding:** the glider opens on your back: the staff along your body, wide orange cloth wings with wooden ribs and red edges, and a small tail. Everyone sees it.

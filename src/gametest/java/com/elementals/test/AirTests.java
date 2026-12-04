@@ -156,6 +156,8 @@ final class AirTests {
 			if (highest[0] < 1.5) fail("Tornado didn't lift the cow: highest " + highest[0]);
 			if (cow != null && cow.getHealth() >= cow.getMaxHealth()) fail("Tornado didn't hurt the cow");
 			if (cow != null) cow.discard();
+			// A tornado lasts longer at a higher level: clear it away for the next checks.
+			player(s).level().getEntitiesOfClass(com.elementals.entity.TornadoEntity.class, player(s).getBoundingBox().inflate(40)).forEach(Entity::discard);
 		});
 		ctx.getInput().lookAt(0, 0);
 
@@ -266,7 +268,10 @@ final class AirTests {
 		});
 		ctx.getInput().lookAt(0, 15);
 		ctx.waitTicks(3);
-		server.runOnServer(s -> GliderStaffItem.swing(player(s)));
+		// A real left click, the way a player does it.
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
 		ctx.waitTicks(10);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
@@ -301,6 +306,11 @@ final class AirTests {
 		ctx.waitTicks(3);
 		server.runOnServer(s -> {
 			if (Chi.get(player(s)) < chi[0] - 0.5f) fail("Boosted again during the cooldown");
+			// No bending while gliding: firing a correct sequence does nothing.
+			ServerPlayer p = player(s);
+			float before = Chi.get(p);
+			com.elementals.ability.AbilityHandler.perform(p, com.elementals.ability.Abilities.AIR_BLAST.sequence());
+			if (Chi.get(p) < before - 0.5f) fail("Bent while gliding");
 		});
 		ctx.waitTicks(60);
 
