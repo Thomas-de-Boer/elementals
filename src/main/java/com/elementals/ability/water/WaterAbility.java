@@ -106,6 +106,11 @@ public abstract class WaterAbility extends Ability {
 	}
 
 	/** False if this ability never uses circling water (Freeze). */
+	/** How the circling water leaves the ring into this attack (see docs: Water Abilities, From the ring into the attack). */
+	protected WaterOrbitEntity.Exit ringExit() {
+		return WaterOrbitEntity.Exit.UNSPOOL;
+	}
+
 	protected boolean usesOrbit() {
 		return true;
 	}
@@ -130,7 +135,7 @@ public abstract class WaterAbility extends Ability {
 		if (!usesOrbit() || WaterOrbitEntity.of(player).isPresent()) return;
 		double chance = AbilityLevels.circleChance(level(player));
 		if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
-		WaterSource.find(player, pouchUses).ifPresent(found -> WaterOrbitEntity.start(player, found));
+		WaterSource.find(player, pouchUses).ifPresent(found -> WaterOrbitEntity.start(player, found, level(player)));
 	}
 
 	/** The sequence ended without using the circling water (burned, or nothing happened): it falls and splashes. */
@@ -175,6 +180,8 @@ public abstract class WaterAbility extends Ability {
 	 */
 	private void whenWaterReady(ServerPlayer player, boolean allowDirect, Consumer<Origin> action) {
 		ServerLevel level = player.level();
+		// Abilities that don't use the circling water (Freeze): if there is some, it just drops.
+		if (!usesOrbit()) WaterOrbitEntity.of(player).ifPresent(WaterOrbitEntity::drop);
 		if (!pullsWater(player)) {
 			// Nothing to pick up: it happens right where you aim.
 			action.accept(new Origin(WaterSource.bendingPoint(player), Route.VIA_YOU, true));
@@ -193,7 +200,7 @@ public abstract class WaterAbility extends Ability {
 		Optional<WaterOrbitEntity> orbit = WaterOrbitEntity.of(player);
 		Vec3 from = pulled.remove(player.getUUID());
 		if (orbit.isPresent()) {
-			Vec3 at = orbit.get().take(player.getLookAngle());
+			Vec3 at = orbit.get().take(player.getLookAngle(), ringExit());
 			if (streamAnchor() == WaterFxAnchor.WALL) {
 				// From the circling water to the wall.
 				stream(player, at, streamTarget(player), WaterFxAnchor.WALL, p -> action.accept(new Origin(at, Route.ORBIT, false)));
@@ -250,7 +257,7 @@ public abstract class WaterAbility extends Ability {
 		Optional<WaterOrbitEntity> orbit = WaterOrbitEntity.of(player);
 		Vec3 from = pulled.remove(player.getUUID());
 		if (orbit.isPresent()) {
-			orbit.get().take(player.getLookAngle());
+			orbit.get().take(player.getLookAngle(), WaterOrbitEntity.Exit.UNSPOOL);
 			action.accept(player);
 		} else if (from == null) {
 			action.accept(player);

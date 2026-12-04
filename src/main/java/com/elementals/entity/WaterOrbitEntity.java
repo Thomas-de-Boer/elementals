@@ -31,12 +31,31 @@ import java.util.UUID;
  * it as a ring of water cubes. See docs/Bending Styles/Water Abilities.md "Where the water comes from".
  */
 public class WaterOrbitEntity extends Entity {
-	/** Ring radius around the waist, and the height of its middle above the feet. */
-	public static final double RADIUS = 1.1, HEIGHT = 1.0;
+	/** How it leaves the ring when the attack fires (see {@link #take}). */
+	public enum Exit {
+		/** The ring opens where the rings cross in front and unspools into the attack. */
+		UNSPOOL,
+		/** The same, and the water freezes where it leaves the ring (ice abilities). */
+		UNSPOOL_ICE,
+		/** The whole ring drops down in front of you and spreads out (Push &amp; Pull). */
+		FALL
+	}
+
+	/** Ticks the ring takes to empty into the attack (suggested 0.35 s). */
+	public static final int DRAIN_TICKS = 7;
+	/** Tilt of the two rings (opposite ways), so they cross in front of you and behind you. */
+	public static final double TILT = Math.toRadians(20);
+
 
 	private static final EntityDataAccessor<Integer> DATA_OWNER = SynchedEntityData.defineId(WaterOrbitEntity.class, EntityDataSerializers.INT);
 	/** Ticks the water takes to fly from the source to the ring (the ring fills up meanwhile). */
 	private static final EntityDataAccessor<Integer> DATA_ARRIVE = SynchedEntityData.defineId(WaterOrbitEntity.class, EntityDataSerializers.INT);
+	/** The ability level: the ring's size. */
+	private static final EntityDataAccessor<Integer> DATA_LEVEL = SynchedEntityData.defineId(WaterOrbitEntity.class, EntityDataSerializers.INT);
+	/** When the attack took the water (tick count, -1 while it circles), how it leaves, and the exit direction (yaw, degrees). */
+	private static final EntityDataAccessor<Integer> DATA_TAKEN = SynchedEntityData.defineId(WaterOrbitEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_EXIT = SynchedEntityData.defineId(WaterOrbitEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Float> DATA_EXIT_YAW = SynchedEntityData.defineId(WaterOrbitEntity.class, EntityDataSerializers.FLOAT);
 
 	/** Server side: each player's circling water. */
 	private static final Map<UUID, WaterOrbitEntity> ORBITS = new HashMap<>();
@@ -50,13 +69,14 @@ public class WaterOrbitEntity extends Entity {
 	}
 
 	/** Picks the water up from {@code source} and lets it circle the player. */
-	public static void start(ServerPlayer player, WaterSource.Found source) {
+	public static void start(ServerPlayer player, WaterSource.Found source, int abilityLevel) {
 		ServerLevel level = player.level();
 		WaterOrbitEntity orbit = new WaterOrbitEntity(ModEntities.WATER_ORBIT, level);
 		orbit.owner = player.getUUID();
 		orbit.sourceKind = source.kind();
 		orbit.setPos(player.position());
-		Vec3 ring = player.position().add(0, HEIGHT, 0);
+		orbit.entityData.set(DATA_LEVEL, abilityLevel);
+		Vec3 ring = player.position().add(0, height(abilityLevel), 0);
 		int ticks = (int) Math.max(3, Math.min(10, Math.round(source.from().distanceTo(ring))));
 		orbit.entityData.set(DATA_OWNER, player.getId());
 		orbit.entityData.set(DATA_ARRIVE, ticks);
@@ -85,24 +105,76 @@ public class WaterOrbitEntity extends Entity {
 		return Math.min(1, (tickCount + partialTick) / Math.max(1, entityData.get(DATA_ARRIVE)));
 	}
 
-	/** The point of the ring on the side of {@code look} (level), for the given owner position. */
-	public static Vec3 ringPoint(Vec3 feet, Vec3 look) {
-		Vec3 flat = new Vec3(look.x, 0, look.z);
-		flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
-		return feet.add(flat.scale(RADIUS)).add(0, HEIGHT, 0);
+	/** 0 at level 30 (or below), 1 at level 50: how far the ring has grown. */
+	public static double growth(int level) {
+		return Math.max(0, Math.min(1, (level - 30) / 20.0));
 	}
 
-	/** The attack takes the water: returns where it leaves the ring (towards {@code look}), and the ring is gone. */
-	public Vec3 take(Vec3 look) {
-		Vec3 at = ringPoint(position(), look);
-		remove();
+	/** Ring radius: 1.1 blocks at level 30, 3 at level 50 (suggested). */
+	public static double radius(int level) {
+		return 1.1 + 1.9 * growth(level);
+	}
+
+	/** Height of the ring's middle above the feet: the waist, a little higher when it is big (so it clears the ground). */
+	public static double height(int level) {
+		return 1.0 + 0.3 * growth(level);
+	}
+
+	/** Thickness of the ring band: about twice as thick at level 50. */
+	public static double thickness(int level) {
+		return 0.15 + 0.13 * growth(level);
+	}
+
+	/** How much of the second ring there is: none below level 40, all of it at 50. */
+	public static double secondRing(int level) {
+		return Math.max(0, Math.min(1, (level - 40) / 10.0));
+	}
+
+	public int abilityLevel() {
+		return entityData.get(DATA_LEVEL);
+	}
+
+	/** Client: how far it has emptied into the attack (0 to 1), or -1 while it still circles. */
+	public double drained(float partialTick) {
+		int taken = entityData.get(DATA_TAKEN);
+		if (taken < 0) return -1;
+		return Math.min(1, (tickCount - taken + partialTick) / DRAIN_TICKS);
+	}
+
+	public Exit exit() {
+		return Exit.values()[Math.max(0, Math.min(Exit.values().length - 1, entityData.get(DATA_EXIT)))];
+	}
+
+	/** The exit direction's yaw (degrees), fixed when the attack took the water. */
+	public float exitYaw() {
+		return entityData.get(DATA_EXIT_YAW);
+	}
+
+	/** The point of the ring on the side of {@code look} (level): where the rings cross in front. */
+	public static Vec3 ringPoint(Vec3 feet, Vec3 look, int level) {
+		Vec3 flat = new Vec3(look.x, 0, look.z);
+		flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+		return feet.add(flat.scale(radius(level))).add(0, height(level), 0);
+	}
+
+	/**
+	 * The attack takes the water: returns where it leaves the ring (where the rings cross, towards {@code look}). The
+	 * ring is no longer the player's circling water, but stays a moment while it empties into the attack.
+	 */
+	public Vec3 take(Vec3 look, Exit exit) {
+		int level = abilityLevel();
+		Vec3 at = ringPoint(position(), look, level);
+		if (owner != null) ORBITS.remove(owner, this);
+		entityData.set(DATA_TAKEN, tickCount);
+		entityData.set(DATA_EXIT, exit.ordinal());
+		entityData.set(DATA_EXIT_YAW, (float) Math.toDegrees(Math.atan2(-look.x, look.z)));
 		return at;
 	}
 
 	/** The water falls and splashes. */
 	public void drop() {
 		if (level() instanceof ServerLevel level) {
-			WaterFx.splash(level, position().add(0, HEIGHT, 0), 30);
+			WaterFx.splash(level, position().add(0, height(abilityLevel()), 0), 30);
 			level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH, SoundSource.PLAYERS, 0.6f, 1.2f);
 		}
 		remove();
@@ -117,9 +189,15 @@ public class WaterOrbitEntity extends Entity {
 	public void tick() {
 		super.tick();
 		if (!(level() instanceof ServerLevel level)) return;
+		int taken = entityData.get(DATA_TAKEN);
+		if (taken >= 0 && tickCount - taken >= DRAIN_TICKS) {
+			discard();
+			return;
+		}
 		ServerPlayer player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
 		if (player == null || !player.isAlive() || player.level() != level) {
-			drop();
+			if (taken >= 0) discard();
+			else drop();
 			return;
 		}
 		setPos(player.position());
@@ -135,6 +213,10 @@ public class WaterOrbitEntity extends Entity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_OWNER, -1);
 		builder.define(DATA_ARRIVE, 5);
+		builder.define(DATA_LEVEL, 30);
+		builder.define(DATA_TAKEN, -1);
+		builder.define(DATA_EXIT, 0);
+		builder.define(DATA_EXIT_YAW, 0f);
 	}
 
 	@Override

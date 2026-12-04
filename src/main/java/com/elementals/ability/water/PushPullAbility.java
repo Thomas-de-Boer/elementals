@@ -38,6 +38,12 @@ public final class PushPullAbility extends WaterAbility {
 
 	/** The wave always starts at your feet, so the water always comes to you first. */
 	@Override
+	protected com.elementals.entity.WaterOrbitEntity.Exit ringExit() {
+		// The ring drops down in front of you and spreads into the wave.
+		return com.elementals.entity.WaterOrbitEntity.Exit.FALL;
+	}
+
+	@Override
 	protected boolean alwaysViaYou() {
 		return true;
 	}

@@ -1,6 +1,7 @@
 package com.elementals.test;
 
 import com.elementals.ability.Abilities;
+import com.elementals.ability.Ability;
 import com.elementals.bending.BendingAttachments;
 import com.elementals.chi.Chi;
 import com.elementals.client.ClientBending;
@@ -69,6 +70,18 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			ctx.setScreen(() -> null);
 
 			// ELEMENTALS_TEST=push_pull runs only that part (quicker when working on one thing).
+			String only = System.getenv("ELEMENTALS_TEST");
+			if ("orbit".equals(only)) {
+				server.runOnServer(s -> {
+					ServerPlayer p = player(s);
+					p.level().setBlock(p.blockPosition().north(3).below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+				});
+				com.elementals.ability.water.WaterAbility.forcedRoute = null;
+				ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+				ctx.waitTicks(3);
+				checkOrbitLook(ctx, sp, server);
+				return;
+			}
 			if ("push_pull".equals(System.getenv("ELEMENTALS_TEST"))) {
 				// A water source behind you (the full run has water from the earlier checks).
 				server.runOnServer(s -> {
@@ -577,6 +590,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			if (com.elementals.entity.WaterOrbitEntity.of(player(s)).isPresent()) throw new AssertionError("Circling water stayed after switching ability");
 		});
+		checkOrbitLook(ctx, sp, server);
 
 		// The bucket only counts in your hand, and the cast empties it. Far from any water, no pouch.
 		ItemStack[] pouch = new ItemStack[1];
@@ -662,6 +676,51 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runCommand("elementals level 20 @a");
 		server.runCommand("elementals chi infinite @a");
 		ctx.waitTicks(3);
+	}
+
+
+	/**
+	 * The circling ring at level 50 (a double ring, 3 blocks out, crossing in front) and how it unspools into a whip,
+	 * and drops into Push &amp; Pull. Needs water nearby and the camera behind you.
+	 */
+	private static void checkOrbitLook(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		// Put the levels back afterwards: the rest of the test expects them.
+		int[] levels = new int[2];
+		server.runOnServer(s -> {
+			levels[0] = data(player(s)).abilityLevel(Abilities.WATER_WHIP.id());
+			levels[1] = data(player(s)).abilityLevel(Abilities.PUSH_PULL.id());
+		});
+		server.runCommand("elementals chi infinite @a");
+		ctx.getInput().lookAt(0, 25);
+		for (Ability ability : new Ability[] {Abilities.WATER_WHIP, Abilities.PUSH_PULL}) {
+			String name = ability.id().getPath();
+			server.runCommand("elementals level " + name + " 50 @a");
+			sp.getConnection().waitForClientboundPackets();
+			ctx.runOnClient(mc -> ClientBending.select(ability));
+			ctx.waitTick();
+			ctx.getInput().pressKey(ModKeys.BEND_1);
+			sp.getConnection().waitForServerboundPackets();
+			ctx.waitTicks(14);
+			if (ability == Abilities.WATER_WHIP) ctx.takeScreenshot("elementals_orbit_50");
+			for (int i = 1; i < ability.sequence().size(); i++) ctx.getInput().pressKey(ModKeys.forBendKey(ability.sequence().get(i)));
+			ctx.waitTick();
+			ctx.getInput().pressKey(options -> options.keyAttack);
+			sp.getConnection().waitForServerboundPackets();
+			for (int i = 0; i < 3; i++) {
+				ctx.waitTicks(2);
+				ctx.takeScreenshot("elementals_orbit_" + name + "_" + i);
+			}
+			ctx.waitTicks(20);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				if (!p.level().getEntitiesOfClass(com.elementals.entity.WaterOrbitEntity.class, p.getBoundingBox().inflate(10)).isEmpty()) {
+					throw new AssertionError("The ring is still there after unspooling into " + name);
+				}
+			});
+		}
+		ctx.getInput().lookAt(0, 0);
+		server.runCommand("elementals level water_whip " + levels[0] + " @a");
+		server.runCommand("elementals level push_pull " + levels[1] + " @a");
 	}
 
 	/** Screenshots of the water ball, and the spill wave running over a step up (stops) and into a trench (splashes, no puddle). */

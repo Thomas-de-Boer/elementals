@@ -44,4 +44,10 @@ public final class IceSpikesAbility extends WaterAbility {
 		}
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.6f, 1.8f);
 	}
+
+	@Override
+	protected com.elementals.entity.WaterOrbitEntity.Exit ringExit() {
+		// The water freezes where it leaves the ring.
+		return com.elementals.entity.WaterOrbitEntity.Exit.UNSPOOL_ICE;
+	}
 }
