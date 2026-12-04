@@ -161,13 +161,16 @@ public final class ModNetworking {
 	}
 
 	/** Server -> client: play a short air effect (voxel wisps). See docs/Bending Styles/Air Abilities.md "Shared look". */
-	public record PlayAirFx(AirFxKind kind, Vec3 from, Vec3 to, float extra) implements CustomPacketPayload {
+	/** {@code a}, {@code b}: entity ids an effect follows (-1 for none), see {@link AirFxKind}. */
+	public record PlayAirFx(AirFxKind kind, Vec3 from, Vec3 to, float extra, int a, int b) implements CustomPacketPayload {
 		public static final Type<PlayAirFx> TYPE = new Type<>(Elementals.id("play_air_fx"));
 		public static final StreamCodec<ByteBuf, PlayAirFx> CODEC = StreamCodec.composite(
 				ByteBufCodecs.idMapper(i -> AirFxKind.values()[i], AirFxKind::ordinal), PlayAirFx::kind,
 				Vec3.STREAM_CODEC, PlayAirFx::from,
 				Vec3.STREAM_CODEC, PlayAirFx::to,
 				ByteBufCodecs.FLOAT, PlayAirFx::extra,
+				ByteBufCodecs.VAR_INT, PlayAirFx::a,
+				ByteBufCodecs.VAR_INT, PlayAirFx::b,
 				PlayAirFx::new);
 
 		@Override

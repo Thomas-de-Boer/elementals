@@ -42,7 +42,8 @@ public final class AirSuctionAbility extends AirAbility {
 			return;
 		}
 		Entity e = target.get();
-		AirFx.streak(level, e.getBoundingBox().getCenter(), hands(player), 0.4f);
+		// The spiral stream lasts the whole pull (about the time it takes to arrive).
+		AirFx.pull(level, player, e, (float) (e.distanceTo(player) / speed / 20 + 0.3));
 		// The weak version only pulls it half the way.
 		Vec3 halfway = strength < 1 ? e.position().lerp(player.position(), 0.5) : null;
 		if (e instanceof LivingEntity) AbilityLevels.hit(player, this);

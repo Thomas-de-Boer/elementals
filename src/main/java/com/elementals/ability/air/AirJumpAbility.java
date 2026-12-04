@@ -38,7 +38,12 @@ public final class AirJumpAbility extends AirAbility {
 		Motion.sync(player);
 		player.resetFallDistance();
 		SoftLanding.add(player);
-		AirFx.ring(player.level(), player.position().add(0, 0.2, 0), 2.5f);
+		// The launch: a big ring and a burst of dust from the ground, and wind streaks trailing behind you.
+		net.minecraft.server.level.ServerLevel level = player.level();
+		AirFx.ring(level, player.position().add(0, 0.2, 0), 3.5f);
+		net.minecraft.world.level.block.state.BlockState ground = level.getBlockState(player.blockPosition().below());
+		if (!ground.isAir()) com.elementals.ability.earth.EarthFx.dust(level, player.position(), 1.4f, ground);
+		AirFx.trail(level, player, 1.4f);
 	}
 
 	/** The upward speed (blocks per tick) that reaches {@code height} blocks, with Minecraft's gravity and drag. */

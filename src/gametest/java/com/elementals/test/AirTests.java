@@ -178,7 +178,9 @@ final class AirTests {
 		ctx.getInput().lookAt(0, 9);
 		ctx.waitTicks(10);
 		server.runCommand("elementals cast air_suction @a");
-		ctx.waitTicks(40);
+		ctx.waitTicks(12);
+		ctx.takeScreenshot("elementals_air_suction");
+		ctx.waitTicks(28);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			// Pulled all the way and picked up.

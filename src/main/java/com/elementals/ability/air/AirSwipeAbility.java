@@ -63,6 +63,7 @@ public final class AirSwipeAbility extends AirAbility {
 			PendingCasts.schedule(player, delay, p -> {
 				if (!e.isAlive() || e.level() != level) return;
 				e.hurtServer(level, p.damageSources().playerAttack(p), damage);
+				AirFx.burst(level, e.getBoundingBox().getCenter(), 0.7f);
 				Vec3 away = WaterFx.flat(rel, p);
 				e.push(away.x * push, lift, away.z * push);
 				com.elementals.air.Motion.sync(e);

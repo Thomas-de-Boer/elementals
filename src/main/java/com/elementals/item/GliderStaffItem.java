@@ -134,6 +134,7 @@ public class GliderStaffItem extends Item {
 			double d = touch.map(t -> t.distanceTo(eye)).orElse(0.0);
 			if (d < nearest) nearest = d;
 			e.hurtServer(level, player.damageSources().playerAttack(player), HIT_DAMAGE);
+			AirFx.burst(level, e.getBoundingBox().getCenter(), 0.6f);
 			Vec3 away = com.elementals.ability.water.WaterFx.flat(look, player);
 			e.push(away.x * HIT_PUSH, HIT_LIFT, away.z * HIT_PUSH);
 			com.elementals.air.Motion.sync(e);

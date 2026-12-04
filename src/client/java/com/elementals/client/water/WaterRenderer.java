@@ -114,7 +114,7 @@ public final class WaterRenderer {
 		WaterEffects.collect(VOXELS, ICE, level, now, partial);
 		EarthEffects.collect(WaterRenderer::earth, level, now);
 		for (WaterVoxels a : AIR) a.begin(level, BlockPos.containing(cam));
-		AirEffects.collect(AIR, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
+		AirEffects.collect(AIR, WaterRenderer::earth, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
 		for (Entity e : level.entitiesForRendering()) {
 			if (e.position().distanceToSqr(cam) > ENTITY_RANGE * ENTITY_RANGE) continue;
 			if (e instanceof WaterBallEntity ball) ball(ball, partial, now);

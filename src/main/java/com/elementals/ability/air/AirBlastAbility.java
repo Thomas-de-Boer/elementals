@@ -42,13 +42,11 @@ public final class AirBlastAbility extends AirAbility {
 				.orElseGet(() -> WaterFx.blockHit(player, eye, eye.add(direction.scale(range))));
 		Vec3 from = hands(player);
 		int ticks = (int) Math.round(from.distanceTo(end) / SPEED * 20);
-		AirFx.streak(level, from, end, ticks / 20f);
+		AirFx.ball(level, from, end, Math.max(ticks, 2) / 20f);
 		double power = power(player);
 		PendingCasts.schedule(player, ticks, p -> {
-			if (target.isEmpty()) {
-				AirFx.puff(level, end, 8);
-				return;
-			}
+			// The ball bursts where it ends (drawn by the client), hit or not.
+			if (target.isEmpty()) return;
 			LivingEntity e = target.get();
 			if (!e.isAlive() || e.level() != level) return;
 			e.hurtServer(level, p.damageSources().playerAttack(p), (float) (DAMAGE * strength * power));
@@ -56,7 +54,6 @@ public final class AirBlastAbility extends AirAbility {
 			double push = PUSH * strength * power;
 			e.push(away.x * push, LIFT * strength, away.z * push);
 			com.elementals.air.Motion.sync(e);
-			AirFx.puff(level, e.getBoundingBox().getCenter(), 10);
 			AbilityLevels.hit(p, this);
 		});
 	}
