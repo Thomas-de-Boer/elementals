@@ -136,70 +136,68 @@ public final class WaterRenderer {
 	}
 
 	/**
-	 * Water circling a bender, ready to attack: a thick, wobbling band around the waist that fills up while the water
-	 * arrives from the source. It grows with the ability's level: wider and thicker, and from level 40 a second ring
-	 * fades in, the two tilted opposite ways so they cross in front and behind. When the attack takes it, the rings
-	 * open where they cross in front and unspool into the attack (frozen there for ice), or for Push &amp; Pull the
-	 * whole ring drops in front and spreads out. See docs/Bending Styles/Water Abilities.md "Where the water comes from".
+	 * Water circling a bender, ready to attack: thick, wobbling rings that turn and twist on their own (worked out by
+	 * {@link WaterOrbitEntity#frame}, the same as the server). They grow with the level, from level 40 a second ring
+	 * crossing the first. The water spools in from where it came in, and spools out (the same, reversed) where the
+	 * attack leaves the ring, frozen there for ice; for Push &amp; Pull the rings drop and spread out instead. The second
+	 * ring fills and empties through the crossing point nearest to that spot, so all the water runs through one place.
+	 * See docs/Bending Styles/Water Abilities.md "Where the water comes from".
 	 */
 	private static void orbit(WaterOrbitEntity orbit, ClientLevel level, float partial, double now) {
 		Entity owner = level.getEntity(orbit.ownerId());
 		if (owner == null) return;
-		int lvl = orbit.abilityLevel();
-		double r = WaterOrbitEntity.radius(lvl), thick0 = WaterOrbitEntity.thickness(lvl), second = WaterOrbitEntity.secondRing(lvl);
-		double drained = orbit.drained(partial);
-		boolean taking = drained >= 0;
-		if (drained >= 1) return;
-		// Front: where the rings cross, fixed once the attack took the water, otherwise the way the owner faces.
-		double yaw = Math.toRadians(taking ? orbit.exitYaw() : owner.getViewYRot(partial));
-		Vec3 e = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-		Vec3 s = new Vec3(-e.z, 0, e.x);
-		Vec3 c = owner.getPosition(partial).add(0, WaterOrbitEntity.height(lvl), 0);
+		int lvl = orbit.ringLevel();
+		double thick0 = WaterOrbitEntity.thickness(lvl), second = WaterOrbitEntity.secondRing(lvl);
+		WaterOrbitEntity.Frame f = orbit.frame(owner.getPosition(partial), orbit.spin(partial));
 		WaterOrbitEntity.Exit exit = orbit.exit();
-		if (taking && exit == WaterOrbitEntity.Exit.FALL) {
-			// Push & Pull: the ring drops down in front of you and spreads out into the wave.
-			double d = ease(drained);
-			c = c.add(e.scale(r * 0.5 * d)).add(0, -(WaterOrbitEntity.height(lvl) - 0.1) * d, 0);
-			r *= 1 + 0.4 * d;
+		boolean taken = orbit.taken();
+		double q = orbit.amount(partial);
+		double anchor = orbit.anchorAngle();
+		if (taken && exit == WaterOrbitEntity.Exit.FALL) {
+			// Push & Pull: the full rings drop down towards the exit side and spread out into the wave.
+			double d = WaterVoxels.ease(orbit.drained(partial));
+			if (d >= 1) return;
+			Vec3 out = f.point(0, anchor).subtract(f.center());
+			Vec3 c = f.center().add(out.x * 0.5 * d, -(WaterOrbitEntity.height(lvl) - 0.1) * d, out.z * 0.5 * d);
+			f = new WaterOrbitEntity.Frame(c, f.e(), f.side0(), f.side1(), f.r() * (1 + 0.4 * d));
 			thick0 *= 1 - 0.5 * d;
+			q = 1;
 		}
-		boolean unspool = taking && exit != WaterOrbitEntity.Exit.FALL;
-		double span = 2 * Math.PI * (taking ? 1 : orbit.filled(partial));
-		if (span <= 0.05) return;
-		for (int k = 0; k < 2; k++) {
-			double share = k == 0 ? 1 : second;
-			if (share <= 0) continue;
-			// The first ring is level until the second one comes, then they tilt opposite ways.
-			double tilt = (k == 0 ? 1 : -1) * WaterOrbitEntity.TILT * second;
-			double sign = k == 0 ? 1 : -1;
-			Vec3 side = s.scale(Math.cos(tilt)).add(0, Math.sin(tilt), 0);
-			// The arc of water, as an angle from the front: circling it turns slowly; unspooling, the far end runs
-			// round into the front (the second ring the other way), until the whole ring is used up.
-			double from, to;
-			if (unspool) {
-				from = 2 * Math.PI * drained;
-				to = 2 * Math.PI;
-			} else {
-				from = now * 1.6 + Math.PI;
-				to = from + span;
-			}
-			double thickRing = thick0 * (0.6 + 0.4 * share);
-			int n = (int) Math.ceil((to - from) * r / (S * 0.5));
-			for (int i = 0; i <= n; i++) {
-				double t = from + (to - from) * i / Math.max(1, n);
-				double a = sign * t;
-				double thick = thickRing * (1 + 0.45 * W * Math.sin(4 * t - now * 5));
-				Vec3 p = c.add(e.scale(Math.cos(a) * r)).add(side.scale(Math.sin(a) * r)).add(0, 0.12 * W * Math.sin(3 * t + now * 2) * (1 - share * 0.5), 0);
-				// Ice abilities: the water freezes where it leaves the ring.
-				boolean ice = unspool && exit == WaterOrbitEntity.Exit.UNSPOOL_ICE && (2 * Math.PI - t) * r < 0.9;
-				(ice ? ICE : VOXELS).sphere(p.x, p.y, p.z, thick, 0, 0);
-			}
-		}
+		if (q <= 0.01) return;
+		boolean unspool = taken && exit != WaterOrbitEntity.Exit.FALL;
+		boolean iceExit = unspool && exit == WaterOrbitEntity.Exit.UNSPOOL_ICE;
+		double full = 2 * Math.PI;
+		// The second ring runs through the crossing point (angle 0 or pi) nearest behind the anchor on the first ring.
+		double d0 = mod(anchor, full), dPi = mod(anchor - Math.PI, full);
+		double cross = d0 <= dPi ? 0 : Math.PI, delta = Math.min(d0, dPi);
+		// The first ring holds water from the anchor back over q of its length; the second ring once that passes the crossing.
+		double q1 = second <= 0 ? 0 : Math.max(0, Math.min(1, (full * q - delta) / (full - delta)));
+		drawArc(f, 0, anchor - full * q, anchor, thick0, now, iceExit ? anchor : Double.NaN);
+		if (q1 > 0) drawArc(f, 1, cross - full * q1, cross, thick0 * (0.6 + 0.4 * second), now, Double.NaN);
 		if (unspool) {
 			// Where it leaves the ring, the water gathers into the attack.
-			Vec3 p = c.add(e.scale(r));
-			double blob = thick0 * 1.6 * Math.sin(Math.PI * Math.min(1, drained * 1.2));
-			if (blob > S) (exit == WaterOrbitEntity.Exit.UNSPOOL_ICE ? ICE : VOXELS).sphere(p.x, p.y, p.z, blob, 0, 0);
+			Vec3 p = f.point(0, anchor);
+			double blob = thick0 * 1.6 * Math.sin(Math.PI * Math.min(1, orbit.drained(partial) * 1.2));
+			if (blob > S) (iceExit ? ICE : VOXELS).sphere(p.x, p.y, p.z, blob, 0, 0);
+		}
+	}
+
+	private static double mod(double a, double m) {
+		double r = a % m;
+		return r < 0 ? r + m : r;
+	}
+
+	/** One ring's water from angle {@code from} to {@code to}; within 0.9 blocks of {@code iceAt} it is ice. */
+	private static void drawArc(WaterOrbitEntity.Frame f, int ring, double from, double to, double thickRing, double now, double iceAt) {
+		if (to - from < 1.0E-3) return;
+		int n = (int) Math.ceil((to - from) * f.r() / (S * 0.5));
+		for (int i = 0; i <= n; i++) {
+			double a = from + (to - from) * i / Math.max(1, n);
+			// The wobble runs along the ring, so the water looks like it flows round.
+			double thick = thickRing * (1 + 0.45 * W * Math.sin(4 * a - now * 5));
+			Vec3 p = f.point(ring, a).add(0, 0.08 * W * Math.sin(3 * a + now * 2), 0);
+			boolean ice = !Double.isNaN(iceAt) && (iceAt - a) * f.r() < 0.9;
+			(ice ? ICE : VOXELS).sphere(p.x, p.y, p.z, thick, 0, 0);
 		}
 	}
 

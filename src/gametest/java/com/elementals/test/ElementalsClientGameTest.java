@@ -700,8 +700,17 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			ctx.waitTick();
 			ctx.getInput().pressKey(ModKeys.BEND_1);
 			sp.getConnection().waitForServerboundPackets();
-			ctx.waitTicks(14);
-			if (ability == Abilities.WATER_WHIP) ctx.takeScreenshot("elementals_orbit_50");
+			if (ability == Abilities.WATER_WHIP) {
+				// The water flies to the ring and spools in.
+				for (int i = 0; i < 4; i++) {
+					ctx.waitTicks(3);
+					ctx.takeScreenshot("elementals_orbit_in_" + i);
+				}
+				ctx.waitTicks(20);
+				ctx.takeScreenshot("elementals_orbit_50");
+			} else {
+				ctx.waitTicks(20);
+			}
 			for (int i = 1; i < ability.sequence().size(); i++) ctx.getInput().pressKey(ModKeys.forBendKey(ability.sequence().get(i)));
 			ctx.waitTick();
 			ctx.getInput().pressKey(options -> options.keyAttack);
