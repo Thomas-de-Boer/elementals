@@ -25,7 +25,6 @@ If you choose a special bending ability, you can choose between the harder bendi
 |---|---|---|
 | [[Blood Bending]] | [[Water Bending]] | Hama, Yakone, Amon |
 | [[Lava Bending]] | [[Earth Bending]] | Bolin, Ghazan |
-| [[Blue Fire Bending]] | [[Fire Bending]] | Azula |
 | [[Combustion Bending]] | [[Fire Bending]] | Combustion Man, P'Li |
 | [[Flight]] | [[Air Bending]] | Guru Laghima, Zaheer |
 
@@ -34,4 +33,4 @@ You will also be able to go to the End (see [[End Access]]).
 The choice is somewhat permanent. You can switch to another special special or to Avatar through the [[End Challenge]].
 
 ## Not included
-Energy bending and spirit bending from the series are left out.
+Energy bending and spirit bending from the series are left out. Blue fire bending was removed on 2026-12-04: the user doesn't want to build it.

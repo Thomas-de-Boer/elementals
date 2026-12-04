@@ -6,7 +6,7 @@
 - Choose your first bending style on first join: [[Water Bending]], [[Earth Bending]], [[Fire Bending]] or [[Air Bending]].
 - Level up by using abilities, doing quests and finding [[Skill Books]] in structures. Mastery comes from your level, the skills you learned, [[Trials]] and the main [[Temples]].
 - After mastering a style, you can learn its lesser [[Specials|specials]] or switch to a new style. Switching means losing the old style's abilities, but you keep your books and your [[Chi]] growth.
-- Once all 4 styles are mastered, choose to become the [[Avatar]] (all bending back) or a special special (Blood, Lava, Blue Fire, Combustion or Flight). The [[End Challenge]] lets you switch later.
+- Once all 4 styles are mastered, choose to become the [[Avatar]] (all bending back) or a special special (Blood, Lava, Combustion or Flight). The [[End Challenge]] lets you switch later.
 
 ## Gameplay
 - **[[Controls]]:** type a key sequence of up to 5 keys; the sequence decides the ability (there is no wheel). Doing it wrong can backfire, miss, go in a random direction, spill the element, fizzle or come out weak.

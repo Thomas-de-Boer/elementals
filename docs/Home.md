@@ -26,7 +26,6 @@ Short overview: [[Summary]]
 - Special specials (after all 4 are mastered, alternative to [[Avatar]]):
   - [[Blood Bending]]
   - [[Lava Bending]]
-  - [[Blue Fire Bending]]
   - [[Combustion Bending]]
   - [[Flight]]
 - [[Avatar]]
