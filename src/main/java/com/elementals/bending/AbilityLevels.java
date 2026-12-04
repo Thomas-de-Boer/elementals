@@ -8,8 +8,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -83,6 +85,13 @@ public final class AbilityLevels {
 		return Math.max(0, Math.min(1, (level - 25) / 5.0));
 	}
 
+	/**
+	 * The id an ability's XP is kept under: Ice Wall shares the Water Wall's level (the same water).
+	 */
+	public static Identifier levelKey(Identifier ability) {
+		return ability.equals(Abilities.ICE_WALL.id()) ? Abilities.WATER_WALL.id() : ability;
+	}
+
 	/** The abilities of your style you know (starters, and book abilities once learned). */
 	public static List<Ability> known(BendingData data) {
 		List<Ability> list = new ArrayList<>();
@@ -96,7 +105,11 @@ public final class AbilityLevels {
 	/** The average of your best 5 ability levels of your style; missing ones count as level 1. */
 	public static int benderLevel(BendingData data) {
 		List<Integer> levels = new ArrayList<>();
-		for (Ability a : known(data)) levels.add(data.abilityLevel(a.id()));
+		Set<Identifier> seen = new HashSet<>();
+		for (Ability a : known(data)) {
+			// Abilities sharing a level (Water Wall and Ice Wall) count once.
+			if (seen.add(levelKey(a.id()))) levels.add(data.abilityLevel(a.id()));
+		}
 		levels.sort((a, b) -> b - a);
 		int sum = 0;
 		for (int i = 0; i < BEST; i++) sum += i < levels.size() ? levels.get(i) : 1;
@@ -122,8 +135,10 @@ public final class AbilityLevels {
 		int before = data.abilityLevel(ability.id());
 		data = data.withXp(ability.id(), data.xp(ability.id()) + xp);
 		int spill = (int) Math.max(1, Math.round(xp * SPILLOVER));
+		Set<Identifier> given = new HashSet<>();
+		given.add(levelKey(ability.id()));
 		for (Ability other : known(data)) {
-			if (other != ability) data = data.withXp(other.id(), data.xp(other.id()) + spill);
+			if (given.add(levelKey(other.id()))) data = data.withXp(other.id(), data.xp(other.id()) + spill);
 		}
 		BendingAttachments.set(player, data);
 		int after = data.abilityLevel(ability.id());

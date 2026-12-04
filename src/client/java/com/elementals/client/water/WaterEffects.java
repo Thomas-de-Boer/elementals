@@ -396,10 +396,9 @@ public final class WaterEffects {
 		}
 	}
 
-	/** One loose cube with gravity. Stops on solid ground and disappears after a moment. */
 	/**
-	 * Freeze: a shell of ice plates around a mob (2 by 2 cubes, some gaps), following it while it is frozen. In the last
-	 * part it melts away from the top down and drips. Not drawn around yourself in first person.
+	 * Freeze: a solid block of ice around a mob's legs (up to half its height), following it while it is frozen. In the
+	 * last part it melts from the top down and drips. Not drawn around yourself in first person.
 	 */
 	private static final class Encase {
 		private static final double MELT = 0.6;
@@ -419,25 +418,28 @@ public final class WaterEffects {
 			if (e == null || e.isRemoved()) return false;
 			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 			if (e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return true;
-			// Grows over the mob at the start, melts from the top at the end.
+			// A solid block of ice around the legs, up to about half the mob's height, a little wider than the mob.
+			// It grows up from the ground at the start and melts from the top down at the end.
 			double grow = ease(tau / 0.15), melt = WaterVoxels.clamp01((tau - (seconds - MELT)) / MELT);
-			net.minecraft.world.phys.AABB box = e.getBoundingBox().move(e.getPosition(partial).subtract(e.position())).inflate(0.08);
+			net.minecraft.world.phys.AABB box = e.getBoundingBox().move(e.getPosition(partial).subtract(e.position())).inflate(0.12, 0, 0.12);
+			double fullHeight = Math.max(0.35, (box.maxY - box.minY) * 0.5);
 			int x0 = WaterVoxels.cell(box.minX), x1 = WaterVoxels.cell(box.maxX);
-			int y0 = WaterVoxels.cell(box.minY), y1 = WaterVoxels.cell(box.minY + (box.maxY - box.minY) * grow);
+			int y0 = WaterVoxels.cell(box.minY + 1.0E-3);
 			int z0 = WaterVoxels.cell(box.minZ), z1 = WaterVoxels.cell(box.maxZ);
+			int cells = (int) Math.round(fullHeight * WaterLook.CELLS_PER_BLOCK);
 			for (int x = x0; x <= x1; x++) {
 				for (int z = z0; z <= z1; z++) {
-					boolean sideFace = x == x0 || x == x1 || z == z0 || z == z1;
-					for (int y = y0; y <= y1; y++) {
-						if (!sideFace && y != y1) continue;
-						double r = WaterVoxels.hash(Math.floorDiv(x - x0, 2), Math.floorDiv(y - y0, 2), Math.floorDiv(z - z0, 2), 29);
-						if (r > 0.8) continue;
-						double height = (y - y0) / (double) Math.max(1, y1 - y0);
-						if (melt > 0 && r * 0.5 + (1 - height) * 0.5 < melt) {
-							if (RANDOM.nextDouble() < 0.01) dripAt(new Vec3(WaterVoxels.center(x), WaterVoxels.center(y), WaterVoxels.center(z)));
-							continue;
-						}
-						ice.addCell(x, y, z);
+					// A slightly uneven top: each 2x2 column is up to 2 cells lower, lower still at the edges.
+					double r = WaterVoxels.hash(Math.floorDiv(x - x0, 2), 0, Math.floorDiv(z - z0, 2), 29);
+					boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
+					double top = cells - r * 2 - (edge ? 1 : 0);
+					// Melting lowers the top unevenly.
+					top = top * grow - melt * (cells + 2) * (0.7 + 0.6 * r);
+					int topCell = y0 + (int) Math.floor(top);
+					if (topCell < y0) continue;
+					for (int y = y0; y <= topCell; y++) ice.addCell(x, y, z);
+					if (melt > 0 && RANDOM.nextDouble() < 0.004) {
+						dripAt(new Vec3(WaterVoxels.center(x), WaterVoxels.center(topCell), WaterVoxels.center(z)));
 					}
 				}
 			}
@@ -513,6 +515,7 @@ public final class WaterEffects {
 		}
 	}
 
+	/** One loose cube with gravity. Stops on solid ground and disappears after a moment. */
 	private static final class Drop {
 		double x, y, z, vx, vy, vz, life;
 

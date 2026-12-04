@@ -484,8 +484,17 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runCommand("elementals level water_whip 35 @a");
 		server.runOnServer(s -> {
 			int level = data(player(s)).level();
-			if (level != 15) throw new AssertionError("Bender level " + level + ", expected 15 (35 and four 10s)");
+			// Known here: Push & Pull, Whip, Water Wall + Ice Wall (one shared level), Ball: 35, three 10s and an empty slot (1).
+			if (level != 13) throw new AssertionError("Bender level " + level + ", expected 13 (35, three 10s and an empty slot)");
 		});
+
+		// Water Wall and Ice Wall share one level.
+		server.runCommand("elementals level ice_wall 22 @a");
+		server.runOnServer(s -> {
+			int wall = data(player(s)).abilityLevel(Abilities.WATER_WALL.id());
+			if (wall != 22) throw new AssertionError("Water Wall level " + wall + " after setting Ice Wall to 22, expected the shared 22");
+		});
+		server.runCommand("elementals level water_wall 10 @a");
 
 		// Level 1 is much weaker than level 50: the same Push & Pull at a cow.
 		float[] lost = new float[2];

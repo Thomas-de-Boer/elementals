@@ -60,7 +60,7 @@ public record BendingData(Optional<BendingStyle> style, Map<Identifier, Integer>
 
 	/** XP of one ability. */
 	public int xp(Identifier ability) {
-		return abilityXp.getOrDefault(ability, 0);
+		return abilityXp.getOrDefault(AbilityLevels.levelKey(ability), 0);
 	}
 
 	/** Level (1-50) of one ability. */
@@ -74,7 +74,7 @@ public record BendingData(Optional<BendingStyle> style, Map<Identifier, Integer>
 
 	public BendingData withXp(Identifier ability, int xp) {
 		Map<Identifier, Integer> map = new HashMap<>(abilityXp);
-		map.put(ability, Math.max(0, xp));
+		map.put(AbilityLevels.levelKey(ability), Math.max(0, xp));
 		return new BendingData(style, map, learnedSkills, mastered, receivedGuide);
 	}
 
