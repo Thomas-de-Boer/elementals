@@ -15,7 +15,8 @@ Decided 2026-12-04:
 | In the Nether | 120% |
 | Standing in rain | 50% |
 
-- Not decided yet: whether rain at night stacks (80% of 50%) or the lowest one counts, and what the End counts as.
+- **Rain at night:** the lowest one counts, so 50% (decided 2026-12-05).
+- **The End** counts as night: 80% (decided 2026-12-05).
 
 ## Ground flames
 - Fire attacks leave **small flames on the ground** where they land, for a few seconds (suggested: 3 seconds).

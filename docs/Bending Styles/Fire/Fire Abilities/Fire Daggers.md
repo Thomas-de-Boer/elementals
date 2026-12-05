@@ -11,9 +11,9 @@ Decided 2026-12-04:
 - Completing the sequence (typing it and clicking) gives you **4 fire darts as "ammo"**.
 - The ammo is shown as **4 small flame icons on the HUD, near the crosshair**.
 - **Every left click throws one dart** and removes one icon.
+- While you have ammo, a left click with **nothing typed** throws a dart instead of hitting or mining. Typing another sequence and clicking fires that ability instead and keeps the ammo (decided 2026-12-05).
 
 Suggested:
-- While you have ammo, a left click with **nothing typed** throws a dart instead of hitting or mining. Typing another sequence and clicking fires that ability instead and keeps the ammo.
 - A dart flies fast and straight towards the crosshair, up to **20 blocks**: **1 heart** and the mob catches fire for 2 seconds.
 - Unused ammo goes out after **15 seconds**.
 - At higher levels the darts do more damage (see [[Fire Abilities#Growing with level]]); the number of darts stays 4.
@@ -27,4 +27,4 @@ Suggested:
 - Other failures: see [[Fire Abilities#Wrong sequences]].
 
 ## Open points
-- Damage, range, the 15-second limit and how left click works while you have ammo are suggested (2026-12-04).
+- Damage, range and the 15-second limit are suggested (2026-12-04).

@@ -1,8 +1,7 @@
 # Open Questions
 
 - **Fire numbers:** all fire numbers, the key sequences, the fire failure outcomes, how long ground flames stay (3 s) and the fire book loot places are suggested starting values (2026-12-04). See [[Fire Abilities]].
-- **Fire strength:** does rain at night stack (80% of 50%) or does the lowest count? What does the End count as? Not decided yet. See [[Fire Bending#Where fire works]].
-- **Fire Daggers:** the 15-second ammo limit and how left click works while you have ammo are suggested. See [[Fire Daggers]].
+- **Fire Daggers:** the 15-second ammo limit is suggested. See [[Fire Daggers]].
 - **Air numbers:** all air numbers, the sequences and the air failure outcomes are suggested starting values (2026-12-04). Check them when playing. See [[Air Abilities]].
 - **Glider Staff numbers:** the boost (10 chi, 3 s), the weapon numbers and the recipe shape are suggested. See [[Glider Staff]].
 - **Earth numbers:** all earth numbers and the earth failure outcomes are suggested starting values (2026-11-29). Check them when playing. See [[Earth Abilities]].
