@@ -44,6 +44,13 @@ public class GliderStaffItem extends Item {
 	private static final net.minecraft.resources.Identifier SWORD_SPEED = com.elementals.Elementals.id("glider_staff_attack_speed");
 
 	public static void init() {
+		// No offhand while gliding on the staff (both sides, so the client doesn't even try).
+		net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, level, hand) ->
+				blocksOffhand(player, hand) ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) ->
+				blocksOffhand(player, hand) ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+				blocksOffhand(player, hand) ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 				var speed = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
@@ -67,16 +74,18 @@ public class GliderStaffItem extends Item {
 		return BendingAttachments.get(player).style().equals(Optional.of(BendingStyle.AIR));
 	}
 
-	/** The staff in either hand, or an empty stack. */
+	/** The staff in the main hand (it only works there), or an empty stack. */
 	public static ItemStack heldStaff(Player player) {
-		for (InteractionHand hand : InteractionHand.values()) {
-			ItemStack stack = player.getItemInHand(hand);
-			if (stack.getItem() instanceof GliderStaffItem) return stack;
-		}
-		return ItemStack.EMPTY;
+		ItemStack stack = player.getMainHandItem();
+		return stack.getItem() instanceof GliderStaffItem ? stack : ItemStack.EMPTY;
 	}
 
-	/** True if this player may glide with a staff: an airbender holding one. */
+	/** True while gliding on the staff: the offhand can't be used then (no fireworks, eating or shield). */
+	public static boolean blocksOffhand(Player player, InteractionHand hand) {
+		return hand == InteractionHand.OFF_HAND && player.isFallFlying() && !heldStaff(player).isEmpty() && isAirbender(player);
+	}
+
+	/** True if this player may glide with a staff: an airbender holding one in the main hand. */
 	public static boolean canGlide(Player player) {
 		return !heldStaff(player).isEmpty() && isAirbender(player);
 	}

@@ -336,11 +336,31 @@ final class AirTests {
 		ctx.waitTicks(3);
 		server.runOnServer(s -> {
 			if (Chi.get(player(s)) < chi[0] - 0.5f) fail("Boosted again during the cooldown");
+			// No offhand while gliding on the staff: a firework there isn't used.
+			ServerPlayer fp = player(s);
+			fp.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.FIREWORK_ROCKET, 3));
+			fp.gameMode.useItem(fp, fp.level(), fp.getOffhandItem(), InteractionHand.OFF_HAND);
+			if (fp.getOffhandItem().getCount() != 3) fail("Used the offhand while gliding: " + fp.getOffhandItem().getCount() + " fireworks left");
+			fp.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 			// No bending while gliding: firing a correct sequence does nothing.
 			ServerPlayer p = player(s);
 			float before = Chi.get(p);
 			com.elementals.ability.AbilityHandler.perform(p, com.elementals.ability.Abilities.AIR_BLAST.sequence());
 			if (Chi.get(p) < before - 0.5f) fail("Bent while gliding");
+		});
+		ctx.waitTicks(60);
+
+		// The staff only works in the main hand: in the offhand it doesn't glide.
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.GLIDER_STAFF));
+		});
+		sp.getConnection().waitForClientboundPackets();
+		glideFrom(ctx, server, start);
+		server.runOnServer(s -> {
+			if (player(s).isFallFlying()) fail("Glides with the staff in the offhand");
+			player(s).setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 		});
 		ctx.waitTicks(60);
 
