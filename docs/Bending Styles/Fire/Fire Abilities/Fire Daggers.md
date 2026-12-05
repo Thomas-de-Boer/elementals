@@ -23,8 +23,7 @@ The first look wasn't good enough: it needs more (2026-12-05). Decided:
 - **Ignition start:** a flick of the hand and a burst of sparks as the flames light up one after the other.
 - **The dart:** a **spinning blade** of fire with a **bright trail** and a small burst of flames on hit.
 
-Not decided yet:
-- **The ammo display:** the HUD icons (4 small flames under the crosshair) need to look better. How, not decided yet.
+- **The ammo display:** stays as **HUD icons** near the crosshair (decided 2026-12-05), but better: **animated, flickering flames** that **puff out** when a dart is thrown.
 
 ## Failures
 - **Weak version:** 2 darts instead of 4.

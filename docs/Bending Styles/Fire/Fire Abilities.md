@@ -51,8 +51,10 @@ Decided 2026-12-04: **everything is voxels**, on the same 1/8-block grid as wate
 
 ### Look remake
 The first look isn't good enough next to [[Earth Look|earth]] (2026-12-05). Decided to add:
-- **Flame shapes:** flames shaped like tongues that flicker and lick upward, not round blobs of cubes.
-- **Real light:** fire lights up the area around it, like a torch moving with it.
+- **Flame shapes:** not round blobs of cubes. Decided by type:
+  - **Still fire** (ground flames, the dragons' bodies): **tongues** that flicker and lick upward, wider and brighter at the base.
+  - **Thrown fire** ([[Fire Blast]], [[Fire Stream]], [[Fire Comet]]): **rolling billows** that churn outward and curl at the edges, like the show's fire blasts.
+- **Real light:** fire lights up the area around it, like a torch moving with it. **Built into the mod** (decided 2026-12-05): invisible light blocks are placed for a moment where the fire is, so it works without other mods (the light moves in small steps).
 - **Weight and sound:** whoosh and roar sounds, a camera shake on big moves (like [[Fire Comet]] and the explosions), and heat shimmer.
 - The details are not decided yet.
 
