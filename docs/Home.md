@@ -37,6 +37,7 @@ Short overview: [[Summary]]
 - [[Bosses]]
 - [[Controls]] ([[Wrong Sequences]])
 - [[NPCs]]
+- [[Bending Outfits]]
 
 ## Dimensions
 - [[Nether Lock]]

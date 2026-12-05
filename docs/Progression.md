@@ -32,6 +32,8 @@ The main [[Temples#Main temples|temples]] give a big step towards mastery. You d
 
 The level you are is also dependent on how many skills you have learned.
 
+Your clothes upgrade slowly with your level (see [[Bending Outfits]]).
+
 There may be a few new [[Bosses]] to test your skill, but they are not specifically there to make you a master.
 
 ## Related
