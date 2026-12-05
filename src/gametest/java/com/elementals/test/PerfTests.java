@@ -73,6 +73,7 @@ final class PerfTests {
 		measure(ctx, "walls raised one by one (worst over the raising)", 0);
 		ctx.waitTicks(40);
 		measure(ctx, "42 walls standing", 4);
+		ctx.takeScreenshot("elementals_perf_walls_standing");
 
 		clear(server, EarthShapeEntity.class);
 		ctx.waitTicks(20);

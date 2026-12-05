@@ -152,6 +152,7 @@ public final class WaterRenderer {
 		for (WaterVoxels f : FIRE_SETS) f.begin(level, origin);
 		SHAPES_SEEN.clear();
 		SHAPES_DRAWN.clear();
+		GpuShapes.begin(solidType);
 		shapeRefreshes = 0;
 		RISING_DRAWN.clear();
 		risingCells = 0;
@@ -174,7 +175,12 @@ public final class WaterRenderer {
 		EarthEffects.collect(WaterRenderer::earth, level, now);
 		AirEffects.collect(AIR, WaterRenderer::earth, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
 		FireEffects.collect(FIRE, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
-		SHAPES.keySet().retainAll(SHAPES_SEEN);
+		for (var it = SHAPES.entrySet().iterator(); it.hasNext(); ) {
+			var e = it.next();
+			if (SHAPES_SEEN.contains(e.getKey())) continue;
+			GpuShapes.free(e.getValue().gpu);
+			it.remove();
+		}
 		FROZEN.keySet().retainAll(SHAPES_SEEN);
 		VoxelStats.cells(VOXELS.size() + ICE.size(), earthCells(), AIR_ALL.size(), FIRE_FLAME.size() + FIRE_SMOKE.size() + FIRE_HEAT.size());
 
@@ -228,12 +234,20 @@ public final class WaterRenderer {
 			quads += submit(context, Mesh.build(level, cam, v, earthSprite(state), 255, earthTint(state)), solidType);
 		}
 		for (Mesh mesh : RISING_DRAWN) quads += submit(context, mesh, solidType);
-		// Risen earth shapes: their stored faces, moved to where the camera is now.
+		// Risen earth shapes: their stored faces, moved to where the camera is now (kept on the graphics card).
 		for (ShapeMesh shape : SHAPES_DRAWN) {
 			if (shape.mesh.quads == 0) continue;
 			float dx = (float) (shape.origin.x - cam.x), dy = (float) (shape.origin.y - cam.y), dz = (float) (shape.origin.z - cam.z);
-			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), solidType, (pose, buffer) -> shape.mesh.emit(pose, buffer, dx, dy, dz));
 			quads += shape.mesh.quads;
+			if (GpuShapes.ENABLED) {
+				if (!shape.uploaded) {
+					GpuShapes.upload(shape.gpu, shape.mesh.quads, shape.mesh::emit, solidType);
+					shape.uploaded = true;
+				}
+				GpuShapes.draw(shape.gpu, dx, dy, dz);
+				continue;
+			}
+			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), solidType, (pose, buffer) -> shape.mesh.emit(pose, buffer, dx, dy, dz));
 		}
 		VoxelStats.frame(quads, System.nanoTime() - started);
 	}
@@ -448,6 +462,9 @@ public final class WaterRenderer {
 	 */
 	private static final class ShapeMesh {
 		final Mesh mesh = new Mesh();
+		/** The mesh on the graphics card, and whether it is the current one. */
+		final GpuShapes.Buffer gpu = new GpuShapes.Buffer();
+		boolean uploaded;
 		java.util.List<EarthShapeEntity.Column> columns;
 		EarthMaterials materials;
 		/** Per column: the tag of each cube at full height, from its bottom up; and the next columns (see SIDE_FACES), or -1. */
@@ -542,6 +559,7 @@ public final class WaterRenderer {
 		stored.origin = new Vec3(origin.getX(), origin.getY(), origin.getZ());
 		stored.mesh.quads = 0;
 		stored.cells = meshColumns(stored, 1, level, stored.mesh, stored.origin, origin);
+		stored.uploaded = false;
 		return stored;
 	}
 
