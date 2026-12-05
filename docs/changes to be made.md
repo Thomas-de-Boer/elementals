@@ -25,3 +25,12 @@
 ## Air
 - staff boost should be very expensive
 - staff should only be used in main hand, and when you fly with it disable any use of the offhand.
+
+## Fire
+- fire blast: it should go out more into a sort of cone shape, and it should reach further, starting range is okay, should go further at higher level, 17 blocks? when it reaches the max length it should make a small explosion. (not too big explosion at max level 2 block diameter, and the cone should also expand to a 2 block diameter at max level)
+- fire stream: range at level 1 okay, range at level 50 should be 5 blocks
+- fire arc: there should be something unique about this slice, it kidna looks like the same as the air one, maybe something from the series? any suggestions?
+- dancing dragons: starting animation, looks really cool. but there is a moment where they teleport into the circling state, make that a transition. when the duration ends, make them fly up spiraling, and explode into a big ball of fire 20 blocks above the player. the size should also increase with levels, starting size is okay agian, but level 50 should be 4x bigger
+- daggers: i just dont really like how these look, the starting animation, the ammo display, the throwing is okay ig, but it needs more.
+- commet: i want this one to actualy go up, and in a big arc onto the location you were looking at. it should move pretty fast but also go decetly high so you still have time to dodge
+- and then the overall looks, it needs more, look at earth how good that one is, this one is just not that good compared. ask questions abbout how i think i want it
