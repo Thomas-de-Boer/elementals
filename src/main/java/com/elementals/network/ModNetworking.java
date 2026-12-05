@@ -18,6 +18,7 @@ import com.elementals.entity.WaterWallEntity;
 import com.elementals.water.WaterFxKind;
 import com.elementals.earth.EarthFxKind;
 import com.elementals.air.AirFxKind;
+import com.elementals.fire.FireFxKind;
 import com.elementals.water.WaterFxAnchor;
 import net.minecraft.world.phys.Vec3;
 import io.netty.buffer.ByteBuf;
@@ -179,6 +180,23 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Server -> client: play a short fire effect (fire voxels). {@code a}: an entity it follows, or -1. */
+	public record PlayFireFx(FireFxKind kind, Vec3 from, Vec3 to, float extra, int a) implements CustomPacketPayload {
+		public static final Type<PlayFireFx> TYPE = new Type<>(Elementals.id("play_fire_fx"));
+		public static final StreamCodec<ByteBuf, PlayFireFx> CODEC = StreamCodec.composite(
+				ByteBufCodecs.idMapper(i -> FireFxKind.values()[i], FireFxKind::ordinal), PlayFireFx::kind,
+				Vec3.STREAM_CODEC, PlayFireFx::from,
+				Vec3.STREAM_CODEC, PlayFireFx::to,
+				ByteBufCodecs.FLOAT, PlayFireFx::extra,
+				ByteBufCodecs.VAR_INT, PlayFireFx::a,
+				PlayFireFx::new);
+
+		@Override
+		public Type<PlayFireFx> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: left click was let go after firing. Ends held abilities (the Water Wall). */
 	public record ReleaseFire() implements CustomPacketPayload {
 		public static final ReleaseFire INSTANCE = new ReleaseFire();
@@ -259,6 +277,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(PlayEarthFx.TYPE, PlayEarthFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(EarthShake.TYPE, EarthShake.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayAirFx.TYPE, PlayAirFx.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PlayFireFx.TYPE, PlayFireFx.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStyle.TYPE, ChooseStyle.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PressBendKey.TYPE, PressBendKey.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(FireAbility.TYPE, FireAbility.CODEC);

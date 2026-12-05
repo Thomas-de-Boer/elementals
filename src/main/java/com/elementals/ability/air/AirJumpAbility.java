@@ -47,7 +47,7 @@ public final class AirJumpAbility extends AirAbility {
 	}
 
 	/** The upward speed (blocks per tick) that reaches {@code height} blocks, with Minecraft's gravity and drag. */
-	static double upSpeed(double height) {
+	public static double upSpeed(double height) {
 		double lo = 0, hi = 4;
 		for (int i = 0; i < 40; i++) {
 			double mid = (lo + hi) / 2;
@@ -67,7 +67,7 @@ public final class AirJumpAbility extends AirAbility {
 	}
 
 	/** Ticks in the air (up and back down to the same height) for an upward speed. */
-	private static int airTicks(double vy) {
+	public static int airTicks(double vy) {
 		double y = 0;
 		int ticks = 0;
 		do {
@@ -79,7 +79,7 @@ public final class AirJumpAbility extends AirAbility {
 	}
 
 	/** The forward speed that covers {@code distance} blocks in {@code ticks} ticks, with the air's drag. */
-	private static double forwardSpeed(double distance, int ticks) {
+	public static double forwardSpeed(double distance, int ticks) {
 		return distance * (1 - DRAG_XZ) / (1 - Math.pow(DRAG_XZ, ticks));
 	}
 }

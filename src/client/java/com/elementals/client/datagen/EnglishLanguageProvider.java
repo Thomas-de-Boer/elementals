@@ -112,6 +112,13 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add("message.elementals.no_air", "No air to bend underwater");
 		b.add("message.elementals.no_bending_gliding", "You can't bend while gliding");
 
+		// Fire abilities. See docs/Bending Styles/Fire/Fire Abilities.md.
+		b.add(Abilities.FIRE_BLAST.translationKey(), "Fire Blast");
+		b.add(Abilities.FIRE_STREAM.translationKey(), "Fire Stream");
+		b.add(Abilities.FIRE_ARC.translationKey(), "Fire Arc");
+		b.add(Abilities.FIRE_JET.translationKey(), "Fire Jet");
+		b.add("message.elementals.no_fire", "You can't make fire underwater");
+
 		// Water Pouch
 		b.add(ModItems.WATER_POUCH, "Water Pouch");
 		b.add(ModItems.GLIDER_STAFF, "Glider Staff");

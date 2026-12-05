@@ -39,6 +39,10 @@ public final class ModEntities {
 	public static final EntityType<HeldWaterEntity> HELD_WATER = register("held_water",
 			EntityType.Builder.<HeldWaterEntity>of(HeldWaterEntity::new, MobCategory.MISC).sized(0.8f, 0.8f));
 
+	// Fire: drawn from the owner, synced every tick.
+	public static final EntityType<FireStreamEntity> FIRE_STREAM = register("fire_stream",
+			EntityType.Builder.<FireStreamEntity>of(FireStreamEntity::new, MobCategory.MISC).sized(1f, 1f), 1);
+
 	// Air: they move every tick, so they are synced every tick.
 	public static final EntityType<TornadoEntity> TORNADO = register("tornado",
 			EntityType.Builder.<TornadoEntity>of(TornadoEntity::new, MobCategory.MISC).sized(1.5f, 4f), 1);

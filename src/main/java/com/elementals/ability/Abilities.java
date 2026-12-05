@@ -55,6 +55,12 @@ public final class Abilities {
 	public static final Ability AIR_SUCTION = register(new com.elementals.ability.air.AirSuctionAbility());
 	public static final Ability TORNADO_SHIELD = register(new com.elementals.ability.air.TornadoShieldAbility());
 
+	// Fire: starter abilities. See docs/Bending Styles/Fire/Fire Abilities.md.
+	public static final Ability FIRE_BLAST = register(new com.elementals.ability.fire.FireBlastAbility());
+	public static final Ability FIRE_STREAM = register(new com.elementals.ability.fire.FireStreamAbility());
+	public static final Ability FIRE_ARC = register(new com.elementals.ability.fire.FireArcAbility());
+	public static final Ability FIRE_JET = register(new com.elementals.ability.fire.FireJetAbility());
+
 	private Abilities() {
 	}
 

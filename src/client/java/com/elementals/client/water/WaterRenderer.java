@@ -63,9 +63,12 @@ public final class WaterRenderer {
 	private static final WaterVoxels ICE = new WaterVoxels();
 	/** Air wisps, one cube set per fade step (see AirEffects). */
 	private static final WaterVoxels[] AIR = new WaterVoxels[AirEffects.LAYERS];
+	/** Fire, one cube set per colour (see FireEffects). */
+	private static final WaterVoxels[] FIRE = new WaterVoxels[FireEffects.COLORS.length];
 
 	static {
 		for (int i = 0; i < AIR.length; i++) AIR[i] = new WaterVoxels();
+		for (int i = 0; i < FIRE.length; i++) FIRE[i] = new WaterVoxels();
 	}
 	private static final Long2IntOpenHashMap LIGHT = new Long2IntOpenHashMap();
 	private static final Long2IntOpenHashMap TINT = new Long2IntOpenHashMap();
@@ -90,6 +93,7 @@ public final class WaterRenderer {
 		WaterEffects.init();
 		EarthEffects.init();
 		AirEffects.init();
+		FireEffects.init();
 		com.elementals.client.earth.CameraShake.init();
 		LevelRenderEvents.COLLECT_SUBMITS.register(WaterRenderer::collect);
 	}
@@ -115,6 +119,8 @@ public final class WaterRenderer {
 		EarthEffects.collect(WaterRenderer::earth, level, now);
 		for (WaterVoxels a : AIR) a.begin(level, BlockPos.containing(cam));
 		AirEffects.collect(AIR, WaterRenderer::earth, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
+		for (WaterVoxels f : FIRE) f.begin(level, BlockPos.containing(cam));
+		FireEffects.collect(FIRE, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
 		for (Entity e : level.entitiesForRendering()) {
 			if (e.position().distanceToSqr(cam) > ENTITY_RANGE * ENTITY_RANGE) continue;
 			if (e instanceof WaterBallEntity ball) ball(ball, partial, now);
@@ -128,7 +134,9 @@ public final class WaterRenderer {
 		}
 		boolean air = false;
 		for (WaterVoxels a : AIR) air |= a.size() > 0;
-		if (VOXELS.size() == 0 && ICE.size() == 0 && EARTH_USED.isEmpty() && !air) return;
+		boolean fire = false;
+		for (WaterVoxels f : FIRE) fire |= f.size() > 0;
+		if (VOXELS.size() == 0 && ICE.size() == 0 && EARTH_USED.isEmpty() && !air && !fire) return;
 		if (renderType == null) renderType = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
 		if (VOXELS.size() > 0) {
@@ -147,6 +155,15 @@ public final class WaterRenderer {
 			for (int i = 0; i < AIR.length; i++) {
 				if (AIR[i].size() == 0) continue;
 				Mesh mesh = Mesh.build(level, cam, AIR[i], white, AirEffects.ALPHA[i], Mesh.TINT_AIR);
+				if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
+			}
+		}
+		// Fire: one mesh per colour, glowing (full brightness).
+		if (fire) {
+			TextureAtlasSprite white = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(Blocks.SNOW_BLOCK.defaultBlockState()).sprite();
+			for (int i = 0; i < FIRE.length; i++) {
+				if (FIRE[i].size() == 0) continue;
+				Mesh mesh = Mesh.build(level, cam, FIRE[i], white, FireEffects.ALPHA[i], Mesh.TINT_FIXED, FireEffects.COLORS[i], FireEffects.GLOWS[i]);
 				if (mesh.quads > 0) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, mesh::emit);
 			}
 		}
@@ -555,7 +572,8 @@ public final class WaterRenderer {
 
 	/** The faces to draw this frame, kept as plain arrays until the geometry is drawn. */
 	private static final class Mesh {
-		static final int TINT_NONE = 0, TINT_WATER = 1, TINT_GRASS = 2, TINT_AIR = 3;
+		static final int TINT_NONE = 0, TINT_WATER = 1, TINT_GRASS = 2, TINT_AIR = 3, TINT_FIXED = 4;
+		static final int FULL_BRIGHT = LightCoordsUtil.pack(15, 15);
 		/** Air wisps: a pale, slightly blue white. */
 		static final int AIR_COLOR = 0xE4F0FF;
 		/** Per quad: 4 corners x (x, y, z, u, v) relative to the camera, plus face index, color and light. */
@@ -575,6 +593,11 @@ public final class WaterRenderer {
 
 		/** {@code tintMode}: {@link #TINT_NONE}, {@link #TINT_WATER} (the biome's water colour) or {@link #TINT_GRASS}. */
 		static Mesh build(ClientLevel level, Vec3 cam, WaterVoxels v, TextureAtlasSprite sprite, int alpha, int tintMode) {
+			return build(level, cam, v, sprite, alpha, tintMode, 0xFFFFFF, false);
+		}
+
+		/** With a fixed colour ({@link #TINT_FIXED}) and, for fire, full brightness (it gives its own light). */
+		static Mesh build(ClientLevel level, Vec3 cam, WaterVoxels v, TextureAtlasSprite sprite, int alpha, int tintMode, int fixedColor, boolean fullBright) {
 			LIGHT.clear();
 			TINT.clear();
 			Mesh mesh = new Mesh(countFaces(v));
@@ -586,8 +609,8 @@ public final class WaterRenderer {
 				cell[1] = WaterVoxels.unpackY(k) + v.oy;
 				cell[2] = WaterVoxels.unpackZ(k) + v.oz;
 				pos.set(Math.floorDiv(cell[0], N), Math.floorDiv(cell[1], N), Math.floorDiv(cell[2], N));
-				int light = light(level, pos);
-				int color = (alpha << 24) | ((tintMode == TINT_NONE ? 0xFFFFFF : tint(level, pos, tintMode)) & 0xFFFFFF);
+				int light = fullBright ? FULL_BRIGHT : light(level, pos);
+				int color = (alpha << 24) | ((tintMode == TINT_NONE ? 0xFFFFFF : tintMode == TINT_FIXED ? fixedColor : tint(level, pos, tintMode)) & 0xFFFFFF);
 				for (int f = 0; f < 6; f++) {
 					if (v.set.contains(k + NEIGHBOUR[f])) continue;
 					// A face against a solid block can't be seen, and would flicker with the block's own face.

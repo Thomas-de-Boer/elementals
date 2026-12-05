@@ -37,7 +37,8 @@ public final class ChiRegen {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Vec3 pos = player.position();
 			Vec3 last = LAST_POSITION.put(player.getUUID(), pos);
-			if (!player.isAlive() || WaterWallEntity.isHolding(player) || com.elementals.entity.TornadoShieldEntity.isHolding(player)) continue; // no regen while holding a Water Wall or a Tornado Shield
+			if (!player.isAlive() || WaterWallEntity.isHolding(player) || com.elementals.entity.TornadoShieldEntity.isHolding(player)
+					|| com.elementals.entity.FireStreamEntity.isHolding(player)) continue; // no regen while holding a Water Wall, Tornado Shield or Fire Stream
 
 			int max = Chi.max(player);
 			if (Chi.get(player) >= max) continue;

@@ -81,8 +81,12 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			sp.getConnection().waitForClientboundPackets();
 			ctx.setScreen(() -> null);
 
-			// ELEMENTALS_TEST runs only one part (much quicker): water, earth, air, held or push_pull. Unset: everything.
+			// ELEMENTALS_TEST runs only one part (much quicker): water, earth, air, fire, held or push_pull. Unset: everything.
 			String only = System.getenv("ELEMENTALS_TEST");
+			if ("fire".equals(only)) {
+				FireTests.run(ctx, sp, server);
+				return;
+			}
 			if ("air".equals(only)) {
 				AirTests.run(ctx, sp, server);
 				return;
@@ -117,6 +121,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 			if ("water".equals(only)) return;
 			checkEarthStarters(ctx, sp, server);
 			AirTests.run(ctx, sp, server);
+			FireTests.run(ctx, sp, server);
 		}
 	}
 
