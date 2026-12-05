@@ -14,7 +14,7 @@ A starter ability of [[Fire Bending]]. Overview: [[Fire Abilities]].
 - Walls stop it; on an Ice Wall it counts as one big hit per second (see [[Fire Abilities#Fire and walls]]).
 
 ## How it looks
-- A cone of fire voxels pouring out of your hands, widening a little towards the end, with smoke cubes at the tip.
+- **Rolling billows** of fire pouring out of your hands, growing towards the end, with sparks, smoke at the tip and heat shimmer above it. It lights up the area (see [[Fire Abilities#Look remake]]).
 
 ## Failures
 - **Weak version:** half the damage and half the reach.

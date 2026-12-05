@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Fire Stream: a flamethrower while you hold left click (6 chi per second): reach 5 blocks at level 1 up to 8 at
+ * Fire Stream: a flamethrower while you hold left click (6 chi per second): reach 4 blocks at level 1 up to 6 at
  * level 50, at most 4 seconds at level 1 up to 8 at level 50. Starter ability.
  * See docs/Bending Styles/Fire/Fire Abilities/Fire Stream.md.
  */
@@ -22,7 +22,7 @@ public final class FireStreamAbility extends FireAbility {
 	@Override
 	protected void cast(ServerPlayer player, Vec3 direction, float strength) {
 		double fire = fire(player);
-		float reach = (float) (byLevel(player, 5, 8) * fire * strength);
+		float reach = (float) (byLevel(player, 4, 6) * fire * strength);
 		int ticks = (int) (byLevel(player, 4, 8) * 20);
 		FireStreamEntity.start(player, this, reach, ticks, (float) (DAMAGE * strength * power(player) * fire));
 	}

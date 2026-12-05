@@ -9,8 +9,9 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Fire Comet (Ozai's move): a huge, slow ball of fire thrown towards the crosshair, exploding where it lands: 3 blocks
- * around at level 1 up to 6 at level 50, 4 hearts in the middle. Backfire: it explodes on you. Book ability.
+ * Fire Comet (Ozai's move): a huge ball of fire thrown up into a high arc that comes down on the spot you look at (up
+ * to 30 blocks away), fast but high enough to dodge. It explodes where it lands: 3 blocks around at level 1 up to 6 at
+ * level 50, 4 hearts in the middle. Backfire: it explodes on you. Book ability.
  * See docs/Bending Styles/Fire/Fire Abilities/Fire Comet.md.
  */
 public final class FireCometAbility extends FireAbility {
@@ -29,9 +30,7 @@ public final class FireCometAbility extends FireAbility {
 				.map(e -> e.getBoundingBox().getCenter())
 				.orElseGet(() -> WaterFx.blockHit(player, eye, eye.add(direction.scale(FireCometEntity.MAX_DISTANCE))));
 		Vec3 from = eye.add(direction.scale(1.6)).add(0, -0.2, 0);
-		Vec3 dir = aim.subtract(from);
-		if (dir.lengthSqr() < 1.0E-3) dir = direction;
-		FireCometEntity.launch(player, this, from, dir, byLevel(player, 3, 6) * fire * strength,
+		FireCometEntity.launch(player, this, from, aim, byLevel(player, 3, 6) * fire * strength,
 				(float) (DAMAGE * strength * power(player) * fire));
 		FireFx.burst(player.level(), from, 0.8f);
 	}

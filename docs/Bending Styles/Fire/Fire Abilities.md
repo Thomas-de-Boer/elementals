@@ -56,7 +56,14 @@ The first look isn't good enough next to [[Earth Look|earth]] (2026-12-05). Deci
   - **Thrown fire** ([[Fire Blast]], [[Fire Stream]], [[Fire Comet]]): **rolling billows** that churn outward and curl at the edges, like the show's fire blasts.
 - **Real light:** fire lights up the area around it, like a torch moving with it. **Built into the mod** (decided 2026-12-05): invisible light blocks are placed for a moment where the fire is, so it works without other mods (the light moves in small steps).
 - **Weight and sound:** whoosh and roar sounds, a camera shake on big moves (like [[Fire Comet]] and the explosions), and heat shimmer.
-- The details are not decided yet.
+
+**Status:** built (2026-12-05). Suggested details:
+- **Tongues** narrow from their base to a point, sway, and lick faster at the tip. Ground flames are tongues 0.2 to 0.7 blocks high.
+- **Billows** are balls with a closed skin of cubes that roll about their side, swell and sink in lumps, and curl back at the sides as they fly. They cool from white-yellow through orange and red, and break up into lumps as they go out.
+- **Light:** the light blocks are placed **only in each player's own game** (the client's copy of the world), never in the real world, so nothing is saved and blocks are never changed. They go only in air and go out 3 ticks after the fire moves on. Light levels: comet and explosions 15, Fire Blast and dragons' heads 13, Fire Stream 12 to 13, ground flames 10 to 12, Fire Arc 11, darts 9.
+- **Sounds:** vanilla sounds mixed (blaze, breeze, ghast and fire charge sounds, explosions), no new sound files.
+- **Camera shake:** comet explosion strong, the dragons' end medium, a Fire Blast explosion light (same shake as [[Earth Look|earth]]).
+- **Heat shimmer:** Minecraft can't bend the picture behind it without a shader, so the shimmer is **faint, see-through wisps** that rise and waver above the fire.
 
 ## Wrong sequences
 The [[Wrong Sequences|failure outcomes]] for fire abilities (suggested, the same idea as the other elements):

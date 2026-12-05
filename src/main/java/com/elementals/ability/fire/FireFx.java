@@ -1,5 +1,6 @@
 package com.elementals.ability.fire;
 
+import com.elementals.ability.earth.EarthFx;
 import com.elementals.entity.AttackBlocker;
 import com.elementals.entity.WaterWallEntity;
 import com.elementals.fire.FireFxKind;
@@ -15,9 +16,15 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
-/** Sends short fire effects (fire voxels) to nearby players, with their sounds, and handles fire hitting walls. Server side. */
+/**
+ * Sends short fire effects (fire voxels) to nearby players, with their sounds, and handles fire hitting walls. The
+ * weight of fire: whooshes and roars (vanilla sounds mixed), and a camera shake on big moves. Server side.
+ * See docs/Bending Styles/Fire/Fire Abilities.md "Look remake".
+ */
 public final class FireFx {
 	private static final double FX_RANGE = 64;
+	/** Camera shake strengths: the comet's explosion strong, the dragons' end medium, a Fire Blast explosion light. */
+	public static final float SHAKE_STRONG = 1f, SHAKE_MEDIUM = 0.5f, SHAKE_LIGHT = 0.2f;
 
 	private FireFx() {
 	}
@@ -33,9 +40,28 @@ public final class FireFx {
 		play(level, kind, at, to, extra, -1);
 	}
 
-	public static void ball(ServerLevel level, Vec3 from, Vec3 to, float seconds) {
-		play(level, FireFxKind.BALL, from, to, seconds);
-		level.playSound(null, from.x, from.y, from.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.9f, 1.1f);
+	/** Fire Blast: a cone of fire from {@code from} to {@code to} in {@code seconds}, {@code endWidth} blocks across at the end. */
+	public static void cone(ServerLevel level, Vec3 from, Vec3 to, float seconds, float endWidth) {
+		play(level, FireFxKind.CONE, from, to, seconds, Math.round(endWidth * 100));
+		whoosh(level, from, 1f);
+	}
+
+	/** A whoosh of fire leaving the hands. */
+	public static void whoosh(ServerLevel level, Vec3 at, float volume) {
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.8f * volume, 0.9f);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.BREEZE_SHOOT, SoundSource.PLAYERS, 0.5f * volume, 0.6f);
+	}
+
+	/** A deep roar of a lot of fire at once (the comet). */
+	public static void roar(ServerLevel level, Vec3 at, float volume) {
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.GHAST_SHOOT, SoundSource.PLAYERS, 0.9f * volume, 0.5f);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, volume, 0.5f);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, volume, 0.6f);
+	}
+
+	/** Shakes the camera of everyone close (within 16 blocks, weaker further away), like heavy earth does. */
+	public static void shake(ServerLevel level, Vec3 at, float strength) {
+		EarthFx.shake(level, at, strength);
 	}
 
 	public static void burst(ServerLevel level, Vec3 at, float radius) {
@@ -47,14 +73,22 @@ public final class FireFx {
 		play(level, FireFxKind.FLAMES, center, new Vec3(radius, 0, 0), seconds);
 	}
 
-	public static void arc(ServerLevel level, Vec3 from, Vec3 direction, float range) {
-		play(level, FireFxKind.ARC, from, direction, range);
-		level.playSound(null, from.x, from.y, from.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1f, 0.8f);
+	/** Fire Arc: the ring of fire of a spinning kick, around {@code feet}, starting in {@code direction}. */
+	public static void ring(ServerLevel level, Vec3 feet, Vec3 direction, float range) {
+		play(level, FireFxKind.RING, feet, direction, range);
+		level.playSound(null, feet.x, feet.y, feet.z, SoundEvents.BREEZE_SHOOT, SoundSource.PLAYERS, 0.8f, 0.7f);
+		level.playSound(null, feet.x, feet.y, feet.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1f, 0.7f);
+	}
+
+	/** Fire Daggers: flame {@code n} lights up at the hands (sparks and a little flick of fire). */
+	public static void ignite(ServerLevel level, Vec3 hands, int n) {
+		play(level, FireFxKind.IGNITE, hands, Vec3.ZERO, n);
+		level.playSound(null, hands.x, hands.y, hands.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.35f, 1.5f + n * 0.12f);
 	}
 
 	public static void jet(ServerLevel level, Entity entity, float seconds) {
 		play(level, FireFxKind.JET, entity.position(), Vec3.ZERO, seconds, entity.getId());
-		level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1f, 0.7f);
+		whoosh(level, entity.position(), 1.1f);
 	}
 
 	public static void smoke(ServerLevel level, Vec3 at, int count) {
@@ -74,11 +108,16 @@ public final class FireFx {
 	public static void dart(ServerLevel level, Vec3 from, Vec3 to, float seconds) {
 		play(level, FireFxKind.DART, from, to, seconds);
 		level.playSound(null, from.x, from.y, from.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.5f, 1.8f);
+		level.playSound(null, from.x, from.y, from.z, SoundEvents.BREEZE_SHOOT, SoundSource.PLAYERS, 0.3f, 1.6f);
 	}
 
-	public static void explosion(ServerLevel level, Vec3 at, float radius) {
+	/** An explosion of fire, {@code radius} blocks around, with a camera shake of {@code shake} (0 for none). */
+	public static void explosion(ServerLevel level, Vec3 at, float radius, float shake) {
 		play(level, FireFxKind.EXPLOSION, at, Vec3.ZERO, radius);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2f, 0.8f);
+		float big = Math.min(1, radius / 4);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6f + 0.8f * big, 1.1f - 0.35f * big);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.PLAYERS, 0.4f + 0.6f * big, 0.8f);
+		if (shake > 0) shake(level, at, shake);
 	}
 
 	/**

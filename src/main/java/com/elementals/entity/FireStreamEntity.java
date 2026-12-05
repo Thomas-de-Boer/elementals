@@ -135,7 +135,10 @@ public class FireStreamEntity extends Entity {
 			// Where it touches the ground: ground flames.
 			if (hitsBlock && wall.isEmpty()) GroundFlames.light(level, GroundFlames.ground(level, end.add(0, 0.3, 0)), 0.7, 1.5f);
 		}
+		if (tickCount == 1) FireFx.whoosh(level, from, 1f);
 		if (tickCount % 6 == 0) level.playSound(null, from.x, from.y, from.z, SoundEvents.BLAZE_BURN, SoundSource.PLAYERS, 0.6f, 1.3f);
+		// The low roar of the flamethrower.
+		if (tickCount % 14 == 0) level.playSound(null, from.x, from.y, from.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.45f, 0.55f);
 	}
 
 	@Override

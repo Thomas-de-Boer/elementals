@@ -53,6 +53,15 @@ final class FireTests {
 		throw new AssertionError(message);
 	}
 
+	/** How many light blocks are within {@code r} blocks of {@code center} in a world copy. */
+	static int lights(net.minecraft.world.level.Level level, BlockPos center, int r) {
+		int n = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
+			if (level.getBlockState(pos).is(Blocks.LIGHT)) n++;
+		}
+		return n;
+	}
+
 	/** The book abilities: Fire Comet, Fire Daggers (with real clicks) and Dancing Dragon. Free chi is on. */
 	private static void books(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server, double[] start) {
 		server.runCommand("elementals learn fire_comet @a");
@@ -72,10 +81,15 @@ final class FireTests {
 		server.runOnServer(s -> ids[0] = cow(player(s).level(), start[0], start[1], start[2] + 10));
 		ctx.waitTicks(2);
 		server.runCommand("elementals cast fire_comet @a");
+		ctx.getInput().lookAt(-60, -10);
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("elementals_fire_comet");
-		ctx.waitTicks(30);
+		ctx.getInput().lookAt(-40, 10);
+		ctx.waitTicks(14);
+		ctx.takeScreenshot("elementals_fire_comet_falling");
+		ctx.waitTicks(16);
 		ctx.takeScreenshot("elementals_fire_comet_explosion");
+		ctx.getInput().lookAt(0, 0);
 		server.runOnServer(s -> {
 			Cow cow = cowById(player(s), ids[0]);
 			if (cow != null && (cow.getHealth() >= cow.getMaxHealth() || !cow.isOnFire())) fail("Fire Comet didn't hit the cow");
@@ -85,7 +99,12 @@ final class FireTests {
 		ctx.waitTicks(70);
 
 		// Fire Daggers: 4 darts; a plain left click throws one at the cow.
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.getInput().lookAt(0, 6);
+		ctx.waitTicks(2);
 		server.runCommand("elementals cast fire_daggers @a");
+		ctx.waitTicks(4);
+		ctx.takeScreenshot("elementals_fire_daggers_ignite");
 		sp.getConnection().waitForClientboundPackets();
 		server.runOnServer(s -> {
 			if (com.elementals.fire.FireDaggers.count(player(s)) != 4) fail("Fire Daggers didn't give 4 darts");
@@ -126,8 +145,20 @@ final class FireTests {
 			if (cow == null || cow.getHealth() >= cow.getMaxHealth() || !cow.isOnFire()) fail("The dragons didn't lash the cow");
 			cow.discard();
 			if (player(s).getHealth() < player(s).getMaxHealth()) fail("The dragons hurt you");
-			player(s).level().getEntitiesOfClass(com.elementals.entity.DancingDragonEntity.class, player(s).getBoundingBox().inflate(10)).forEach(net.minecraft.world.entity.Entity::discard);
+			// End the guard now: they spiral up and explode high above.
+			player(s).level().getEntitiesOfClass(com.elementals.entity.DancingDragonEntity.class, player(s).getBoundingBox().inflate(10)).forEach(com.elementals.entity.DancingDragonEntity::finish);
 		});
+		ctx.getInput().lookAt(0, -40);
+		ctx.waitTicks(25);
+		ctx.takeScreenshot("elementals_dancing_dragon_end");
+		ctx.waitTicks(com.elementals.entity.DancingDragonEntity.END_TICKS - 25 + 2);
+		ctx.takeScreenshot("elementals_dancing_dragon_explosion");
+		ctx.waitTicks(3);
+		server.runOnServer(s -> {
+			if (!player(s).level().getEntitiesOfClass(com.elementals.entity.DancingDragonEntity.class, player(s).getBoundingBox().inflate(30)).isEmpty()) fail("The dragons didn't end");
+			if (player(s).getHealth() < player(s).getMaxHealth()) fail("The dragons' explosion hurt you");
+		});
+		ctx.getInput().lookAt(0, 0);
 		ctx.waitTicks(70);
 	}
 
@@ -176,10 +207,13 @@ final class FireTests {
 		server.runOnServer(s -> ids[0] = cow(player(s).level(), start[0], start[1], start[2] + 8));
 		ctx.waitTicks(2);
 		server.runCommand("elementals cast fire_blast @a");
+		// Turn after the cast, so the camera sees the path from the side (the cast is already on its way).
+		ctx.getInput().lookAt(-55, 15);
 		ctx.waitTicks(4);
 		ctx.takeScreenshot("elementals_fire_blast");
 		ctx.waitTicks(4);
 		ctx.takeScreenshot("elementals_fire_flames");
+		ctx.getInput().lookAt(0, 0);
 		server.runOnServer(s -> {
 			Cow cow = cowById(player(s), ids[0]);
 			if (cow == null || cow.getHealth() >= cow.getMaxHealth()) fail("Fire Blast didn't hit the cow: cow " + (cow == null ? "gone" : cow.position().subtract(player(s).position())) + ", player y " + (player(s).getY() - start[1]) + " look " + player(s).getXRot() + "/" + player(s).getYRot() + " fire " + player(s).getRemainingFireTicks() + " chi " + Chi.get(player(s)));
@@ -189,24 +223,56 @@ final class FireTests {
 		});
 		ctx.waitTicks(70);
 
-		// Fire Arc: a cow in front (to the side) is hit and burns, a cow behind isn't.
+		// Fire Blast with nothing in the way explodes at its full length (15.4 blocks at level 20): a cow just past the
+		// end isn't in the cone, but the explosion reaches it.
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.clearFire();
+			p.setHealth(p.getMaxHealth());
+			ids[0] = cow(p.level(), start[0], start[1], start[2] + 16.3);
+		});
+		ctx.waitTicks(2);
+		server.runCommand("elementals cast fire_blast @a");
+		ctx.getInput().lookAt(-35, 5);
+		ctx.waitTicks(7);
+		ctx.takeScreenshot("elementals_fire_blast_cone");
+		ctx.waitTicks(4);
+		ctx.takeScreenshot("elementals_fire_blast_explosion");
+		ctx.waitTicks(4);
+		ctx.getInput().lookAt(0, 0);
+		server.runOnServer(s -> {
+			Cow cow = cowById(player(s), ids[0]);
+			if (cow == null || cow.getHealth() >= cow.getMaxHealth() || !cow.isOnFire()) fail("Fire Blast's explosion at full length didn't reach the cow");
+			cow.discard();
+		});
+		ctx.waitTicks(70);
+
+		// Fire Arc: a ring all round: a cow in front and one behind are hit and burn, one far away isn't.
+		int[] far = new int[1];
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			ids[0] = cow(p.level(), start[0] + 2.5, start[1], start[2] + 3);
-			ids[1] = cow(p.level(), start[0], start[1], start[2] - 4);
+			ids[1] = cow(p.level(), start[0], start[1], start[2] - 3.5);
+			far[0] = cow(p.level(), start[0] - 9, start[1], start[2]);
 		});
 		ctx.waitTicks(2);
 		server.runCommand("elementals cast fire_arc @a");
+		ctx.getInput().lookAt(0, 55);
 		ctx.waitTicks(3);
 		ctx.takeScreenshot("elementals_fire_arc");
-		ctx.waitTicks(8);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("elementals_fire_arc_ring");
+		ctx.waitTicks(5);
+		ctx.getInput().lookAt(0, 0);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			Cow front = cowById(p, ids[0]), back = cowById(p, ids[1]);
+			Cow front = cowById(p, ids[0]), back = cowById(p, ids[1]), away = cowById(p, far[0]);
 			if (front == null || front.getHealth() >= front.getMaxHealth() || !front.isOnFire()) fail("Fire Arc missed the cow in front");
-			if (back == null || back.getHealth() < back.getMaxHealth()) fail("Fire Arc hit the cow behind");
+			if (back == null || back.getHealth() >= back.getMaxHealth() || !back.isOnFire()) fail("Fire Arc's ring missed the cow behind");
+			if (away == null || away.getHealth() < away.getMaxHealth()) fail("Fire Arc hit the cow 9 blocks away");
 			front.discard();
 			back.discard();
+			away.discard();
 		});
 		ctx.waitTicks(70);
 
@@ -227,8 +293,12 @@ final class FireTests {
 			if (!FireStreamEntity.isHolding(p)) fail("No Fire Stream while holding");
 			Cow cow = cowById(p, ids[0]);
 			if (cow == null || cow.getHealth() >= cow.getMaxHealth() || !cow.isOnFire()) fail("Fire Stream didn't burn the cow");
-			WaterWallEntity.stopHolding(p);
+			if (lights(p.level(), p.blockPosition(), 8) > 0) fail("The fire's light changed the real (server) world");
 		});
+		ctx.runOnClient(mc -> {
+			if (lights(mc.level, mc.player.blockPosition(), 8) == 0) fail("The Fire Stream gives no light");
+		});
+		server.runOnServer(s -> WaterWallEntity.stopHolding(player(s)));
 		ctx.waitTicks(3);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
@@ -298,6 +368,13 @@ final class FireTests {
 			p.level().setBlock(feet.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		});
 		ctx.waitTicks(3);
+
+		// All the fire is out: no light blocks left behind.
+		ctx.waitTicks(80);
+		ctx.runOnClient(mc -> {
+			int left = lights(mc.level, BlockPos.containing(start[0], start[1], start[2]), 24);
+			if (left > 0) fail(left + " fire light blocks were left behind");
+		});
 
 		server.runCommand("elementals style water @a");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));

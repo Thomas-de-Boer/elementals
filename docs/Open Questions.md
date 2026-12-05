@@ -2,8 +2,8 @@
 
 - **Fire numbers:** all fire numbers, the key sequences, the fire failure outcomes, how long ground flames stay (3 s) and the fire book loot places are suggested starting values (2026-12-04). See [[Fire Abilities]].
 - **Fire Daggers:** the 15-second ammo limit is suggested. See [[Fire Daggers]].
-- **Fire look remake:** flame shapes (tongues and billows), real light (light blocks) and weight and sound are decided; the numbers (sounds, shake strength, light level) are not. See [[Fire Abilities#Look remake]].
-- **Fire Blast explosion:** its damage is not decided yet. See [[Fire Blast]].
+- **Fire look remake:** built; the sounds, shake strengths, light levels and shapes are suggested. The heat shimmer is see-through wisps (real shimmer needs a shader). See [[Fire Abilities#Look remake]].
+- **Fire Blast explosion, Comet arc, dragon end:** the explosion damage, the Comet's flight time and height, and the dragons' timings and ball size are suggested. See [[Fire Blast]], [[Fire Comet]] and [[Dancing Dragon]].
 - **Air numbers:** all air numbers, the sequences and the air failure outcomes are suggested starting values (2026-12-04). Check them when playing. See [[Air Abilities]].
 - **Glider Staff numbers:** the boost (10 chi, 3 s), the weapon numbers and the recipe shape are suggested. See [[Glider Staff]].
 - **Earth numbers:** all earth numbers and the earth failure outcomes are suggested starting values (2026-11-29). Check them when playing. See [[Earth Abilities]].

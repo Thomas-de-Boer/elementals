@@ -25,6 +25,11 @@ The first look wasn't good enough: it needs more (2026-12-05). Decided:
 
 - **The ammo display:** stays as **HUD icons** near the crosshair (decided 2026-12-05), but better: **animated, flickering flames** that **puff out** when a dart is thrown.
 
+**Status:** built (2026-12-05). Suggested details:
+- The flames light up **0.15 seconds** apart, each with a burst of sparks at your hand and on the HUD.
+- The dart blade is about **0.7 blocks** long, with a trail of **1.6 blocks**.
+- In first person you don't see your own ignition sparks at your hand (they would fill the screen); the HUD shows it. Other players see them.
+
 ## Failures
 - **Weak version:** 2 darts instead of 4.
 - Other failures: see [[Fire Abilities#Wrong sequences]].

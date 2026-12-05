@@ -1,35 +1,47 @@
 package com.elementals.client.water;
 
+import com.elementals.entity.DancingDragonEntity;
+import com.elementals.entity.FireCometEntity;
 import com.elementals.entity.FireStreamEntity;
 import com.elementals.network.ModNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Fire: flickering voxels on the shared 1/8-block grid, a white-yellow core, orange and red outside, turning into grey
  * smoke as they fade. Plays the short fire effects the server sends ({@link com.elementals.fire.FireFxKind}), the
  * ground flames, and draws the fire entities. Each cube goes into the set of its colour; fire glows (full brightness).
- * See docs/Bending Styles/Fire/Fire Abilities.md "Shared look".
+ * <p>
+ * The shapes (see docs/Bending Styles/Fire/Fire Abilities.md "Look remake"): still fire (ground flames, the dragons'
+ * bodies) is drawn as <b>tongues</b> that flicker and lick upward, wider and brighter at the base; thrown fire (Fire
+ * Blast, Fire Stream, Fire Comet, explosions) as <b>rolling billows</b> that churn outward and curl back at the edges.
+ * Fire lights up the area ({@link FireLight}) and a faint heat shimmer rises above it.
  */
 public final class FireEffects {
-	/** Colours, hottest first: core, yellow, orange, red, then smoke and steam. */
-	public static final int[] COLORS = {0xFFF4C0, 0xFFC93A, 0xFF7A1C, 0xD02A14, 0x4A4646, 0xE0E0E0};
-	public static final int[] ALPHA = {235, 225, 215, 200, 120, 110};
-	public static final boolean[] GLOWS = {true, true, true, true, false, false};
-	private static final int CORE = 0, YELLOW = 1, ORANGE = 2, RED = 3, SMOKE = 4, STEAM = 5;
+	/** Colours, hottest first: core, yellow, orange, red, then smoke, steam and the heat shimmer. */
+	public static final int[] COLORS = {0xFFF4C0, 0xFFC93A, 0xFF7A1C, 0xD02A14, 0x4A4646, 0xE0E0E0, 0xFFF0DC};
+	public static final int[] ALPHA = {235, 225, 215, 200, 120, 110, 26};
+	public static final boolean[] GLOWS = {true, true, true, true, false, false, true};
+	private static final int CORE = 0, YELLOW = 1, ORANGE = 2, RED = 3, SMOKE = 4, STEAM = 5, HEAT = 6;
+	private static final double CUBE = WaterLook.CUBE;
 
 	private static final RandomSource RANDOM = RandomSource.create();
 	private static final List<Flame> FLAMES = new ArrayList<>();
+	private static final List<Billow> BILLOWS = new ArrayList<>();
 	private static final List<Effect> EFFECTS = new ArrayList<>();
 	private static double lastNow = Double.NaN;
 	private static ClientLevel level;
@@ -44,45 +56,56 @@ public final class FireEffects {
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			FLAMES.clear();
+			BILLOWS.clear();
 			EFFECTS.clear();
+			BODIES.clear();
+			FireLight.clear();
 		});
 	}
 
 	private static void play(ModNetworking.PlayFireFx fx, double now) {
 		Vec3 from = fx.from(), to = fx.to();
+		// Your own sparks and dagger flames at your hands would fill the screen in first person (the HUD shows those).
+		if ((fx.kind() == com.elementals.fire.FireFxKind.IGNITE || fx.kind() == com.elementals.fire.FireFxKind.SPARKS) && atOwnEyes(from)) return;
 		switch (fx.kind()) {
-			case BALL -> EFFECTS.add(new Ball(now, from, to, Math.max(0.1, fx.extra()), 0.3));
+			case CONE -> EFFECTS.add(new Cone(now, from, to, Math.max(0.1, fx.extra()), Math.max(0.3, fx.a() / 100.0)));
 			case BURST -> burst(from, fx.extra(), 1);
 			case FLAMES -> EFFECTS.add(new Patch(now, from, to.x, fx.extra()));
-			case ARC -> EFFECTS.add(new Arc(now, from, to, fx.extra()));
+			case RING -> EFFECTS.add(new Ring(now, from, to, fx.extra()));
 			case JET -> EFFECTS.add(new Jet(now, fx.a(), fx.extra()));
 			case SMOKE -> {
 				for (int i = 0; i < (int) fx.extra(); i++) {
 					FLAMES.add(new Flame(from.add(jitter(0.4)), new Vec3(0, 1.2, 0).add(jitter(0.8)), 0.8 + RANDOM.nextDouble() * 0.6, 0, -1));
 				}
 			}
-			case SPARKS -> {
-				for (int i = 0; i < (int) fx.extra(); i++) {
-					FLAMES.add(new Flame(from.add(jitter(0.2)), jitter(3).add(0, 1, 0), 0.25 + RANDOM.nextDouble() * 0.2, 1, 0));
-				}
-			}
+			case SPARKS -> sparks(from, (int) fx.extra());
 			case STEAM -> {
 				for (int i = 0; i < (int) fx.extra(); i++) {
 					FLAMES.add(new Flame(from.add(jitter(0.6)), new Vec3(0, 1.5, 0).add(jitter(1)), 0.7 + RANDOM.nextDouble() * 0.5, 0, -2));
 				}
 			}
-			case DART -> EFFECTS.add(new Ball(now, from, to, Math.max(0.05, fx.extra()), 0));
-			case EXPLOSION -> {
-				double r = fx.extra();
-				burst(from, r, 2.5);
-				for (int i = 0; i < r * 40; i++) {
-					Vec3 up = new Vec3((RANDOM.nextDouble() - 0.5) * r * 0.6, 2 + RANDOM.nextDouble() * r * 1.5, (RANDOM.nextDouble() - 0.5) * r * 0.6);
-					FLAMES.add(new Flame(from.add(jitter(r * 0.5)), up, 0.6 + RANDOM.nextDouble() * 0.6, 1, 0));
+			case DART -> EFFECTS.add(new Dart(now, from, to, Math.max(0.05, fx.extra())));
+			case EXPLOSION -> explosion(now, from, fx.extra());
+			case IGNITE -> {
+				// A flick of fire up out of the hand, and sparks.
+				sparks(from, 10);
+				for (int i = 0; i < 6; i++) {
+					FLAMES.add(new Flame(from.add(jitter(0.12)), new Vec3(0, 2.2, 0).add(jitter(1.2)), 0.2 + RANDOM.nextDouble() * 0.12, 1, 0));
 				}
-				for (int i = 0; i < r * 20; i++) {
-					FLAMES.add(new Flame(from.add(jitter(r)), new Vec3(0, 1.5, 0).add(jitter(1.5)), 1.2 + RANDOM.nextDouble(), 0.3, -1));
-				}
+				EFFECTS.add(new Flash(now, from, 9, 0.2));
 			}
+		}
+	}
+
+	/** True in first person for a spot at your own hands (within 1.5 blocks of your eyes). */
+	private static boolean atOwnEyes(Vec3 at) {
+		var mc = net.minecraft.client.Minecraft.getInstance();
+		return mc.player != null && mc.options.getCameraType().isFirstPerson() && mc.player.getEyePosition().distanceTo(at) < 1.5;
+	}
+
+	private static void sparks(Vec3 at, int count) {
+		for (int i = 0; i < count; i++) {
+			FLAMES.add(new Flame(at.add(jitter(0.2)), jitter(3).add(0, 1, 0), 0.25 + RANDOM.nextDouble() * 0.2, 1, 0));
 		}
 	}
 
@@ -96,12 +119,42 @@ public final class FireEffects {
 		}
 	}
 
-	/** Steps everything and adds the cubes; the fire entities are drawn here too. */
+	/** An explosion: a ball of rolling billows bursting outward, flames thrown up, then smoke; a flash of light. */
+	private static void explosion(double now, Vec3 at, double r) {
+		burst(at, r, 1.5);
+		int billows = (int) Math.min(30, 6 + r * 6);
+		for (int i = 0; i < billows; i++) {
+			Vec3 dir = jitter(2).normalize();
+			double life = 0.45 + RANDOM.nextDouble() * 0.35;
+			BILLOWS.add(new Billow(at.add(dir.scale(r * 0.2)), dir.scale(r * 1.6).add(0, r * 0.5, 0), life,
+					Math.min(0.5, Math.max(0.12, r * 0.25)), Math.min(1.1, Math.max(0.25, r * 0.5)), 1.05, 0.35));
+		}
+		for (int i = 0; i < r * 30; i++) {
+			Vec3 up = new Vec3((RANDOM.nextDouble() - 0.5) * r * 0.6, 2 + RANDOM.nextDouble() * r * 1.5, (RANDOM.nextDouble() - 0.5) * r * 0.6);
+			FLAMES.add(new Flame(at.add(jitter(r * 0.5)), up, 0.6 + RANDOM.nextDouble() * 0.6, 1, 0));
+		}
+		for (int i = 0; i < r * 20; i++) {
+			FLAMES.add(new Flame(at.add(jitter(r)), new Vec3(0, 1.5, 0).add(jitter(1.5)), 1.2 + RANDOM.nextDouble(), 0.3, -1));
+		}
+		for (int i = 0; i < r * 6; i++) shimmer(at.add(jitter(r)), r * 0.5);
+		EFFECTS.add(new Flash(now, at, 15, 0.45));
+	}
+
+	/** Steps everything and adds the cubes; the fire entities are drawn here too. Places the fire's light. */
 	static void collect(WaterVoxels[] colors, ClientLevel clientLevel, double now, float partial, Iterable<Entity> entities, Vec3 cam, double range) {
 		level = clientLevel;
 		double dt = Double.isNaN(lastNow) ? 0 : Math.max(0, Math.min(0.1, now - lastNow));
 		lastNow = now;
 		EFFECTS.removeIf(e -> !e.draw(colors, now, partial, dt));
+		Iterator<Billow> bi = BILLOWS.iterator();
+		while (bi.hasNext()) {
+			Billow b = bi.next();
+			if (!b.step(dt)) {
+				bi.remove();
+				continue;
+			}
+			b.draw(colors);
+		}
 		Iterator<Flame> it = FLAMES.iterator();
 		while (it.hasNext()) {
 			Flame f = it.next();
@@ -114,11 +167,12 @@ public final class FireEffects {
 		SEEN.clear();
 		for (Entity e : entities) {
 			if (e.position().distanceToSqr(cam) > range * range) continue;
-			if (e instanceof FireStreamEntity s) stream(s, partial);
-			else if (e instanceof com.elementals.entity.FireCometEntity c) comet(colors, c, partial);
-			else if (e instanceof com.elementals.entity.DancingDragonEntity d) dragons(colors, d, partial);
+			if (e instanceof FireStreamEntity s) stream(s, partial, dt);
+			else if (e instanceof FireCometEntity c) comet(colors, c, partial, now, dt);
+			else if (e instanceof DancingDragonEntity d) dragons(colors, d, partial, now);
 		}
 		BODIES.keySet().retainAll(SEEN);
+		FireLight.apply(clientLevel);
 	}
 
 	/** The colour of fire at a heat from 1 (fresh, hottest) to 0 (about to go out), with a little flicker. */
@@ -131,133 +185,263 @@ public final class FireEffects {
 		return SMOKE;
 	}
 
-	/** Fire Stream: flames pouring out of the owner's hands where they look, widening a little, smoke at the tip. */
-	private static void stream(FireStreamEntity s, float partial) {
+	/** A random whole number of things to spawn this frame for {@code perSecond} on average. */
+	private static int count(double perSecond, double dt) {
+		double n = perSecond * dt;
+		int whole = (int) n;
+		return whole + (RANDOM.nextDouble() < n - whole ? 1 : 0);
+	}
+
+	/** A faint wisp of heat shimmer rising above fire. */
+	private static void shimmer(Vec3 at, double spread) {
+		FLAMES.add(new Flame(at.add(jitter(spread)), new Vec3(0, 0.7, 0).add(jitter(0.3)), 0.6 + RANDOM.nextDouble() * 0.5, 0, -3));
+	}
+
+	// ---- shapes: tongues (still fire) and billows (thrown fire) ----
+
+	/**
+	 * A tongue of fire standing on {@code (x, y, z)}: {@code width} blocks across at the base, narrowing to a point
+	 * {@code height} blocks up, swaying and licking at the tip. Hot and bright at the base, red at the tip.
+	 */
+	private static void tongue(WaterVoxels[] colors, double x, double y, double z, double height, double width, double now, double seed) {
+		int layers = (int) Math.round(height / CUBE);
+		if (layers <= 0) return;
+		for (int c = 0; c < layers; c++) {
+			double f = c / (double) layers;
+			double w = width / 2 * Math.pow(1 - f, 0.8);
+			// Sway grows towards the tip; the tip licks faster.
+			double sx = Math.sin(now * 6 + seed + c * 0.5) * 0.05 * f + Math.sin(now * 13 + seed * 2.1) * 0.05 * f * f;
+			double sz = Math.cos(now * 5.3 + seed * 1.3 + c * 0.4) * 0.05 * f + Math.cos(now * 11 + seed) * 0.04 * f * f;
+			double cy = y + (c + 0.5) * CUBE;
+			if (w < CUBE * 0.6) {
+				colors[heatColor(1 - f * 0.9)].addAt(x + sx, cy, z + sz);
+				continue;
+			}
+			for (double ox = -w; ox <= w; ox += CUBE) {
+				for (double oz = -w; oz <= w; oz += CUBE) {
+					double d = (ox * ox + oz * oz) / (w * w);
+					if (d > 1) continue;
+					colors[heatColor(1.02 - f * 0.85 - d * 0.25)].addAt(x + sx + ox, cy, z + sz + oz);
+				}
+			}
+		}
+	}
+
+	/**
+	 * The surface of a rolling, churning ball of fire, on the cube grid (a closed skin about 1.5 cubes thick): it
+	 * rolls about {@code axis} by {@code roll} radians, swells and sinks in lumps ({@code churn}, a share of the
+	 * radius), and with a {@code dir} (the way it moves; {@link Vec3#ZERO} for none) its sides curl back. Calls
+	 * {@code out} with each cube, how far towards the side it is (0 at the front or back, 1 at the side) and a lump
+	 * value from -1 to 1 that rolls with the surface (for patches of colour).
+	 */
+	private static void billowShell(Vec3 c, double r, Vec3 axis, double roll, Vec3 dir, double churn, double seed, ShellPoint out) {
+		if (r < CUBE * 0.6) {
+			out.at(c.x, c.y, c.z, 0, 0);
+			return;
+		}
+		boolean moving = dir != Vec3.ZERO;
+		double thick = CUBE * 1.6;
+		double curl = moving ? r * 0.35 : 0;
+		double reach = r * (1 + churn) + CUBE + curl;
+		double inner = Math.max(0, r * (1 - churn) - thick - curl);
+		double cr = Math.cos(-roll), sr = Math.sin(-roll);
+		int x0 = WaterVoxels.cell(c.x - reach), x1 = WaterVoxels.cell(c.x + reach);
+		int y0 = WaterVoxels.cell(c.y - reach), y1 = WaterVoxels.cell(c.y + reach);
+		int z0 = WaterVoxels.cell(c.z - reach), z1 = WaterVoxels.cell(c.z + reach);
+		for (int ix = x0; ix <= x1; ix++) {
+			double qx0 = WaterVoxels.center(ix) - c.x;
+			for (int iy = y0; iy <= y1; iy++) {
+				double qy0 = WaterVoxels.center(iy) - c.y;
+				for (int iz = z0; iz <= z1; iz++) {
+					double qz0 = WaterVoxels.center(iz) - c.z;
+					double d2 = qx0 * qx0 + qy0 * qy0 + qz0 * qz0;
+					if (d2 > reach * reach || d2 < inner * inner || d2 < 1.0E-8) continue;
+					double qx = qx0, qy = qy0, qz = qz0, side = 0;
+					if (moving) {
+						// The sides trail behind the front: look the point up where it was before curling back.
+						double d0 = Math.sqrt(d2);
+						double front = (qx * dir.x + qy * dir.y + qz * dir.z) / d0;
+						side = 1 - front * front;
+						double back = curl * side * side;
+						qx += dir.x * back;
+						qy += dir.y * back;
+						qz += dir.z * back;
+					}
+					double d = Math.sqrt(qx * qx + qy * qy + qz * qz);
+					if (d < 1.0E-6) continue;
+					double ux = qx / d, uy = qy / d, uz = qz / d;
+					// Turn back by the roll, so the lumps roll with the surface (Rodrigues).
+					double dot = axis.x * ux + axis.y * uy + axis.z * uz;
+					double cx = axis.y * uz - axis.z * uy, cy = axis.z * ux - axis.x * uz, cz = axis.x * uy - axis.y * ux;
+					double mx = ux * cr + cx * sr + axis.x * dot * (1 - cr);
+					double my = uy * cr + cy * sr + axis.y * dot * (1 - cr);
+					double mz = uz * cr + cz * sr + axis.z * dot * (1 - cr);
+					double lump = 0.6 * Math.sin(mx * 3.1 + seed) * Math.cos(my * 3.7 - seed * 0.7) + 0.4 * Math.sin(mz * 5.3 + my * 2.1 + seed * 1.3);
+					double rr = r * (1 + churn * lump);
+					if (d > rr || d < rr - thick) continue;
+					out.at(WaterVoxels.center(ix), WaterVoxels.center(iy), WaterVoxels.center(iz), side, lump);
+				}
+			}
+		}
+	}
+
+	private interface ShellPoint {
+		void at(double x, double y, double z, double side, double lump);
+	}
+
+	/** Fire Stream: rolling billows pouring out of the owner's hands where they look, widening to the tip, with sparks and smoke. */
+	private static void stream(FireStreamEntity s, float partial, double dt) {
 		Entity owner = level.getEntity(s.ownerId());
 		if (owner == null) return;
 		Vec3 look = owner.getViewVector(partial);
 		Vec3 hands = owner.getPosition(partial).add(0, owner.getEyeHeight() - 0.45, 0).add(look.scale(0.5));
 		double reach = s.reach();
-		double speed = 16, life = Math.max(0.08, reach / speed);
-		for (int i = 0; i < 14; i++) {
-			Vec3 v = look.scale(speed).add(jitter(FireStreamEntity.WIDEN * speed * 1.6));
-			FLAMES.add(new Flame(hands.add(jitter(FireStreamEntity.START_WIDTH)), v, life * (0.8 + RANDOM.nextDouble() * 0.3), 1, 0));
+		double speed = 14, life = Math.max(0.1, reach / speed * 1.25);
+		double tipWidth = FireStreamEntity.START_WIDTH + FireStreamEntity.WIDEN * reach;
+		for (int i = count(80, dt); i > 0; i--) {
+			Vec3 v = look.scale(speed).add(jitter(FireStreamEntity.WIDEN * speed * 1.4));
+			BILLOWS.add(new Billow(hands.add(jitter(FireStreamEntity.START_WIDTH * 0.6)), v, life * (0.8 + RANDOM.nextDouble() * 0.3),
+					0.08, tipWidth * 0.55, 1.05, 0.5));
 		}
+		for (int i = count(40, dt); i > 0; i--) {
+			FLAMES.add(new Flame(hands.add(jitter(0.15)), look.scale(speed * 1.2).add(jitter(4)), life * 0.6, 1, 0));
+		}
+		Vec3 tip = hands.add(look.scale(reach));
+		for (int i = count(8, dt); i > 0; i--) {
+			FLAMES.add(new Flame(tip.add(jitter(tipWidth)), new Vec3(0, 1.4, 0).add(jitter(0.6)), 0.9 + RANDOM.nextDouble() * 0.5, 0.25, -1));
+		}
+		for (int i = count(6, dt); i > 0; i--) shimmer(hands.add(look.scale(reach * RANDOM.nextDouble())).add(0, 0.5, 0), 0.4);
+		FireLight.request(hands.add(look.scale(reach * 0.4)), 12);
+		FireLight.request(tip, 13);
 	}
 
-	/** Fire Comet: a big flickering ball of fire with a long trail of flames and smoke. */
-	private static void comet(WaterVoxels[] colors, com.elementals.entity.FireCometEntity c, float partial) {
-		Vec3 at = c.getPosition(partial).add(0, com.elementals.entity.FireCometEntity.RADIUS, 0);
-		double r = com.elementals.entity.FireCometEntity.RADIUS;
-		for (double x = -r; x <= r; x += WaterLook.CUBE) {
-			for (double y = -r; y <= r; y += WaterLook.CUBE) {
-				for (double z = -r; z <= r; z += WaterLook.CUBE) {
-					double d = Math.sqrt(x * x + y * y + z * z) / r;
-					if (d > 1 || (d > 0.8 && RANDOM.nextDouble() < 0.35)) continue;
-					// Only the shell and a few inner cubes: the inside can't be seen anyway.
-					if (d < 0.7 && RANDOM.nextDouble() < 0.9) continue;
-					colors[heatColor(1.05 - d * 0.75)].addAt(at.x + x, at.y + y, at.z + z);
-				}
-			}
+	/** Fire Comet: a big churning ball of rolling fire with a long trail of billows that cool into smoke. */
+	private static void comet(WaterVoxels[] colors, FireCometEntity c, float partial, double now, double dt) {
+		Vec3 at = c.getPosition(partial).add(0, FireCometEntity.RADIUS, 0);
+		double r = FireCometEntity.RADIUS;
+		Vec3 v = c.getDeltaMovement();
+		Vec3 dir = v.lengthSqr() < 1.0E-6 ? new Vec3(0, -1, 0) : v.normalize();
+		Vec3 axis = dir.cross(new Vec3(0, 1, 0));
+		axis = axis.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : axis.normalize();
+		// It rolls forward and churns, in patches from white-hot to orange.
+		billowShell(at, r, axis, now * 5, Vec3.ZERO, 0.15, c.getId(), (x, y, z, side, lump) -> colors[heatColor(0.74 + 0.3 * lump)].addAt(x, y, z));
+		Vec3 back = dir.scale(-2.5);
+		for (int i = count(55, dt); i > 0; i--) {
+			BILLOWS.add(new Billow(at.add(jitter(r * 1.2)), back.add(jitter(1.2)), 0.45 + RANDOM.nextDouble() * 0.4, 0.3, 0.6, 0.95, 0.6));
 		}
-		Vec3 back = c.getDeltaMovement().lengthSqr() < 1.0E-6 ? Vec3.ZERO : c.getDeltaMovement().normalize().scale(-3);
-		for (int i = 0; i < 8; i++) {
-			FLAMES.add(new Flame(at.add(jitter(r * 1.6)), back.add(jitter(1.5)), 0.4 + RANDOM.nextDouble() * 0.4, 0.95, 0));
+		for (int i = count(25, dt); i > 0; i--) {
+			FLAMES.add(new Flame(at.add(back.scale(0.4)).add(jitter(r)), new Vec3(0, 1, 0).add(jitter(0.6)), 1.4, 0.3, -1));
 		}
-		if (RANDOM.nextDouble() < 0.5) FLAMES.add(new Flame(at.add(back.scale(0.3)).add(jitter(r)), new Vec3(0, 1, 0).add(jitter(0.6)), 1.2, 0.3, -1));
+		for (int i = count(10, dt); i > 0; i--) shimmer(at.add(0, r, 0), r);
+		FireLight.request(at, 15);
 	}
 
 	/** The dragons' bodies: the path each head took, newest first. Keyed by entity id * 2 + dragon. */
-	private static final java.util.Map<Integer, java.util.ArrayDeque<Vec3>> BODIES = new java.util.HashMap<>();
-	private static final java.util.Set<Integer> SEEN = new java.util.HashSet<>();
-	/** How long a dragon's body is, in blocks. */
+	private static final Map<Integer, ArrayDeque<Vec3>> BODIES = new HashMap<>();
+	private static final Set<Integer> SEEN = new HashSet<>();
+	/** How long a dragon's body is at size 1, in blocks. */
 	private static final double BODY_LENGTH = 3.4;
 
 	/**
 	 * Dancing Dragon: long snaking bodies of fire following their heads (one red-orange, one yellow-gold), spiraling up
-	 * out of the owner's hands, then circling them; a lash darts the head out to the target and back.
+	 * out of the owner's hands, gliding into the circle around them, and at the end spiraling up to explode high above.
+	 * Small tongues of fire lick up off their backs. A lash darts the head out to the target and back.
 	 */
-	private static void dragons(WaterVoxels[] colors, com.elementals.entity.DancingDragonEntity d, float partial) {
+	private static void dragons(WaterVoxels[] colors, DancingDragonEntity d, float partial, double now) {
 		Entity owner = level.getEntity(d.ownerId());
 		if (owner == null) return;
 		double age = d.tickCount + partial;
-		double fade = Math.clamp((d.life() - age) / 10.0, 0, 1);
+		double size = d.size();
 		Vec3 base = owner.getPosition(partial);
+		double length = BODY_LENGTH * size;
 		for (int i = 0; i < d.dragons(); i++) {
-			Vec3 head = com.elementals.entity.DancingDragonEntity.headPosition(base, owner.getYRot(), i, age);
+			Vec3 head = DancingDragonEntity.headPosition(base, owner.getYRot(), i, age, size, d.life());
 			int target = d.target(i);
-			if (target >= 0) {
+			if (target >= 0 && age < d.life()) {
 				Entity prey = level.getEntity(target);
-				double k = (age - d.lashStart(i)) / com.elementals.entity.DancingDragonEntity.LASH_TICKS;
+				double k = (age - d.lashStart(i)) / DancingDragonEntity.LASH_TICKS;
 				if (prey != null && k >= 0 && k <= 1) head = head.lerp(prey.getBoundingBox().getCenter(), Math.sin(Math.PI * k));
 			}
 			int key = d.getId() * 2 + i;
 			SEEN.add(key);
-			java.util.ArrayDeque<Vec3> body = BODIES.computeIfAbsent(key, k -> new java.util.ArrayDeque<>());
+			ArrayDeque<Vec3> body = BODIES.computeIfAbsent(key, k -> new ArrayDeque<>());
 			if (body.isEmpty() || body.peekFirst().distanceToSqr(head) > 0.0025) body.addFirst(head);
 			// Keep only the last few blocks of the path.
-			double length = 0;
+			double kept = 0;
 			Vec3 prev = null;
-			java.util.Iterator<Vec3> it = body.iterator();
+			Iterator<Vec3> it = body.iterator();
 			while (it.hasNext()) {
 				Vec3 p = it.next();
-				if (prev != null) length += p.distanceTo(prev);
-				if (length > BODY_LENGTH) it.remove();
+				if (prev != null) kept += p.distanceTo(prev);
+				if (kept > length) it.remove();
 				prev = p;
 			}
 			int inner = i == 0 ? ORANGE : CORE, outer = i == 0 ? RED : YELLOW;
-			// The body: a tube getting thinner towards the tail.
-			double along = 0;
+			// The body: a tube getting thinner towards the tail, with tongues licking up off its back.
+			double along = 0, nextTongue = 0;
 			prev = null;
 			for (Vec3 p : body) {
 				if (prev != null) {
 					double seg = p.distanceTo(prev);
-					for (double s = 0; s < seg; s += WaterLook.CUBE) {
-						double k = (along + s) / BODY_LENGTH;
-						double r = (0.2 - 0.14 * k) * fade;
-						ball(colors, prev.lerp(p, s / seg), r, inner, outer);
+					double s = 0;
+					while (s < seg) {
+						double k = (along + s) / length;
+						double r = (0.2 - 0.14 * k) * size;
+						Vec3 at = prev.lerp(p, s / seg);
+						fireBall(colors, at, r, inner, outer);
+						if (along + s >= nextTongue) {
+							double seed = (along + s) * 7.1 + i * 3;
+							double flick = 0.5 + 0.5 * Math.sin(now * 9 + seed);
+							tongue(colors, at.x, at.y + r * 0.6, at.z, (0.12 + 0.18 * flick) * size * (1 - k * 0.6), Math.max(CUBE, r * 0.7), now, seed);
+							nextTongue = along + s + 0.3 * size;
+						}
+						s += Math.max(CUBE, r * 0.45);
 					}
 					along += seg;
 				}
 				prev = p;
 			}
 			// The head: bigger, with two horns pointing back.
-			ball(colors, head, 0.28 * fade, inner, outer);
+			fireBall(colors, head, 0.28 * size, inner, outer);
 			Vec3 dir = body.size() > 2 ? head.subtract(body.stream().skip(2).findFirst().get()).normalize() : new Vec3(0, 1, 0);
+			Vec3 side = dir.cross(new Vec3(0, 1, 0));
+			side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
 			for (int h = -1; h <= 1; h += 2) {
-				Vec3 side = dir.cross(new Vec3(0, 1, 0));
-				side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
-				for (int c = 1; c <= 3; c++) {
-					Vec3 horn = head.add(side.scale(h * 0.12)).add(0, 0.2 + c * 0.06, 0).subtract(dir.scale(c * 0.08));
+				int hornCubes = (int) Math.round(3 * size);
+				for (int c = 1; c <= hornCubes; c++) {
+					double f = c / (double) hornCubes;
+					Vec3 horn = head.add(side.scale(h * 0.12 * size)).add(0, (0.2 + 0.18 * f) * size, 0).subtract(dir.scale(0.24 * f * size));
 					colors[outer].addAt(horn.x, horn.y, horn.z);
 				}
 			}
-			if (RANDOM.nextDouble() < 0.5 && body.size() > 3) {
+			if (RANDOM.nextDouble() < 0.5 * size && body.size() > 3) {
 				Vec3 p = body.stream().skip(RANDOM.nextInt(body.size())).findFirst().get();
-				FLAMES.add(new Flame(p.add(jitter(0.2)), new Vec3(0, 0.8, 0).add(jitter(0.8)), 0.3, 0.8, 0));
+				FLAMES.add(new Flame(p.add(jitter(0.2 * size)), new Vec3(0, 0.8, 0).add(jitter(0.8)), 0.3, 0.8, 0));
 			}
+			FireLight.request(head, 13);
 		}
 	}
 
-	/** A small ball of fire: {@code inner} colour in the middle, {@code outer} at the edge. */
-	private static void ball(WaterVoxels[] colors, Vec3 at, double r, int inner, int outer) {
-		if (r < WaterLook.CUBE * 0.5) {
+	/** A ball of fire: {@code inner} colour in the middle, {@code outer} on the surface (with a few gaps to show the inside). */
+	private static void fireBall(WaterVoxels[] colors, Vec3 at, double r, int inner, int outer) {
+		if (r < CUBE * 0.5) {
 			colors[outer].addAt(at.x, at.y, at.z);
 			return;
 		}
-		for (double x = -r; x <= r; x += WaterLook.CUBE) {
-			for (double y = -r; y <= r; y += WaterLook.CUBE) {
-				for (double z = -r; z <= r; z += WaterLook.CUBE) {
-					double d = (x * x + y * y + z * z) / (r * r);
-					if (d > 1) continue;
-					colors[d < 0.35 ? inner : outer].addAt(at.x + x, at.y + y, at.z + z);
+		if (r < CUBE * 2.5) {
+			// Small: fill it.
+			for (double x = -r; x <= r; x += CUBE) {
+				for (double y = -r; y <= r; y += CUBE) {
+					for (double z = -r; z <= r; z += CUBE) {
+						double d = (x * x + y * y + z * z) / (r * r);
+						if (d <= 1) colors[d < 0.35 ? inner : outer].addAt(at.x + x, at.y + y, at.z + z);
+					}
 				}
 			}
+			return;
 		}
-	}
-
-	private static double frac(double v) {
-		return v - Math.floor(v);
+		// Big: only the surface (the middle can't be seen anyway), in patches of both colours.
+		billowShell(at, r, new Vec3(0, 1, 0), 0, Vec3.ZERO, 0.08, at.x * 0.3, (x, y, z, side, lump) -> colors[lump > 0.35 ? inner : outer].addAt(x, y, z));
 	}
 
 	private static Vec3 jitter(double s) {
@@ -268,57 +452,61 @@ public final class FireEffects {
 		boolean draw(WaterVoxels[] colors, double now, float partial, double dt);
 	}
 
-	/** A ball of fire (Fire Blast) or a thin dart (radius 0), flying with a trail of sparks, bursting at the end. */
-	private static final class Ball implements Effect {
-		final double start, travel, radius;
-		final Vec3 from, to;
+	/**
+	 * Fire Blast: a cone of fire. A hot head flies from the hands to the end, leaving rolling billows that grow wider
+	 * the further out they are, so together they make a cone; it bursts at the end.
+	 */
+	private static final class Cone implements Effect {
+		static final double START_WIDTH = 0.3;
+		final double start, travel, endWidth, dist;
+		final Vec3 from, to, dir, axis;
+		boolean done;
 
-		Ball(double start, Vec3 from, Vec3 to, double travel, double radius) {
+		Cone(double start, Vec3 from, Vec3 to, double travel, double endWidth) {
 			this.start = start;
 			this.from = from;
 			this.to = to;
 			this.travel = travel;
-			this.radius = radius;
+			this.endWidth = endWidth;
+			this.dist = from.distanceTo(to);
+			this.dir = dist < 1.0E-4 ? new Vec3(0, 0, 1) : to.subtract(from).normalize();
+			Vec3 a = dir.cross(new Vec3(0, 1, 0));
+			this.axis = a.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : a.normalize();
 		}
 
 		@Override
 		public boolean draw(WaterVoxels[] colors, double now, float partial, double dt) {
 			double k = (now - start) / travel;
 			if (k >= 1) {
-				burst(to, radius > 0 ? 0.9 : 0.4, radius > 0 ? 1 : 0.4);
+				if (!done) {
+					burst(to, Math.max(0.5, endWidth * 0.5), 1);
+					done = true;
+				}
 				return false;
 			}
-			Vec3 at = from.lerp(to, Math.max(0, k));
-			Vec3 dir = to.subtract(from).normalize();
-			if (radius > 0) {
-				// A ball: hot in the middle, red at the edge, flickering.
-				double r = radius;
-				for (double x = -r; x <= r; x += WaterLook.CUBE) {
-					for (double y = -r; y <= r; y += WaterLook.CUBE) {
-						for (double z = -r; z <= r; z += WaterLook.CUBE) {
-							double d = Math.sqrt(x * x + y * y + z * z) / r;
-							if (d > 1 || (d > 0.75 && RANDOM.nextDouble() < 0.4)) continue;
-							colors[heatColor(1.05 - d * 0.85)].addAt(at.x + x, at.y + y, at.z + z);
-						}
-					}
-				}
-			} else {
-				// A dart: a thin streak.
-				for (int i = 0; i < 6; i++) {
-					Vec3 p = at.subtract(dir.scale(i * WaterLook.CUBE));
-					colors[i < 2 ? CORE : i < 4 ? YELLOW : ORANGE].addAt(p.x, p.y, p.z);
-				}
+			k = Math.max(0, k);
+			Vec3 at = from.lerp(to, k);
+			double w = START_WIDTH + (endWidth - START_WIDTH) * k;
+			// The head: a hot rolling ball.
+			double hr = Math.max(0.18, w * 0.4);
+			billowShell(at, hr, axis, now * 14, dir, 0.15, start, (x, y, z, side, lump) -> colors[heatColor(1 - side * 0.3 + 0.1 * lump)].addAt(x, y, z));
+			// Billows left behind, growing and rolling outward.
+			for (int i = count(90, dt); i > 0; i--) {
+				Vec3 j = jitter(2);
+				Vec3 out = j.subtract(dir.scale(j.dot(dir)));
+				out = out.lengthSqr() < 1.0E-4 ? axis : out.normalize();
+				Vec3 v = dir.scale(dist / travel * 0.12).add(out.scale(w * 1.1));
+				BILLOWS.add(new Billow(at.add(jitter(w * 0.35)), v, 0.3 + RANDOM.nextDouble() * 0.2, w * 0.2, w * 0.55, 1, 0.4));
 			}
-			// The trail of sparks.
-			int sparks = radius > 0 ? 4 : 1;
-			for (int i = 0; i < sparks; i++) {
-				FLAMES.add(new Flame(at.add(jitter(radius + 0.1)), dir.scale(-1.5).add(jitter(1.2)), 0.25 + RANDOM.nextDouble() * 0.2, 0.85, 0));
+			for (int i = count(25, dt); i > 0; i--) {
+				FLAMES.add(new Flame(at.add(jitter(w * 0.5)), dir.scale(-1.5).add(jitter(1.2)), 0.25 + RANDOM.nextDouble() * 0.2, 0.85, 0));
 			}
+			FireLight.request(at, 13);
 			return true;
 		}
 	}
 
-	/** Ground flames: small flickering tongues of fire over a patch of ground, dying down at the end. */
+	/** Ground flames: tongues of fire licking up from a patch of ground, dying down at the end, with heat shimmer. */
 	private static final class Patch implements Effect {
 		final double start, radius, seconds;
 		final Vec3 center;
@@ -329,14 +517,16 @@ public final class FireEffects {
 			this.center = center;
 			this.radius = radius;
 			this.seconds = seconds;
-			int n = (int) Math.max(4, radius * radius * 22);
-			tongues = new double[n][4];
+			int n = (int) Math.max(3, radius * radius * 9);
+			tongues = new double[n][5];
 			for (double[] t : tongues) {
 				double a = RANDOM.nextDouble() * Math.PI * 2, r = Math.sqrt(RANDOM.nextDouble()) * radius;
 				t[0] = center.x + Math.cos(a) * r;
 				t[2] = center.z + Math.sin(a) * r;
 				t[1] = groundY(t[0], center.y, t[2]);
 				t[3] = RANDOM.nextDouble() * 100;
+				// Tongues in the middle are a bit bigger.
+				t[4] = 0.8 + 0.4 * (1 - r / Math.max(0.1, radius)) + RANDOM.nextDouble() * 0.3;
 			}
 		}
 
@@ -347,15 +537,21 @@ public final class FireEffects {
 			double life = Math.min(1, Math.min(t / 0.15, (seconds - t) / 0.6));
 			for (double[] tg : tongues) {
 				if (Double.isNaN(tg[1])) continue;
-				// Each tongue flickers between 1 and 4 cubes high.
-				double flick = 0.5 + 0.5 * Math.sin(now * 13 + tg[3]) * Math.sin(now * 7.3 + tg[3] * 1.7);
-				int cells = (int) Math.round((1 + 3 * flick) * life);
-				for (int c = 0; c < cells; c++) {
-					double heat = 1 - (c + 0.5) / 4.0;
-					colors[heatColor(heat)].addAt(tg[0], tg[1] + c * WaterLook.CUBE + 0.001, tg[2]);
+				double flick = 0.5 + 0.5 * Math.sin(now * 11 + tg[3]) * Math.sin(now * 6.7 + tg[3] * 1.7);
+				double height = (0.22 + 0.45 * flick) * life * tg[4];
+				tongue(colors, tg[0], tg[1] + 0.001, tg[2], height, 0.22 * tg[4] * (0.6 + 0.4 * life), now, tg[3]);
+				if (RANDOM.nextDouble() < 0.5 * dt) {
+					FLAMES.add(new Flame(new Vec3(tg[0], tg[1] + height + 0.1, tg[2]), new Vec3(0, 1, 0).add(jitter(0.4)), 0.8, 0.25, -1));
 				}
-				if (RANDOM.nextDouble() < 0.6 * dt) {
-					FLAMES.add(new Flame(new Vec3(tg[0], tg[1] + 0.4, tg[2]), new Vec3(0, 1, 0).add(jitter(0.4)), 0.8, 0.25, -1));
+				if (RANDOM.nextDouble() < 1.2 * dt) shimmer(new Vec3(tg[0], tg[1] + height + 0.2, tg[2]), 0.2);
+			}
+			if (life > 0.3) {
+				FireLight.request(new Vec3(center.x, center.y + 0.3, center.z), radius > 1.5 ? 12 : 10);
+				if (radius > 1.5) {
+					for (int i = 0; i < 4; i++) {
+						double a = Math.PI / 2 * i;
+						FireLight.request(new Vec3(center.x + Math.cos(a) * radius * 0.7, center.y + 0.3, center.z + Math.sin(a) * radius * 0.7), 10);
+					}
 				}
 			}
 			return true;
@@ -372,37 +568,63 @@ public final class FireEffects {
 		}
 	}
 
-	/** Fire Arc: a thin, curved sheet of fire sweeping out from the hips, knee to chest high, leaving flames behind. */
-	private static final class Arc implements Effect {
-		private static final double SWEEP = 0.28, HALF = Math.toRadians(60);
+	/**
+	 * Fire Arc: the spinning low kick. The foot sweeps once all the way round (starting in front), and a low ring of
+	 * fire spreads out from it to the full range, flames licking up along it, then dies down.
+	 */
+	private static final class Ring implements Effect {
+		private static final double SPIN = 0.13, SPREAD = 0.35, FADE = 0.25;
 		final double start, range;
-		final Vec3 hips, dir;
+		final Vec3 feet, dir;
 
-		Arc(double start, Vec3 hips, Vec3 dir, double range) {
+		Ring(double start, Vec3 feet, Vec3 dir, double range) {
 			this.start = start;
-			this.hips = hips;
-			this.dir = new Vec3(dir.x, 0, dir.z).normalize();
+			this.feet = feet;
+			Vec3 flat = new Vec3(dir.x, 0, dir.z);
+			this.dir = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
 			this.range = range;
 		}
 
 		@Override
 		public boolean draw(WaterVoxels[] colors, double now, float partial, double dt) {
 			double t = now - start;
-			if (t > SWEEP) return false;
-			double k = t / SWEEP;
-			double r = 0.6 + (range - 0.6) * (1 - (1 - k) * (1 - k));
-			double step = WaterLook.CUBE / Math.max(0.5, r);
-			for (double a = -HALF; a <= HALF; a += step) {
-				double taper = 1 - (a / HALF) * (a / HALF);
+			if (t > SPREAD + FADE) return false;
+			double cover = Math.min(1, t / SPIN) * Math.PI * 2;
+			double k = Math.min(1, t / SPREAD);
+			double r = 0.5 + (range - 0.5) * (1 - (1 - k) * (1 - k));
+			double fade = t > SPREAD ? 1 - (t - SPREAD) / FADE : 1;
+			double step = CUBE / Math.max(0.5, r);
+			double y = feet.y + 0.05;
+			for (double a = 0; a <= cover; a += step) {
 				double c = Math.cos(a), s = Math.sin(a);
-				double x = hips.x + (dir.x * c - dir.z * s) * r, z = hips.z + (dir.x * s + dir.z * c) * r;
-				double half = 0.45 * (0.4 + 0.6 * taper);
-				for (double h = -half; h <= half; h += WaterLook.CUBE) {
-					colors[heatColor(0.95 - Math.abs(h) / half * 0.6 - k * 0.2)].addAt(x, hips.y + h, z);
+				double dx = dir.x * c - dir.z * s, dz = dir.x * s + dir.z * c;
+				double flick = 0.5 + 0.5 * Math.sin(a * 9 + now * 14) * Math.sin(a * 5 - now * 9);
+				double h = (0.2 + 0.4 * flick) * fade;
+				int layers = (int) Math.max(1, Math.round(h / CUBE));
+				// Two cubes thick: the outer edge (the front of the wave) is the hottest.
+				for (int ring = 0; ring < 2; ring++) {
+					double rr = r - ring * CUBE;
+					double x = feet.x + dx * rr, z = feet.z + dz * rr;
+					for (int l = 0; l < layers; l++) {
+						double f = l / (double) layers;
+						colors[heatColor((ring == 0 ? 1 : 0.85) - f * 0.6 - (1 - fade) * 0.3)].addAt(x, y + l * CUBE, z);
+					}
 				}
-				if (RANDOM.nextDouble() < 0.08) {
-					FLAMES.add(new Flame(new Vec3(x, hips.y, z), new Vec3(0, 0.8, 0).add(jitter(0.6)), 0.35, 0.8, 0));
+				if (RANDOM.nextDouble() < 0.05) {
+					FLAMES.add(new Flame(new Vec3(feet.x + dx * r, y + 0.1, feet.z + dz * r), new Vec3(dx * 2, 1.2, dz * 2).add(jitter(0.6)), 0.35, 0.85, 0));
 				}
+			}
+			// The kicking foot throws a billow of fire as it sweeps round.
+			if (t < SPIN) {
+				double a = cover;
+				Vec3 foot = feet.add((dir.x * Math.cos(a) - dir.z * Math.sin(a)) * 0.7, 0.4, (dir.x * Math.sin(a) + dir.z * Math.cos(a)) * 0.7);
+				for (int i = count(90, dt); i > 0; i--) {
+					BILLOWS.add(new Billow(foot.add(jitter(0.2)), foot.subtract(feet).multiply(1, 0, 1).scale(6).add(jitter(1)), 0.2, 0.1, 0.25, 1, 0.3));
+				}
+			}
+			for (int i = 0; i < 4; i++) {
+				double a = Math.PI / 2 * i;
+				FireLight.request(new Vec3(feet.x + Math.cos(a) * r, y + 0.3, feet.z + Math.sin(a) * r), 11);
 			}
 			return true;
 		}
@@ -431,14 +653,150 @@ public final class FireEffects {
 				for (int i = 0; i < 4; i++) {
 					FLAMES.add(new Flame(foot.add(jitter(0.1)), new Vec3(back.x * 0.3, -6, back.z * 0.3).add(jitter(1.5)), 0.18 + RANDOM.nextDouble() * 0.1, 1, 0));
 				}
+				for (int i = count(30, dt); i > 0; i--) {
+					BILLOWS.add(new Billow(foot.add(jitter(0.1)), new Vec3(back.x * 0.2, -4, back.z * 0.2).add(jitter(1)), 0.25, 0.08, 0.2, 1, 0.4));
+				}
 			}
+			FireLight.request(feet, 12);
+			return true;
+		}
+	}
+
+	/** A fire dart: a blade of fire spinning end over end, with a bright trail behind it, bursting where it lands. */
+	private static final class Dart implements Effect {
+		private static final double BLADE = 0.7, TRAIL = 1.6, SPIN = 38;
+		final double start, travel, dist;
+		final Vec3 from, to, dir, side, up;
+
+		Dart(double start, Vec3 from, Vec3 to, double travel) {
+			this.start = start;
+			this.from = from;
+			this.to = to;
+			this.travel = travel;
+			this.dist = from.distanceTo(to);
+			this.dir = dist < 1.0E-4 ? new Vec3(0, 0, 1) : to.subtract(from).normalize();
+			Vec3 s = dir.cross(new Vec3(0, 1, 0));
+			this.side = s.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : s.normalize();
+			this.up = side.cross(dir).normalize();
+		}
+
+		@Override
+		public boolean draw(WaterVoxels[] colors, double now, float partial, double dt) {
+			double k = (now - start) / travel;
+			if (k >= 1) {
+				burst(to, 0.5, 0.6);
+				sparks(to, 6);
+				return false;
+			}
+			k = Math.max(0, k);
+			Vec3 at = from.lerp(to, k);
+			// The blade, spinning end over end.
+			double angle = (now - start) * SPIN;
+			Vec3 axis = dir.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+			for (double u = -BLADE / 2; u <= BLADE / 2; u += CUBE * 0.7) {
+				Vec3 p = at.add(axis.scale(u));
+				double edge = Math.abs(2 * u / BLADE);
+				int color = edge < 0.3 ? CORE : edge < 0.65 ? YELLOW : ORANGE;
+				colors[color].addAt(p.x, p.y, p.z);
+				if (edge < 0.55) {
+					colors[color].addAt(p.x + side.x * CUBE, p.y + side.y * CUBE, p.z + side.z * CUBE);
+					colors[color].addAt(p.x - side.x * CUBE, p.y - side.y * CUBE, p.z - side.z * CUBE);
+				}
+			}
+			// The bright trail.
+			double back = Math.min(TRAIL, dist * k);
+			for (double b = CUBE; b < back; b += CUBE) {
+				if (RANDOM.nextDouble() < 0.15) continue;
+				Vec3 p = at.subtract(dir.scale(b));
+				double f = b / TRAIL;
+				colors[f < 0.25 ? CORE : f < 0.55 ? YELLOW : f < 0.8 ? ORANGE : RED].addAt(p.x, p.y, p.z);
+			}
+			if (RANDOM.nextDouble() < 0.6) FLAMES.add(new Flame(at.add(jitter(0.15)), dir.scale(-1.5).add(jitter(1.2)), 0.2, 0.9, 0));
+			FireLight.request(at, 9);
+			return true;
+		}
+	}
+
+	/** A short flash of light (explosions, a dagger lighting up). */
+	private static final class Flash implements Effect {
+		final double start, seconds;
+		final Vec3 at;
+		final int light;
+
+		Flash(double start, Vec3 at, int light, double seconds) {
+			this.start = start;
+			this.at = at;
+			this.light = light;
+			this.seconds = seconds;
+		}
+
+		@Override
+		public boolean draw(WaterVoxels[] colors, double now, float partial, double dt) {
+			if (now - start > seconds) return false;
+			FireLight.request(at, light);
 			return true;
 		}
 	}
 
 	/**
+	 * A rolling billow of fire: a ball that flies, grows, rolls about its side axis and churns, its sides curling
+	 * back, cooling from white-yellow through orange and red to smoke.
+	 */
+	private static final class Billow {
+		double x, y, z, vx, vy, vz, age;
+		final double life, r0, r1, heat, drag, seed;
+		final Vec3 axis, dir;
+
+		/**
+		 * @param heat how hot it starts (1 = white-yellow)
+		 * @param drag how much of its speed it keeps per second (0 to 1)
+		 */
+		Billow(Vec3 at, Vec3 v, double life, double r0, double r1, double heat, double drag) {
+			x = at.x;
+			y = at.y;
+			z = at.z;
+			vx = v.x;
+			vy = v.y;
+			vz = v.z;
+			this.life = life;
+			this.r0 = r0;
+			this.r1 = r1;
+			this.heat = heat;
+			this.drag = drag;
+			this.seed = RANDOM.nextDouble() * 100;
+			this.dir = v.lengthSqr() < 1.0E-6 ? Vec3.ZERO : v.normalize();
+			Vec3 a = dir == Vec3.ZERO ? new Vec3(1, 0, 0) : dir.cross(new Vec3(0, 1, 0));
+			this.axis = a.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : a.normalize();
+		}
+
+		boolean step(double dt) {
+			age += dt;
+			x += vx * dt;
+			y += vy * dt;
+			z += vz * dt;
+			double d = Math.pow(drag, dt);
+			vx *= d;
+			vz *= d;
+			vy = vy * d + 1.2 * dt; // hot air rises
+			return age < life;
+		}
+
+		void draw(WaterVoxels[] colors) {
+			double t = age / life;
+			double r = r0 + (r1 - r0) * (1 - (1 - t) * (1 - t));
+			double h = heat * (1 - t * 0.95);
+			// As it cools it breaks up into lumps.
+			double gone = -1.1 + t * 1.4;
+			billowShell(new Vec3(x, y, z), r, axis, age * 9, dir, 0.2, seed, (px, py, pz, side, lump) -> {
+				if (lump < gone) return;
+				colors[heatColor(h + 0.18 * lump - side * 0.2)].addAt(px, py, pz);
+			});
+		}
+	}
+
+	/**
 	 * One flame: a cube flying and cooling down, its colour going from hot to red and then smoke, which drifts up.
-	 * {@code kind}: 0 fire, -1 smoke only, -2 steam only.
+	 * {@code kind}: 0 fire, -1 smoke only, -2 steam only, -3 heat shimmer (faint, wavering).
 	 */
 	private static final class Flame {
 		double x, y, z, vx, vy, vz, age;
@@ -466,12 +824,22 @@ public final class FireEffects {
 			vx *= drag;
 			vz *= drag;
 			vy = vy * drag + 1.5 * dt; // hot air and smoke rise
+			if (kind == -3) {
+				// Shimmer wavers side to side.
+				vx += Math.sin(age * 17 + y * 5) * 1.5 * dt;
+				vz += Math.cos(age * 13 + x * 5) * 1.5 * dt;
+			}
 			return age < life;
 		}
 
 		void draw(WaterVoxels[] colors) {
 			double k = age / life;
-			int color = kind == -1 ? SMOKE : kind == -2 ? STEAM : heatColor(startHeat * (1 - k));
+			int color = switch (kind) {
+				case -1 -> SMOKE;
+				case -2 -> STEAM;
+				case -3 -> HEAT;
+				default -> heatColor(startHeat * (1 - k));
+			};
 			colors[color].addAt(x, y, z);
 			if (kind == 0 && k < 0.5) colors[color].addAt(x - vx * 0.01, y - vy * 0.01, z - vz * 0.01);
 		}

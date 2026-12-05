@@ -14,7 +14,8 @@ A starter ability of [[Fire Bending]]. Overview: [[Fire Abilities]].
 - The part of the ring that hits a wall stops, the rest goes on (see [[Fire Abilities#Fire and walls]]).
 
 ## How it looks
-- A low, flat ring of fire voxels spreading out from your feet as you spin.
+**Status:** built (2026-12-05).
+- Your foot sweeps once all the way round (starting in front), throwing a billow of fire, and a **low ring of fire** spreads out from your feet to the full range, flames licking up along it, then dies down (suggested: the spin takes 0.13 s, the ring 0.35 s).
 
 ## Failures
 - **Weak version:** half the damage and a smaller arc.
