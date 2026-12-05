@@ -60,6 +60,10 @@ public final class Abilities {
 	public static final Ability FIRE_STREAM = register(new com.elementals.ability.fire.FireStreamAbility());
 	public static final Ability FIRE_ARC = register(new com.elementals.ability.fire.FireArcAbility());
 	public static final Ability FIRE_JET = register(new com.elementals.ability.fire.FireJetAbility());
+	// Fire: learned from skill books.
+	public static final Ability DANCING_DRAGON = register(new com.elementals.ability.fire.DancingDragonAbility());
+	public static final Ability FIRE_DAGGERS = register(new com.elementals.ability.fire.FireDaggersAbility());
+	public static final Ability FIRE_COMET = register(new com.elementals.ability.fire.FireCometAbility());
 
 	private Abilities() {
 	}

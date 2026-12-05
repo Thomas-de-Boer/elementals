@@ -38,6 +38,7 @@ public class ElementalsClient implements ClientModInitializer {
 		// The open Glider Staff on a gliding airbender.
 		net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(com.elementals.client.air.GliderModel.LAYER, com.elementals.client.air.GliderModel::createLayer);
 		GliderStaffClient.init();
+		FireDaggersClient.init();
 		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatar) {
 				helper.register(new com.elementals.client.earth.EarthArmorLayer(avatar, context.getModelSet()));
@@ -58,6 +59,8 @@ public class ElementalsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.TORNADO, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.TORNADO_SHIELD, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.FIRE_STREAM, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FIRE_COMET, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.DANCING_DRAGON, NoopRenderer::new);
 
 		BendingBasicsItem.openScreen = ElementalsClient::openBendingBasics;
 		SkillBookItem.openScreen = (book, stack) -> Minecraft.getInstance().gui.setScreen(SkillBookScreen.open(book, stack));
@@ -66,7 +69,7 @@ public class ElementalsClient implements ClientModInitializer {
 				(payload, context) -> context.client().gui.setScreen(new StylePickerScreen()));
 	}
 
-	/** The Bending Basics pages, plus the style tutorial (water, earth or air). See docs/Items/Bending Basics.md. */
+	/** The Bending Basics pages, plus the style tutorial (water, earth, air or fire). See docs/Items/Bending Basics.md. */
 	private static void openBendingBasics() {
 		Minecraft client = Minecraft.getInstance();
 		List<Component> pages = new ArrayList<>();
@@ -81,6 +84,11 @@ public class ElementalsClient implements ClientModInitializer {
 		if (client.player != null && BendingAttachments.get(client.player).style().equals(Optional.of(BendingStyle.EARTH))) {
 			for (int i = 1; i <= ModItems.BENDING_BASICS_EARTH_PAGES; i++) {
 				pages.add(Component.translatable("book.elementals.bending_basics.earth.page." + i));
+			}
+		}
+		if (client.player != null && BendingAttachments.get(client.player).style().equals(Optional.of(BendingStyle.FIRE))) {
+			for (int i = 1; i <= ModItems.BENDING_BASICS_FIRE_PAGES; i++) {
+				pages.add(Component.translatable("book.elementals.bending_basics.fire.page." + i));
 			}
 		}
 		if (client.player != null && BendingAttachments.get(client.player).style().equals(Optional.of(BendingStyle.AIR))) {

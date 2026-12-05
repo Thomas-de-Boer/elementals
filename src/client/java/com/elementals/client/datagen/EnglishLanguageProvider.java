@@ -117,7 +117,25 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(Abilities.FIRE_STREAM.translationKey(), "Fire Stream");
 		b.add(Abilities.FIRE_ARC.translationKey(), "Fire Arc");
 		b.add(Abilities.FIRE_JET.translationKey(), "Fire Jet");
+		b.add(Abilities.DANCING_DRAGON.translationKey(), "Dancing Dragon");
+		b.add(Abilities.FIRE_DAGGERS.translationKey(), "Fire Daggers");
+		b.add(Abilities.FIRE_COMET.translationKey(), "Fire Comet");
 		b.add("message.elementals.no_fire", "You can't make fire underwater");
+		b.add(ModItems.DANCING_DRAGON_BOOK, "Skill Book: Dancing Dragon");
+		b.add(ModItems.FIRE_DAGGERS_BOOK, "Skill Book: Fire Daggers");
+		b.add(ModItems.FIRE_COMET_BOOK, "Skill Book: Fire Comet");
+		b.add(ModItems.DANCING_DRAGON_BOOK.pageKey(1), "Dancing Dragon\n\nThe form of the Sun Warriors. Two dragons of fire spiral up out of your hands.\n\nThen they guard you, and strike at anything that comes close.");
+		b.add(ModItems.DANCING_DRAGON_BOOK.pageKey(2), "When to use it\n\nWhen enemies come at you from all sides.\n\nThe dragons fight while you bend. They burn out after a while.");
+		b.add(ModItems.FIRE_DAGGERS_BOOK.pageKey(1), "Fire Daggers\n\nShape four small darts of fire and keep them ready.\n\nEach left click throws one, fast and straight.");
+		b.add(ModItems.FIRE_DAGGERS_BOOK.pageKey(2), "When to use it\n\nQuick hits from a distance, one after another.\n\nThey go out if you wait too long.");
+		b.add(ModItems.FIRE_COMET_BOOK.pageKey(1), "Fire Comet\n\nThe Fire Lord's attack: gather a huge ball of fire and hurl it.\n\nIt flies slowly, and explodes where it lands.");
+		b.add(ModItems.FIRE_COMET_BOOK.pageKey(2), "When to use it\n\nAgainst a group, or something big and slow.\n\nIt is slow: aim where they will be. Don't stand too close.");
+
+		// Bending Basics: fire tutorial, only for firebenders (page count: ModItems.BENDING_BASICS_FIRE_PAGES)
+		String fire = "book.elementals.bending_basics.fire.page.";
+		b.add(fire + 1, "Fire Bending\n\nFire comes from your breath and chi: you need nothing nearby. But you can't make fire underwater.\n\nFire is strongest in the Nether, weaker at night, and weakest in the rain.");
+		b.add(fire + 2, "Your First Moves\n\nFire Blast: Z Z\nA ball of fire.\n\nFire Stream: X C C\nHold left click: a flamethrower.\n\nFire Arc: C Z C\nA sweeping kick of fire.\n\nFire Jet: Z X C\nFire from your feet lifts you.");
+		b.add(fire + 3, "More Moves\n\nDancing Dragon, Fire Daggers and Fire Comet are taught by skill books. Look in Nether fortresses and bastions.\n\nYour fire leaves flames on the ground for a moment. Don't stand in them.");
 
 		// Water Pouch
 		b.add(ModItems.WATER_POUCH, "Water Pouch");

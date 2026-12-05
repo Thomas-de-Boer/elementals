@@ -42,6 +42,7 @@ public class Elementals implements ModInitializer {
 		com.elementals.entity.TornadoShieldEntity.init();
 		com.elementals.entity.FireStreamEntity.init();
 		com.elementals.fire.GroundFlames.init();
+		com.elementals.fire.FireDaggers.init();
 		DebugDummies.init();
 		ElementalsCommands.init();
 	}

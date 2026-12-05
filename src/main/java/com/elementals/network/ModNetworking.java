@@ -197,6 +197,29 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Server -> client: how many Fire Daggers darts you have (for the HUD). */
+	public record DaggerAmmo(int count) implements CustomPacketPayload {
+		public static final Type<DaggerAmmo> TYPE = new Type<>(Elementals.id("dagger_ammo"));
+		public static final StreamCodec<ByteBuf, DaggerAmmo> CODEC = ByteBufCodecs.VAR_INT.map(DaggerAmmo::new, DaggerAmmo::count);
+
+		@Override
+		public Type<DaggerAmmo> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: left click with nothing typed while having Fire Daggers darts: throw one. */
+	public record ThrowDagger() implements CustomPacketPayload {
+		public static final ThrowDagger INSTANCE = new ThrowDagger();
+		public static final Type<ThrowDagger> TYPE = new Type<>(Elementals.id("throw_dagger"));
+		public static final StreamCodec<ByteBuf, ThrowDagger> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<ThrowDagger> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: left click was let go after firing. Ends held abilities (the Water Wall). */
 	public record ReleaseFire() implements CustomPacketPayload {
 		public static final ReleaseFire INSTANCE = new ReleaseFire();
@@ -278,6 +301,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(EarthShake.TYPE, EarthShake.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayAirFx.TYPE, PlayAirFx.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayFireFx.TYPE, PlayFireFx.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DaggerAmmo.TYPE, DaggerAmmo.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ThrowDagger.TYPE, ThrowDagger.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStyle.TYPE, ChooseStyle.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PressBendKey.TYPE, PressBendKey.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(FireAbility.TYPE, FireAbility.CODEC);
@@ -305,6 +330,7 @@ public final class ModNetworking {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(CatchWall.TYPE, (payload, context) -> WaterWallEntity.startHolding(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(GliderBoost.TYPE, (payload, context) -> com.elementals.item.GliderStaffItem.boost(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(ThrowDagger.TYPE, (payload, context) -> com.elementals.fire.FireDaggers.throwDart(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(StaffSwing.TYPE, (payload, context) -> com.elementals.item.GliderStaffItem.swing(context.player()));
 
 		// First join: a player without a style must choose one.

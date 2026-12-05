@@ -68,6 +68,11 @@ public final class ClientBending {
 	public static boolean onAttackClick() {
 		if (typed.isEmpty() && catchWall(Minecraft.getInstance())) return true;
 		if (typed.isEmpty()) {
+			// Fire Daggers: a plain left click throws a dart while you have them.
+			if (!holdAfterFire && FireDaggersClient.onClick()) {
+				holdAfterFire = true;
+				return true;
+			}
 			if (!holdAfterFire) GliderStaffClient.onSwing(Minecraft.getInstance());
 			return holdAfterFire;
 		}

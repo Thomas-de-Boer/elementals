@@ -44,6 +44,7 @@ Everything grows with the ability level (see [[Ability Levels]]), the same as ai
 On top of that, every fire ability is stronger or weaker with the time and place (day, night, rain, Nether), see [[Fire Bending#Where fire works]].
 
 ## Shared look
+**Status:** built (2026-12-05): white-yellow core, yellow, orange and red cubes that glow (full brightness) and turn into grey smoke; steam where fire hits water.
 Decided 2026-12-04: **everything is voxels**, on the same 1/8-block grid as water, earth and air (see [[Water Rendering]]). That includes the [[Fire Bending#Ground flames|ground flames]] and the dragons.
 - Suggested: flickering cubes, a white-yellow core, orange and red on the outside, turning into a few grey smoke cubes as they fade.
 - Like air: nothing shows at your hands while typing. The fire comes out of your hands (or feet) when you click.

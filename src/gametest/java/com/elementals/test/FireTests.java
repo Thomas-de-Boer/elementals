@@ -53,6 +53,84 @@ final class FireTests {
 		throw new AssertionError(message);
 	}
 
+	/** The book abilities: Fire Comet, Fire Daggers (with real clicks) and Dancing Dragon. Free chi is on. */
+	private static void books(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server, double[] start) {
+		server.runCommand("elementals learn fire_comet @a");
+		server.runCommand("elementals learn fire_daggers @a");
+		server.runCommand("elementals learn dancing_dragon @a");
+		int[] ids = new int[1];
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.clearFire();
+			p.setHealth(p.getMaxHealth());
+			p.teleportTo(start[0], start[1], start[2]);
+		});
+		ctx.getInput().lookAt(0, 0);
+		ctx.waitTicks(3);
+
+		// Fire Comet: a slow ball that explodes at the cow, hurting it and setting it on fire.
+		server.runOnServer(s -> ids[0] = cow(player(s).level(), start[0], start[1], start[2] + 10));
+		ctx.waitTicks(2);
+		server.runCommand("elementals cast fire_comet @a");
+		ctx.waitTicks(10);
+		ctx.takeScreenshot("elementals_fire_comet");
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("elementals_fire_comet_explosion");
+		server.runOnServer(s -> {
+			Cow cow = cowById(player(s), ids[0]);
+			if (cow != null && (cow.getHealth() >= cow.getMaxHealth() || !cow.isOnFire())) fail("Fire Comet didn't hit the cow");
+			if (cow != null) cow.discard();
+			if (player(s).getHealth() < player(s).getMaxHealth()) fail("Fire Comet hurt you from 10 blocks");
+		});
+		ctx.waitTicks(70);
+
+		// Fire Daggers: 4 darts; a plain left click throws one at the cow.
+		server.runCommand("elementals cast fire_daggers @a");
+		sp.getConnection().waitForClientboundPackets();
+		server.runOnServer(s -> {
+			if (com.elementals.fire.FireDaggers.count(player(s)) != 4) fail("Fire Daggers didn't give 4 darts");
+			ids[0] = cow(player(s).level(), start[0], start[1], start[2] + 8);
+		});
+		ctx.getInput().lookAt(0, 6);
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.waitTicks(2);
+		ctx.takeScreenshot("elementals_fire_daggers_hud");
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		ctx.waitTicks(8);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		server.runOnServer(s -> {
+			if (com.elementals.fire.FireDaggers.count(player(s)) != 3) fail("A click didn't throw a dart: " + com.elementals.fire.FireDaggers.count(player(s)) + " left");
+			Cow cow = cowById(player(s), ids[0]);
+			if (cow == null || cow.getHealth() >= cow.getMaxHealth() || !cow.isOnFire()) fail("The fire dart missed the cow");
+			cow.discard();
+		});
+		ctx.getInput().lookAt(0, 0);
+		ctx.waitTicks(3);
+
+		// Dancing Dragon: the dragons rise, then lash the cow that comes close.
+		server.runCommand("elementals cast dancing_dragon @a");
+		ctx.waitTicks(15);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		ctx.takeScreenshot("elementals_dancing_dragon_rise");
+		ctx.waitTicks(25);
+		server.runOnServer(s -> ids[0] = cow(player(s).level(), start[0] + 3, start[1], start[2] + 4));
+		ctx.waitTicks(8);
+		ctx.takeScreenshot("elementals_dancing_dragon");
+		ctx.waitTicks(30);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		server.runOnServer(s -> {
+			Cow cow = cowById(player(s), ids[0]);
+			if (cow == null || cow.getHealth() >= cow.getMaxHealth() || !cow.isOnFire()) fail("The dragons didn't lash the cow");
+			cow.discard();
+			if (player(s).getHealth() < player(s).getMaxHealth()) fail("The dragons hurt you");
+			player(s).level().getEntitiesOfClass(com.elementals.entity.DancingDragonEntity.class, player(s).getBoundingBox().inflate(10)).forEach(net.minecraft.world.entity.Entity::discard);
+		});
+		ctx.waitTicks(70);
+	}
+
 	static void run(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
@@ -104,7 +182,7 @@ final class FireTests {
 		ctx.takeScreenshot("elementals_fire_flames");
 		server.runOnServer(s -> {
 			Cow cow = cowById(player(s), ids[0]);
-			if (cow == null || cow.getHealth() >= cow.getMaxHealth()) fail("Fire Blast didn't hit the cow");
+			if (cow == null || cow.getHealth() >= cow.getMaxHealth()) fail("Fire Blast didn't hit the cow: cow " + (cow == null ? "gone" : cow.position().subtract(player(s).position())) + ", player y " + (player(s).getY() - start[1]) + " look " + player(s).getXRot() + "/" + player(s).getYRot() + " fire " + player(s).getRemainingFireTicks() + " chi " + Chi.get(player(s)));
 			if (!cow.isOnFire()) fail("Fire Blast didn't set the cow on fire");
 			if (!GroundFlames.anyNear(player(s).level(), cow.position(), 2)) fail("No ground flames where Fire Blast landed");
 			cow.discard();
@@ -195,6 +273,8 @@ final class FireTests {
 		ctx.waitTicks(3);
 		ctx.takeScreenshot("elementals_fire_spill");
 		ctx.waitTicks(70);
+
+		books(ctx, sp, server, start);
 
 		// No fire underwater: no chi used.
 		float[] chi = new float[1];

@@ -92,16 +92,16 @@ Not in Phase 4: [[Flight]] and [[Spiritual Projection]] come in a later phase.
 
 ## Phase 5: Fire bending
 See [[Fire Bending]] and [[Fire Abilities]].
-Status: **docs done, to be built** (2026-12-04).
+Status: **built** (2026-12-05). Still to do: play-test fire by hand and tune the suggested numbers.
 
 1. **Docs:** write down all Phase 5 decisions. Done (the numbers and sequences are suggested starting values).
-2. **Fire base:** no source, no bending underwater, the strength by day (100%), night (80%), Nether (120%) and rain (50%) on damage and range.
-3. **Fire look:** everything voxels on the 1/8-block grid, and the [[Fire Bending#Ground flames|ground flames]] (voxels, set mobs on fire, blocks never burn).
-4. **Starter abilities:** [[Fire Blast]], [[Fire Stream]], [[Fire Arc]], [[Fire Jet]].
-5. **Book abilities:** [[Dancing Dragon]] (voxel dragons), [[Fire Daggers]] (4 darts, HUD icons near the crosshair), [[Fire Comet]], each with its own [[Skill Books|skill book]].
-6. **Wrong sequences:** the failure outcomes for fire (the ring of ground flames spill).
-7. **Walls vs fire:** Water and Earth Walls stop fire, fire melts the Ice Wall fast (see [[Fire Abilities#Fire and walls]]).
-8. **Fire tutorial** for the starter abilities in the [[Bending Basics]] book.
-9. **Automated tests** for the new parts, as their own part: `ELEMENTALS_TEST=fire`.
+2. **Fire base:** no source, no bending underwater, the strength by day (100%), night (80%), Nether (120%) and rain (50%) on damage and range. Built.
+3. **Fire look:** everything voxels on the 1/8-block grid, and the [[Fire Bending#Ground flames|ground flames]] (voxels, set mobs on fire, blocks never burn). Built.
+4. **Starter abilities:** [[Fire Blast]], [[Fire Stream]], [[Fire Arc]], [[Fire Jet]]. Built.
+5. **Book abilities:** [[Dancing Dragon]] (voxel dragons), [[Fire Daggers]] (4 darts, HUD icons near the crosshair), [[Fire Comet]], each with its own [[Skill Books|skill book]]. Built (books in Nether fortress and bastion chests).
+6. **Wrong sequences:** the failure outcomes for fire (the ring of ground flames spill). Built.
+7. **Walls vs fire:** Water and Earth Walls stop fire, fire melts the Ice Wall fast (see [[Fire Abilities#Fire and walls]]). Built.
+8. **Fire tutorial** for the starter abilities in the [[Bending Basics]] book. Built.
+9. **Automated tests** for the new parts, as their own part: `ELEMENTALS_TEST=fire`. Built, they pass.
 
 Not in Phase 5: [[Lightning Bending]] and [[Combustion Bending]] come in a later phase. Blue fire bending was removed (2026-12-04).

@@ -167,15 +167,18 @@ final class AirTests {
 
 		// Air Suction: pulls a dropped item to you.
 		int[] item = new int[1];
+		server.runOnServer(s -> player(s).teleportTo(start[0], start[1], start[2]));
+		ctx.waitTicks(10);
+		// 10 blocks in front of where you really stand (you may have drifted a little), aimed at its middle.
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.teleportTo(start[0], start[1], start[2]);
-			ItemEntity drop = new ItemEntity(p.level(), start[0], start[1] + 0.2, start[2] + 10, new ItemStack(Items.DIAMOND));
+			ItemEntity drop = new ItemEntity(p.level(), p.getX(), p.getY(), p.getZ() + 10, new ItemStack(Items.DIAMOND));
 			drop.setPickUpDelay(200);
+			drop.setDeltaMovement(0, 0, 0);
 			p.level().addFreshEntity(drop);
 			item[0] = drop.getId();
 		});
-		ctx.getInput().lookAt(0, 9);
+		ctx.getInput().lookAt(0, (float) Math.toDegrees(Math.atan((1.62 - 0.12) / 10)));
 		ctx.waitTicks(10);
 		server.runCommand("elementals cast air_suction @a");
 		ctx.waitTicks(12);
@@ -361,6 +364,9 @@ final class AirTests {
 		server.runOnServer(s -> {
 			if (player(s).isFallFlying()) fail("Glides with the staff in the offhand");
 			player(s).setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+			// Caught before the long fall (or later checks would find you dead).
+			player(s).teleportTo(start[0], start[1], start[2]);
+			player(s).resetFallDistance();
 		});
 		ctx.waitTicks(60);
 
@@ -371,6 +377,8 @@ final class AirTests {
 		glideFrom(ctx, server, start);
 		server.runOnServer(s -> {
 			if (player(s).isFallFlying()) fail("A non-airbender glides with the staff");
+			player(s).teleportTo(start[0], start[1], start[2]);
+			player(s).resetFallDistance();
 		});
 		ctx.waitTicks(60);
 		server.runOnServer(s -> {

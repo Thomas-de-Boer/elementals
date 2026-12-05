@@ -41,4 +41,4 @@ The style pages (water, earth or air) are added when the book is opened, dependi
 The text lives in the English language datagen (`EnglishLanguageProvider`), so it can be edited there.
 
 ## Later
-- **Style tutorial** for fire (the starter abilities [[Fire Blast]], [[Fire Stream]], [[Fire Arc]], [[Fire Jet]]), like the water, earth and air pages above. Built in Phase 5.
+- Firebenders get 3 fire pages too (built 2026-12-05): no fire underwater and the strength by time and place, the 4 starter abilities ([[Fire Blast]], [[Fire Stream]], [[Fire Arc]], [[Fire Jet]]), and where the books are (Nether fortresses, bastions).

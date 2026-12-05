@@ -44,8 +44,12 @@ public final class ModItems {
 	public static final SkillBookItem TORNADO_BOOK = skillBook(Abilities.TORNADO);
 	public static final SkillBookItem AIR_SUCTION_BOOK = skillBook(Abilities.AIR_SUCTION);
 	public static final SkillBookItem TORNADO_SHIELD_BOOK = skillBook(Abilities.TORNADO_SHIELD);
+	public static final SkillBookItem DANCING_DRAGON_BOOK = skillBook(Abilities.DANCING_DRAGON);
+	public static final SkillBookItem FIRE_DAGGERS_BOOK = skillBook(Abilities.FIRE_DAGGERS);
+	public static final SkillBookItem FIRE_COMET_BOOK = skillBook(Abilities.FIRE_COMET);
 	public static final List<SkillBookItem> SKILL_BOOKS = List.of(FREEZE_BOOK, ICE_WALL_BOOK, ICE_SPIKES_BOOK,
-			EARTH_ARMOR_BOOK, EARTH_TRAP_BOOK, TORNADO_BOOK, AIR_SUCTION_BOOK, TORNADO_SHIELD_BOOK);
+			EARTH_ARMOR_BOOK, EARTH_TRAP_BOOK, TORNADO_BOOK, AIR_SUCTION_BOOK, TORNADO_SHIELD_BOOK,
+			DANCING_DRAGON_BOOK, FIRE_DAGGERS_BOOK, FIRE_COMET_BOOK);
 
 	/** Number of pages in the Bending Basics book (book.elementals.bending_basics.page.1 ... N). */
 	public static final int BENDING_BASICS_PAGES = 8;
@@ -55,6 +59,8 @@ public final class ModItems {
 	public static final int BENDING_BASICS_EARTH_PAGES = 3;
 	/** Extra Bending Basics pages for airbenders (book.elementals.bending_basics.air.page.1 ... N). */
 	public static final int BENDING_BASICS_AIR_PAGES = 3;
+	/** Extra Bending Basics pages for firebenders (book.elementals.bending_basics.fire.page.1 ... N). */
+	public static final int BENDING_BASICS_FIRE_PAGES = 3;
 
 	/** Chance for each skill book to be in one of these vanilla chests. */
 	private static final float BOOK_CHANCE = 0.1f;
@@ -75,12 +81,21 @@ public final class ModItems {
 			BuiltInLootTables.DESERT_PYRAMID,
 			BuiltInLootTables.JUNGLE_TEMPLE);
 
+	/** Fire books: Nether fortresses and bastion remnants. */
+	private static final Set<ResourceKey<LootTable>> FIRE_BOOK_CHESTS = Set.of(
+			BuiltInLootTables.NETHER_BRIDGE,
+			BuiltInLootTables.BASTION_TREASURE,
+			BuiltInLootTables.BASTION_OTHER,
+			BuiltInLootTables.BASTION_BRIDGE,
+			BuiltInLootTables.BASTION_HOGLIN_STABLE);
+
 	/** The chests a book can be found in, by its style. */
 	private static Set<ResourceKey<LootTable>> bookChests(SkillBookItem book) {
 		return switch (book.ability().style()) {
 			case WATER -> WATER_BOOK_CHESTS;
 			case EARTH -> EARTH_BOOK_CHESTS;
 			case AIR -> AIR_BOOK_CHESTS;
+			case FIRE -> FIRE_BOOK_CHESTS;
 			default -> Set.of();
 		};
 	}

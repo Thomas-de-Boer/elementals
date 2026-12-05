@@ -111,10 +111,14 @@ public final class FireEffects {
 			}
 			f.draw(colors);
 		}
+		SEEN.clear();
 		for (Entity e : entities) {
 			if (e.position().distanceToSqr(cam) > range * range) continue;
 			if (e instanceof FireStreamEntity s) stream(s, partial);
+			else if (e instanceof com.elementals.entity.FireCometEntity c) comet(colors, c, partial);
+			else if (e instanceof com.elementals.entity.DancingDragonEntity d) dragons(colors, d, partial);
 		}
+		BODIES.keySet().retainAll(SEEN);
 	}
 
 	/** The colour of fire at a heat from 1 (fresh, hottest) to 0 (about to go out), with a little flicker. */
@@ -138,6 +142,117 @@ public final class FireEffects {
 		for (int i = 0; i < 14; i++) {
 			Vec3 v = look.scale(speed).add(jitter(FireStreamEntity.WIDEN * speed * 1.6));
 			FLAMES.add(new Flame(hands.add(jitter(FireStreamEntity.START_WIDTH)), v, life * (0.8 + RANDOM.nextDouble() * 0.3), 1, 0));
+		}
+	}
+
+	/** Fire Comet: a big flickering ball of fire with a long trail of flames and smoke. */
+	private static void comet(WaterVoxels[] colors, com.elementals.entity.FireCometEntity c, float partial) {
+		Vec3 at = c.getPosition(partial).add(0, com.elementals.entity.FireCometEntity.RADIUS, 0);
+		double r = com.elementals.entity.FireCometEntity.RADIUS;
+		for (double x = -r; x <= r; x += WaterLook.CUBE) {
+			for (double y = -r; y <= r; y += WaterLook.CUBE) {
+				for (double z = -r; z <= r; z += WaterLook.CUBE) {
+					double d = Math.sqrt(x * x + y * y + z * z) / r;
+					if (d > 1 || (d > 0.8 && RANDOM.nextDouble() < 0.35)) continue;
+					// Only the shell and a few inner cubes: the inside can't be seen anyway.
+					if (d < 0.7 && RANDOM.nextDouble() < 0.9) continue;
+					colors[heatColor(1.05 - d * 0.75)].addAt(at.x + x, at.y + y, at.z + z);
+				}
+			}
+		}
+		Vec3 back = c.getDeltaMovement().lengthSqr() < 1.0E-6 ? Vec3.ZERO : c.getDeltaMovement().normalize().scale(-3);
+		for (int i = 0; i < 8; i++) {
+			FLAMES.add(new Flame(at.add(jitter(r * 1.6)), back.add(jitter(1.5)), 0.4 + RANDOM.nextDouble() * 0.4, 0.95, 0));
+		}
+		if (RANDOM.nextDouble() < 0.5) FLAMES.add(new Flame(at.add(back.scale(0.3)).add(jitter(r)), new Vec3(0, 1, 0).add(jitter(0.6)), 1.2, 0.3, -1));
+	}
+
+	/** The dragons' bodies: the path each head took, newest first. Keyed by entity id * 2 + dragon. */
+	private static final java.util.Map<Integer, java.util.ArrayDeque<Vec3>> BODIES = new java.util.HashMap<>();
+	private static final java.util.Set<Integer> SEEN = new java.util.HashSet<>();
+	/** How long a dragon's body is, in blocks. */
+	private static final double BODY_LENGTH = 3.4;
+
+	/**
+	 * Dancing Dragon: long snaking bodies of fire following their heads (one red-orange, one yellow-gold), spiraling up
+	 * out of the owner's hands, then circling them; a lash darts the head out to the target and back.
+	 */
+	private static void dragons(WaterVoxels[] colors, com.elementals.entity.DancingDragonEntity d, float partial) {
+		Entity owner = level.getEntity(d.ownerId());
+		if (owner == null) return;
+		double age = d.tickCount + partial;
+		double fade = Math.clamp((d.life() - age) / 10.0, 0, 1);
+		Vec3 base = owner.getPosition(partial);
+		for (int i = 0; i < d.dragons(); i++) {
+			Vec3 head = com.elementals.entity.DancingDragonEntity.headPosition(base, owner.getYRot(), i, age);
+			int target = d.target(i);
+			if (target >= 0) {
+				Entity prey = level.getEntity(target);
+				double k = (age - d.lashStart(i)) / com.elementals.entity.DancingDragonEntity.LASH_TICKS;
+				if (prey != null && k >= 0 && k <= 1) head = head.lerp(prey.getBoundingBox().getCenter(), Math.sin(Math.PI * k));
+			}
+			int key = d.getId() * 2 + i;
+			SEEN.add(key);
+			java.util.ArrayDeque<Vec3> body = BODIES.computeIfAbsent(key, k -> new java.util.ArrayDeque<>());
+			if (body.isEmpty() || body.peekFirst().distanceToSqr(head) > 0.0025) body.addFirst(head);
+			// Keep only the last few blocks of the path.
+			double length = 0;
+			Vec3 prev = null;
+			java.util.Iterator<Vec3> it = body.iterator();
+			while (it.hasNext()) {
+				Vec3 p = it.next();
+				if (prev != null) length += p.distanceTo(prev);
+				if (length > BODY_LENGTH) it.remove();
+				prev = p;
+			}
+			int inner = i == 0 ? ORANGE : CORE, outer = i == 0 ? RED : YELLOW;
+			// The body: a tube getting thinner towards the tail.
+			double along = 0;
+			prev = null;
+			for (Vec3 p : body) {
+				if (prev != null) {
+					double seg = p.distanceTo(prev);
+					for (double s = 0; s < seg; s += WaterLook.CUBE) {
+						double k = (along + s) / BODY_LENGTH;
+						double r = (0.2 - 0.14 * k) * fade;
+						ball(colors, prev.lerp(p, s / seg), r, inner, outer);
+					}
+					along += seg;
+				}
+				prev = p;
+			}
+			// The head: bigger, with two horns pointing back.
+			ball(colors, head, 0.28 * fade, inner, outer);
+			Vec3 dir = body.size() > 2 ? head.subtract(body.stream().skip(2).findFirst().get()).normalize() : new Vec3(0, 1, 0);
+			for (int h = -1; h <= 1; h += 2) {
+				Vec3 side = dir.cross(new Vec3(0, 1, 0));
+				side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
+				for (int c = 1; c <= 3; c++) {
+					Vec3 horn = head.add(side.scale(h * 0.12)).add(0, 0.2 + c * 0.06, 0).subtract(dir.scale(c * 0.08));
+					colors[outer].addAt(horn.x, horn.y, horn.z);
+				}
+			}
+			if (RANDOM.nextDouble() < 0.5 && body.size() > 3) {
+				Vec3 p = body.stream().skip(RANDOM.nextInt(body.size())).findFirst().get();
+				FLAMES.add(new Flame(p.add(jitter(0.2)), new Vec3(0, 0.8, 0).add(jitter(0.8)), 0.3, 0.8, 0));
+			}
+		}
+	}
+
+	/** A small ball of fire: {@code inner} colour in the middle, {@code outer} at the edge. */
+	private static void ball(WaterVoxels[] colors, Vec3 at, double r, int inner, int outer) {
+		if (r < WaterLook.CUBE * 0.5) {
+			colors[outer].addAt(at.x, at.y, at.z);
+			return;
+		}
+		for (double x = -r; x <= r; x += WaterLook.CUBE) {
+			for (double y = -r; y <= r; y += WaterLook.CUBE) {
+				for (double z = -r; z <= r; z += WaterLook.CUBE) {
+					double d = (x * x + y * y + z * z) / (r * r);
+					if (d > 1) continue;
+					colors[d < 0.35 ? inner : outer].addAt(at.x + x, at.y + y, at.z + z);
+				}
+			}
 		}
 	}
 
