@@ -17,6 +17,10 @@ public final class VoxelStats {
 	private static int lightChanges, lightPerSecond;
 	private static long secondStart = System.nanoTime();
 	private static double peakWindow;
+	/** Frames drawn so far (for tests). */
+	private static int frames;
+	/** The most cubes and faces in one frame since {@link #resetWorstFrame} (for tests). */
+	private static int peakCells, peakQuads;
 	/** Time between frames: the longest in the last second, and the longest since {@link #resetWorstFrame}. */
 	private static long lastFrame;
 	private static double worstFrameWindow, worstFrameMs, worstSinceReset;
@@ -45,7 +49,10 @@ public final class VoxelStats {
 	}
 
 	static void frame(int frameQuads, long nanos) {
+		frames++;
 		quads = frameQuads;
+		peakCells = Math.max(peakCells, waterCells + earthCells + airCells + fireCells);
+		peakQuads = Math.max(peakQuads, frameQuads);
 		double ms = nanos / 1.0E6;
 		buildMs = buildMs * 0.9 + ms * 0.1;
 		peakWindow = Math.max(peakWindow, ms);
@@ -67,11 +74,23 @@ public final class VoxelStats {
 		}
 	}
 
+	/** Frames drawn so far (for tests: frames over a time is the frame rate). */
+	public static int frames() {
+		return frames;
+	}
+
 	/** The longest time between two frames since the last call (ms), for tests. */
 	public static double resetWorstFrame() {
 		double w = worstSinceReset;
 		worstSinceReset = 0;
+		peakCells = 0;
+		peakQuads = 0;
 		return w;
+	}
+
+	/** The most cubes and faces in a frame since {@link #resetWorstFrame}, for tests. */
+	public static String peaks() {
+		return String.format("peak cubes %d, peak faces %d", peakCells, peakQuads);
 	}
 
 	/** The numbers on one line (for logs and tests). */

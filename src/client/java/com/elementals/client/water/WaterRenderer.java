@@ -140,6 +140,7 @@ public final class WaterRenderer {
 		BlockPos origin = BlockPos.containing(cam);
 
 		WaterVoxels.frame(level);
+		VoxelLod.frame(cam);
 		LIGHT.clear();
 		WATER_TINT.clear();
 		GRASS_TINT.clear();

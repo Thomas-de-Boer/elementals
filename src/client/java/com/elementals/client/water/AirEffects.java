@@ -64,14 +64,14 @@ public final class AirEffects {
 				int count = Math.max(16, (int) (d.length() * 7));
 				for (int i = 0; i < count; i++) {
 					Vec3 v = d.scale(1 / travel).add(jitter(0.8));
-					WISPS.add(new Wisp(from.add(jitter(0.3)), v, travel + 0.2, RANDOM.nextDouble() * 0.12, 6, true, true));
+					addWisp(new Wisp(from.add(jitter(0.3)), v, travel + 0.2, RANDOM.nextDouble() * 0.12, 6, true, true));
 				}
 			}
 			case SWIPE -> EFFECTS.add(new Crescent(now, from, to.normalize(), fx.extra()));
 			case RING -> ring(from, fx.extra(), 0.45, true);
 			case PUFF -> {
 				for (int i = 0; i < (int) fx.extra(); i++) {
-					WISPS.add(new Wisp(from.add(jitter(0.3)), jitter(3.5), 0.45 + RANDOM.nextDouble() * 0.3, 0, 3, true, false));
+					addWisp(new Wisp(from.add(jitter(0.3)), jitter(3.5), 0.45 + RANDOM.nextDouble() * 0.3, 0, 3, true, false));
 				}
 			}
 			case BALL -> EFFECTS.add(new Ball(now, from, to, Math.max(0.1, fx.extra())));
@@ -87,7 +87,7 @@ public final class AirEffects {
 		for (int i = 0; i < count; i++) {
 			double a = Math.PI * 2 * i / count + RANDOM.nextDouble() * 0.15;
 			Vec3 v = new Vec3(Math.cos(a), 0.1 + RANDOM.nextDouble() * 0.15, Math.sin(a)).scale(radius / seconds);
-			WISPS.add(new Wisp(at.add(Math.cos(a) * 0.3, RANDOM.nextDouble() * 0.25, Math.sin(a) * 0.3), v, seconds + 0.1, 0, 6, true, dust));
+			addWisp(new Wisp(at.add(Math.cos(a) * 0.3, RANDOM.nextDouble() * 0.25, Math.sin(a) * 0.3), v, seconds + 0.1, 0, 6, true, dust));
 		}
 	}
 
@@ -96,7 +96,7 @@ public final class AirEffects {
 		ring(at, radius * 1.8, 0.3, false);
 		for (int i = 0; i < (int) (radius * 30); i++) {
 			Vec3 dir = jitter(2).normalize();
-			WISPS.add(new Wisp(at.add(dir.scale(0.2)), dir.scale(radius * 5), 0.3 + RANDOM.nextDouble() * 0.15, 0, 4, true, false));
+			addWisp(new Wisp(at.add(dir.scale(0.2)), dir.scale(radius * 5), 0.3 + RANDOM.nextDouble() * 0.15, 0, 4, true, false));
 		}
 	}
 
@@ -296,7 +296,7 @@ public final class AirEffects {
 			// The trail: wisps left behind, drifting back.
 			for (int i = 0; i < 6; i++) {
 				Vec3 v = dir.scale(-2).add(jitter(1.2));
-				WISPS.add(new Wisp(at.add(jitter(RADIUS * 1.6)), v, 0.35 + RANDOM.nextDouble() * 0.2, 0, 5, true, true));
+				addWisp(new Wisp(at.add(jitter(RADIUS * 1.6)), v, 0.35 + RANDOM.nextDouble() * 0.2, 0, 5, true, true));
 			}
 			return true;
 		}
@@ -385,7 +385,7 @@ public final class AirEffects {
 			Vec3 back = move.lengthSqr() < 1.0E-4 ? Vec3.ZERO : move.normalize().scale(-0.9);
 			for (int i = 0; i < 2; i++) {
 				Vec3 p = at.add(back).add((RANDOM.nextDouble() - 0.5) * 0.7, 0.3 + RANDOM.nextDouble() * 1.2, (RANDOM.nextDouble() - 0.5) * 0.7);
-				WISPS.add(new Wisp(p, move.scale(-0.1).add(jitter(0.3)), 0.25, 0, 4, true, false));
+				addWisp(new Wisp(p, move.scale(-0.1).add(jitter(0.3)), 0.25, 0, 4, true, false));
 			}
 			return true;
 		}
@@ -441,6 +441,11 @@ public final class AirEffects {
 	}
 
 	/** One wisp: a streak of cubes trailing behind where it moves, slowing down and fading out. */
+	/** Adds a wisp, fewer far from the camera (see VoxelLod). */
+	private static void addWisp(Wisp w) {
+		if (VoxelLod.keep(w.x, w.y, w.z)) WISPS.add(w);
+	}
+
 	private static final class Wisp {
 		double x, y, z, vx, vy, vz, age, delay;
 		final double life;

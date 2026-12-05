@@ -144,9 +144,22 @@ public final class WaterVoxels {
 		return (cell + 0.5) * S;
 	}
 
-	/** The cell containing a point. */
+	/** Set while a far shape is built (see VoxelLod#coarse): {@link #addAt} adds 2 by 2 by 2 blocks of cubes. */
+	static boolean coarse;
+
+	/** The cell containing a point (while {@link #coarse}: the 2 by 2 by 2 block of cells containing it). */
 	public void addAt(double x, double y, double z) {
-		addCell(cell(x), cell(y), cell(z));
+		int cx = cell(x), cy = cell(y), cz = cell(z);
+		if (!coarse) {
+			addCell(cx, cy, cz);
+			return;
+		}
+		cx &= ~1;
+		cy &= ~1;
+		cz &= ~1;
+		// All 8 lie in one block (blocks are 8 cells wide): one look at whether it is solid.
+		if (solid(Math.floorDiv(cx, N), Math.floorDiv(cy, N), Math.floorDiv(cz, N))) return;
+		for (int i = 0; i < 8; i++) addCell(cx + (i & 1), cy + (i >> 1 & 1), cz + (i >> 2 & 1));
 	}
 
 	/** Cells within {@code r} of a point. With {@code wobble} the surface ripples over time {@code t} (seconds). */

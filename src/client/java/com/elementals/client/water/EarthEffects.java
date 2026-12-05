@@ -89,7 +89,7 @@ public final class EarthEffects {
 
 	/** A loose piece falling from a shape (a wall or pillar crumbling), started by the renderer. */
 	public static void piece(BlockState block, double x, double y, double z, double vx, double vy, double vz, double life) {
-		PIECES.add(new Piece(block, x, y, z, vx, vy, vz, life, 1));
+		if (VoxelLod.keep(x, y, z)) PIECES.add(new Piece(block, x, y, z, vx, vy, vz, life, 1));
 	}
 
 	/** Steps the effects and adds their cubes, each to the voxel set of its block. */

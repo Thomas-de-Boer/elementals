@@ -80,7 +80,7 @@ public final class WaterEffects {
 	public static void splash(Vec3 at, int count, double spread) {
 		for (int i = 0; i < count; i++) {
 			double a = RANDOM.nextDouble() * Math.PI * 2, sp = (0.5 + RANDOM.nextDouble()) * spread;
-			DROPS.add(new Drop(at.x, at.y, at.z, Math.cos(a) * sp, 2 + RANDOM.nextDouble() * 4, Math.sin(a) * sp,
+			addDrop(DROPS, new Drop(at.x, at.y, at.z, Math.cos(a) * sp, 2 + RANDOM.nextDouble() * 4, Math.sin(a) * sp,
 					0.45 + RANDOM.nextDouble() * 0.5));
 		}
 	}
@@ -89,33 +89,33 @@ public final class WaterEffects {
 	public static void iceChips(Vec3 at, int count) {
 		for (int i = 0; i < count; i++) {
 			double a = RANDOM.nextDouble() * Math.PI * 2, sp = 0.5 + RANDOM.nextDouble() * 1.5;
-			ICE_DROPS.add(new Drop(at.x, at.y, at.z, Math.cos(a) * sp, 1 + RANDOM.nextDouble() * 3, Math.sin(a) * sp,
+			addDrop(ICE_DROPS, new Drop(at.x, at.y, at.z, Math.cos(a) * sp, 1 + RANDOM.nextDouble() * 3, Math.sin(a) * sp,
 					0.6 + RANDOM.nextDouble() * 0.6));
 		}
 	}
 
 	/** A falling ice cube (for a shattering wall), starting at a point with a velocity. */
 	public static void iceCube(Vec3 at, double vx, double vy, double vz, double life) {
-		ICE_DROPS.add(new Drop(at.x, at.y, at.z, vx, vy, vz, life));
+		addDrop(ICE_DROPS, new Drop(at.x, at.y, at.z, vx, vy, vz, life));
 	}
 
 	/** Loose cubes thrown up and back (direction dx, dz), like water splashing against a block. */
 	public static void splashBack(Vec3 at, double dx, double dz, int count) {
 		for (int i = 0; i < count; i++) {
 			double sp = 1 + RANDOM.nextDouble() * 1.5, side = (RANDOM.nextDouble() - 0.5) * 0.8;
-			DROPS.add(new Drop(at.x, at.y, at.z, (dx - dz * side) * sp, 2.5 + RANDOM.nextDouble() * 2, (dz + dx * side) * sp,
+			addDrop(DROPS, new Drop(at.x, at.y, at.z, (dx - dz * side) * sp, 2.5 + RANDOM.nextDouble() * 2, (dz + dx * side) * sp,
 					0.4 + RANDOM.nextDouble() * 0.4));
 		}
 	}
 
 	/** One drop of water falling from a point (melting ice). */
 	public static void dripAt(Vec3 at) {
-		DROPS.add(new Drop(at.x, at.y, at.z, 0, -0.5, 0, 0.6 + RANDOM.nextDouble() * 0.4));
+		addDrop(DROPS, new Drop(at.x, at.y, at.z, 0, -0.5, 0, 0.6 + RANDOM.nextDouble() * 0.4));
 	}
 
 	private static void drip(Vec3 at) {
 		for (int i = 0; i < 6; i++) {
-			DROPS.add(new Drop(at.x + (RANDOM.nextDouble() - 0.5) * 0.3, at.y, at.z + (RANDOM.nextDouble() - 0.5) * 0.3,
+			addDrop(DROPS, new Drop(at.x + (RANDOM.nextDouble() - 0.5) * 0.3, at.y, at.z + (RANDOM.nextDouble() - 0.5) * 0.3,
 					0, -RANDOM.nextDouble(), 0, 0.5 + RANDOM.nextDouble() * 0.4));
 		}
 	}
@@ -506,6 +506,11 @@ public final class WaterEffects {
 	}
 
 	/** One loose cube with gravity. Stops on solid ground and disappears after a moment. */
+	/** Adds a drop, fewer far from the camera (see VoxelLod). */
+	private static void addDrop(List<Drop> list, Drop d) {
+		if (VoxelLod.keep(d.x, d.y, d.z)) list.add(d);
+	}
+
 	private static final class Drop {
 		double x, y, z, vx, vy, vz, life;
 

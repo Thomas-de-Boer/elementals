@@ -42,9 +42,13 @@ public final class FireEffects {
 	 * Loose flames and billows are left out of a frame once this many cubes are on screen (all bending together), so a
 	 * lot of fire at once costs frame rate gently instead of sharply. They keep moving; they just aren't drawn.
 	 */
-	private static final int LOOSE_BUDGET = 90_000;
-	/** Billows farther than this from the camera: only every other one is drawn (they look much the same from there). */
-	private static final double FAR = 40;
+	private static final int LOOSE_BUDGET = 40_000;
+	/**
+	 * Time for drawing the loose billows in one frame: the nearest are drawn first, and once this is spent the rest
+	 * are left out of that frame (they keep moving). Keeps a big fight from freezing a frame.
+	 */
+	private static final long BILLOW_NANOS = 2_000_000;
+	private static final List<Billow> DRAW_ORDER = new ArrayList<>();
 	private static final double CUBE = WaterLook.CUBE;
 
 	private static final RandomSource RANDOM = RandomSource.create();
@@ -83,13 +87,13 @@ public final class FireEffects {
 			case JET -> EFFECTS.add(new Jet(now, fx.a(), fx.extra()));
 			case SMOKE -> {
 				for (int i = 0; i < (int) fx.extra(); i++) {
-					FLAMES.add(new Flame(from.add(jitter(0.4)), new Vec3(0, 1.2, 0).add(jitter(0.8)), 0.8 + RANDOM.nextDouble() * 0.6, 0, -1));
+					addFlame(new Flame(from.add(jitter(0.4)), new Vec3(0, 1.2, 0).add(jitter(0.8)), 0.8 + RANDOM.nextDouble() * 0.6, 0, -1));
 				}
 			}
 			case SPARKS -> sparks(from, (int) fx.extra());
 			case STEAM -> {
 				for (int i = 0; i < (int) fx.extra(); i++) {
-					FLAMES.add(new Flame(from.add(jitter(0.6)), new Vec3(0, 1.5, 0).add(jitter(1)), 0.7 + RANDOM.nextDouble() * 0.5, 0, -2));
+					addFlame(new Flame(from.add(jitter(0.6)), new Vec3(0, 1.5, 0).add(jitter(1)), 0.7 + RANDOM.nextDouble() * 0.5, 0, -2));
 				}
 			}
 			case DART -> EFFECTS.add(new Dart(now, from, to, Math.max(0.05, fx.extra())));
@@ -98,7 +102,7 @@ public final class FireEffects {
 				// A flick of fire up out of the hand, and sparks.
 				sparks(from, 10);
 				for (int i = 0; i < 6; i++) {
-					FLAMES.add(new Flame(from.add(jitter(0.12)), new Vec3(0, 2.2, 0).add(jitter(1.2)), 0.2 + RANDOM.nextDouble() * 0.12, 1, 0));
+					addFlame(new Flame(from.add(jitter(0.12)), new Vec3(0, 2.2, 0).add(jitter(1.2)), 0.2 + RANDOM.nextDouble() * 0.12, 1, 0));
 				}
 				EFFECTS.add(new Flash(now, from, 9, 0.2));
 			}
@@ -113,7 +117,7 @@ public final class FireEffects {
 
 	private static void sparks(Vec3 at, int count) {
 		for (int i = 0; i < count; i++) {
-			FLAMES.add(new Flame(at.add(jitter(0.2)), jitter(3).add(0, 1, 0), 0.25 + RANDOM.nextDouble() * 0.2, 1, 0));
+			addFlame(new Flame(at.add(jitter(0.2)), jitter(3).add(0, 1, 0), 0.25 + RANDOM.nextDouble() * 0.2, 1, 0));
 		}
 	}
 
@@ -123,7 +127,7 @@ public final class FireEffects {
 		for (int i = 0; i < n; i++) {
 			Vec3 dir = jitter(2).normalize();
 			double life = 0.3 + RANDOM.nextDouble() * 0.25;
-			FLAMES.add(new Flame(at.add(dir.scale(0.15)), dir.scale(radius / life).add(0, 0.8, 0), life, 1, 0));
+			addFlame(new Flame(at.add(dir.scale(0.15)), dir.scale(radius / life).add(0, 0.8, 0), life, 1, 0));
 		}
 	}
 
@@ -134,15 +138,15 @@ public final class FireEffects {
 		for (int i = 0; i < billows; i++) {
 			Vec3 dir = jitter(2).normalize();
 			double life = 0.45 + RANDOM.nextDouble() * 0.35;
-			BILLOWS.add(new Billow(at.add(dir.scale(r * 0.2)), dir.scale(r * 1.6).add(0, r * 0.5, 0), life,
+			addBillow(new Billow(at.add(dir.scale(r * 0.2)), dir.scale(r * 1.6).add(0, r * 0.5, 0), life,
 					Math.min(0.5, Math.max(0.12, r * 0.25)), Math.min(1.1, Math.max(0.25, r * 0.5)), 1.05, 0.35));
 		}
 		for (int i = 0; i < r * 30; i++) {
 			Vec3 up = new Vec3((RANDOM.nextDouble() - 0.5) * r * 0.6, 2 + RANDOM.nextDouble() * r * 1.5, (RANDOM.nextDouble() - 0.5) * r * 0.6);
-			FLAMES.add(new Flame(at.add(jitter(r * 0.5)), up, 0.6 + RANDOM.nextDouble() * 0.6, 1, 0));
+			addFlame(new Flame(at.add(jitter(r * 0.5)), up, 0.6 + RANDOM.nextDouble() * 0.6, 1, 0));
 		}
 		for (int i = 0; i < r * 20; i++) {
-			FLAMES.add(new Flame(at.add(jitter(r)), new Vec3(0, 1.5, 0).add(jitter(1.5)), 1.2 + RANDOM.nextDouble(), 0.3, -1));
+			addFlame(new Flame(at.add(jitter(r)), new Vec3(0, 1.5, 0).add(jitter(1.5)), 1.2 + RANDOM.nextDouble(), 0.3, -1));
 		}
 		for (int i = 0; i < r * 6; i++) shimmer(at.add(jitter(r)), r * 0.5);
 		EFFECTS.add(new Flash(now, at, 15, 0.45));
@@ -154,16 +158,16 @@ public final class FireEffects {
 		double dt = Double.isNaN(lastNow) ? 0 : Math.max(0, Math.min(0.1, now - lastNow));
 		lastNow = now;
 		EFFECTS.removeIf(e -> !e.draw(colors, now, partial, dt));
-		Iterator<Billow> bi = BILLOWS.iterator();
-		while (bi.hasNext()) {
-			Billow b = bi.next();
-			if (!b.step(dt)) {
-				bi.remove();
-				continue;
-			}
-			if (WaterVoxels.frameCells() >= LOOSE_BUDGET) continue;
-			double far = (b.x - cam.x) * (b.x - cam.x) + (b.y - cam.y) * (b.y - cam.y) + (b.z - cam.z) * (b.z - cam.z);
-			if (far > FAR * FAR && b.seed < 50) continue;
+		BILLOWS.removeIf(b -> !b.step(dt));
+		DRAW_ORDER.clear();
+		for (Billow b : BILLOWS) {
+			b.camDist = (b.x - cam.x) * (b.x - cam.x) + (b.y - cam.y) * (b.y - cam.y) + (b.z - cam.z) * (b.z - cam.z);
+			DRAW_ORDER.add(b);
+		}
+		DRAW_ORDER.sort((a, b) -> Double.compare(a.camDist, b.camDist));
+		long billowStart = System.nanoTime();
+		for (Billow b : DRAW_ORDER) {
+			if (WaterVoxels.frameCells() >= LOOSE_BUDGET || System.nanoTime() - billowStart > BILLOW_NANOS) break;
 			b.draw(colors);
 		}
 		Iterator<Flame> it = FLAMES.iterator();
@@ -204,9 +208,19 @@ public final class FireEffects {
 		return whole + (RANDOM.nextDouble() < n - whole ? 1 : 0);
 	}
 
+	/** Adds a billow, fewer far from the camera (see VoxelLod). */
+	private static void addBillow(Billow b) {
+		if (VoxelLod.keep(b.x, b.y, b.z)) BILLOWS.add(b);
+	}
+
+	/** Adds a flame, fewer far from the camera (see VoxelLod). */
+	private static void addFlame(Flame f) {
+		if (VoxelLod.keep(f.x, f.y, f.z)) FLAMES.add(f);
+	}
+
 	/** A faint wisp of heat shimmer rising above fire. */
 	private static void shimmer(Vec3 at, double spread) {
-		FLAMES.add(new Flame(at.add(jitter(spread)), new Vec3(0, 0.7, 0).add(jitter(0.3)), 0.6 + RANDOM.nextDouble() * 0.5, 0, -3));
+		addFlame(new Flame(at.add(jitter(spread)), new Vec3(0, 0.7, 0).add(jitter(0.3)), 0.6 + RANDOM.nextDouble() * 0.5, 0, -3));
 	}
 
 	// ---- shapes: tongues (still fire) and billows (thrown fire) ----
@@ -251,8 +265,10 @@ public final class FireEffects {
 			out.at(c.x, c.y, c.z, 0, 0);
 			return;
 		}
+		// Far away: built from 2 by 2 by 2 blocks of cubes (see VoxelLod).
+		int step = VoxelLod.coarse(c.x, c.y, c.z) ? 2 : 1;
 		boolean moving = dir != Vec3.ZERO;
-		double thick = CUBE * 1.6;
+		double thick = CUBE * 1.6 * step;
 		double curl = moving ? r * 0.35 : 0;
 		double reach = r * (1 + churn) + CUBE + curl;
 		double inner = Math.max(0, r * (1 - churn) - thick - curl);
@@ -261,15 +277,18 @@ public final class FireEffects {
 		double shellMin = Math.max(0, r * (1 - churn) - thick), shellMax = r * (1 + churn);
 		double shellMin2 = shellMin * shellMin, shellMax2 = shellMax * shellMax;
 		double cr = Math.cos(-roll), sr = Math.sin(-roll);
-		int x0 = WaterVoxels.cell(c.x - reach), x1 = WaterVoxels.cell(c.x + reach);
-		int y0 = WaterVoxels.cell(c.y - reach), y1 = WaterVoxels.cell(c.y + reach);
-		int z0 = WaterVoxels.cell(c.z - reach), z1 = WaterVoxels.cell(c.z + reach);
-		for (int ix = x0; ix <= x1; ix++) {
-			double qx0 = WaterVoxels.center(ix) - c.x;
-			for (int iy = y0; iy <= y1; iy++) {
-				double qy0 = WaterVoxels.center(iy) - c.y;
-				for (int iz = z0; iz <= z1; iz++) {
-					double qz0 = WaterVoxels.center(iz) - c.z;
+		int x0 = WaterVoxels.cell(c.x - reach) & -step, x1 = WaterVoxels.cell(c.x + reach);
+		int y0 = WaterVoxels.cell(c.y - reach) & -step, y1 = WaterVoxels.cell(c.y + reach);
+		int z0 = WaterVoxels.cell(c.z - reach) & -step, z1 = WaterVoxels.cell(c.z + reach);
+		// The middle of a cell (or of a 2 by 2 by 2 block of them).
+		double half = step * 0.5 * CUBE;
+		WaterVoxels.coarse = step == 2;
+		for (int ix = x0; ix <= x1; ix += step) {
+			double qx0 = ix * CUBE + half - c.x;
+			for (int iy = y0; iy <= y1; iy += step) {
+				double qy0 = iy * CUBE + half - c.y;
+				for (int iz = z0; iz <= z1; iz += step) {
+					double qz0 = iz * CUBE + half - c.z;
 					double d2 = qx0 * qx0 + qy0 * qy0 + qz0 * qz0;
 					if (d2 > reach * reach || d2 < inner * inner || d2 < 1.0E-8) continue;
 					double qx = qx0, qy = qy0, qz = qz0, side = 0;
@@ -297,10 +316,11 @@ public final class FireEffects {
 					double lump = 0.6 * Math.sin(mx * 3.1 + seed) * Math.cos(my * 3.7 - seed * 0.7) + 0.4 * Math.sin(mz * 5.3 + my * 2.1 + seed * 1.3);
 					double rr = r * (1 + churn * lump);
 					if (d > rr || d < rr - thick) continue;
-					out.at(WaterVoxels.center(ix), WaterVoxels.center(iy), WaterVoxels.center(iz), side, lump);
+					out.at(ix * CUBE + half, iy * CUBE + half, iz * CUBE + half, side, lump);
 				}
 			}
 		}
+		WaterVoxels.coarse = false;
 	}
 
 	private interface ShellPoint {
@@ -318,15 +338,15 @@ public final class FireEffects {
 		double tipWidth = FireStreamEntity.START_WIDTH + FireStreamEntity.WIDEN * reach;
 		for (int i = count(80, dt); i > 0; i--) {
 			Vec3 v = look.scale(speed).add(jitter(FireStreamEntity.WIDEN * speed * 1.4));
-			BILLOWS.add(new Billow(hands.add(jitter(FireStreamEntity.START_WIDTH * 0.6)), v, life * (0.8 + RANDOM.nextDouble() * 0.3),
+			addBillow(new Billow(hands.add(jitter(FireStreamEntity.START_WIDTH * 0.6)), v, life * (0.8 + RANDOM.nextDouble() * 0.3),
 					0.08, tipWidth * 0.55, 1.05, 0.5));
 		}
 		for (int i = count(40, dt); i > 0; i--) {
-			FLAMES.add(new Flame(hands.add(jitter(0.15)), look.scale(speed * 1.2).add(jitter(4)), life * 0.6, 1, 0));
+			addFlame(new Flame(hands.add(jitter(0.15)), look.scale(speed * 1.2).add(jitter(4)), life * 0.6, 1, 0));
 		}
 		Vec3 tip = hands.add(look.scale(reach));
 		for (int i = count(8, dt); i > 0; i--) {
-			FLAMES.add(new Flame(tip.add(jitter(tipWidth)), new Vec3(0, 1.4, 0).add(jitter(0.6)), 0.9 + RANDOM.nextDouble() * 0.5, 0.25, -1));
+			addFlame(new Flame(tip.add(jitter(tipWidth)), new Vec3(0, 1.4, 0).add(jitter(0.6)), 0.9 + RANDOM.nextDouble() * 0.5, 0.25, -1));
 		}
 		for (int i = count(6, dt); i > 0; i--) shimmer(hands.add(look.scale(reach * RANDOM.nextDouble())).add(0, 0.5, 0), 0.4);
 		FireLight.request(hands.add(look.scale(reach * 0.4)), 12);
@@ -345,10 +365,10 @@ public final class FireEffects {
 		billowShell(at, r, axis, now * 5, Vec3.ZERO, 0.15, c.getId(), (x, y, z, side, lump) -> colors[heatColor(0.74 + 0.3 * lump)].addAt(x, y, z));
 		Vec3 back = dir.scale(-2.5);
 		for (int i = count(55, dt); i > 0; i--) {
-			BILLOWS.add(new Billow(at.add(jitter(r * 1.2)), back.add(jitter(1.2)), 0.45 + RANDOM.nextDouble() * 0.4, 0.3, 0.6, 0.95, 0.6));
+			addBillow(new Billow(at.add(jitter(r * 1.2)), back.add(jitter(1.2)), 0.45 + RANDOM.nextDouble() * 0.4, 0.3, 0.6, 0.95, 0.6));
 		}
 		for (int i = count(25, dt); i > 0; i--) {
-			FLAMES.add(new Flame(at.add(back.scale(0.4)).add(jitter(r)), new Vec3(0, 1, 0).add(jitter(0.6)), 1.4, 0.3, -1));
+			addFlame(new Flame(at.add(back.scale(0.4)).add(jitter(r)), new Vec3(0, 1, 0).add(jitter(0.6)), 1.4, 0.3, -1));
 		}
 		for (int i = count(10, dt); i > 0; i--) shimmer(at.add(0, r, 0), r);
 		FireLight.request(at, 15);
@@ -434,7 +454,7 @@ public final class FireEffects {
 			}
 			if (RANDOM.nextDouble() < 0.5 * size && body.size() > 3) {
 				Vec3 p = body.stream().skip(RANDOM.nextInt(body.size())).findFirst().get();
-				FLAMES.add(new Flame(p.add(jitter(0.2 * size)), new Vec3(0, 0.8, 0).add(jitter(0.8)), 0.3, 0.8, 0));
+				addFlame(new Flame(p.add(jitter(0.2 * size)), new Vec3(0, 0.8, 0).add(jitter(0.8)), 0.3, 0.8, 0));
 			}
 			FireLight.request(head, 13);
 		}
@@ -514,10 +534,10 @@ public final class FireEffects {
 				Vec3 out = j.subtract(dir.scale(j.dot(dir)));
 				out = out.lengthSqr() < 1.0E-4 ? axis : out.normalize();
 				Vec3 v = dir.scale(dist / travel * 0.12).add(out.scale(w * 1.1));
-				BILLOWS.add(new Billow(at.add(jitter(w * 0.35)), v, 0.3 + RANDOM.nextDouble() * 0.2, w * 0.2, w * 0.55, 1, 0.4));
+				addBillow(new Billow(at.add(jitter(w * 0.35)), v, 0.3 + RANDOM.nextDouble() * 0.2, w * 0.2, w * 0.55, 1, 0.4));
 			}
 			for (int i = count(25, dt); i > 0; i--) {
-				FLAMES.add(new Flame(at.add(jitter(w * 0.5)), dir.scale(-1.5).add(jitter(1.2)), 0.25 + RANDOM.nextDouble() * 0.2, 0.85, 0));
+				addFlame(new Flame(at.add(jitter(w * 0.5)), dir.scale(-1.5).add(jitter(1.2)), 0.25 + RANDOM.nextDouble() * 0.2, 0.85, 0));
 			}
 			FireLight.request(at, 13);
 			return true;
@@ -559,7 +579,7 @@ public final class FireEffects {
 				double height = (0.22 + 0.45 * flick) * life * tg[4];
 				tongue(colors, tg[0], tg[1] + 0.001, tg[2], height, 0.22 * tg[4] * (0.6 + 0.4 * life), now, tg[3]);
 				if (RANDOM.nextDouble() < 0.5 * dt) {
-					FLAMES.add(new Flame(new Vec3(tg[0], tg[1] + height + 0.1, tg[2]), new Vec3(0, 1, 0).add(jitter(0.4)), 0.8, 0.25, -1));
+					addFlame(new Flame(new Vec3(tg[0], tg[1] + height + 0.1, tg[2]), new Vec3(0, 1, 0).add(jitter(0.4)), 0.8, 0.25, -1));
 				}
 				if (RANDOM.nextDouble() < 1.2 * dt) shimmer(new Vec3(tg[0], tg[1] + height + 0.2, tg[2]), 0.2);
 			}
@@ -629,7 +649,7 @@ public final class FireEffects {
 					}
 				}
 				if (RANDOM.nextDouble() < 0.05) {
-					FLAMES.add(new Flame(new Vec3(feet.x + dx * r, y + 0.1, feet.z + dz * r), new Vec3(dx * 2, 1.2, dz * 2).add(jitter(0.6)), 0.35, 0.85, 0));
+					addFlame(new Flame(new Vec3(feet.x + dx * r, y + 0.1, feet.z + dz * r), new Vec3(dx * 2, 1.2, dz * 2).add(jitter(0.6)), 0.35, 0.85, 0));
 				}
 			}
 			// The kicking foot throws a billow of fire as it sweeps round.
@@ -637,7 +657,7 @@ public final class FireEffects {
 				double a = cover;
 				Vec3 foot = feet.add((dir.x * Math.cos(a) - dir.z * Math.sin(a)) * 0.7, 0.4, (dir.x * Math.sin(a) + dir.z * Math.cos(a)) * 0.7);
 				for (int i = count(90, dt); i > 0; i--) {
-					BILLOWS.add(new Billow(foot.add(jitter(0.2)), foot.subtract(feet).multiply(1, 0, 1).scale(6).add(jitter(1)), 0.2, 0.1, 0.25, 1, 0.3));
+					addBillow(new Billow(foot.add(jitter(0.2)), foot.subtract(feet).multiply(1, 0, 1).scale(6).add(jitter(1)), 0.2, 0.1, 0.25, 1, 0.3));
 				}
 			}
 			for (int i = 0; i < 4; i++) {
@@ -669,10 +689,10 @@ public final class FireEffects {
 			for (int side = -1; side <= 1; side += 2) {
 				Vec3 foot = feet.add(new Vec3(-Math.sin(Math.toRadians(e.getYRot())), 0, Math.cos(Math.toRadians(e.getYRot()))).cross(new Vec3(0, 1, 0)).scale(side * 0.15));
 				for (int i = 0; i < 4; i++) {
-					FLAMES.add(new Flame(foot.add(jitter(0.1)), new Vec3(back.x * 0.3, -6, back.z * 0.3).add(jitter(1.5)), 0.18 + RANDOM.nextDouble() * 0.1, 1, 0));
+					addFlame(new Flame(foot.add(jitter(0.1)), new Vec3(back.x * 0.3, -6, back.z * 0.3).add(jitter(1.5)), 0.18 + RANDOM.nextDouble() * 0.1, 1, 0));
 				}
 				for (int i = count(30, dt); i > 0; i--) {
-					BILLOWS.add(new Billow(foot.add(jitter(0.1)), new Vec3(back.x * 0.2, -4, back.z * 0.2).add(jitter(1)), 0.25, 0.08, 0.2, 1, 0.4));
+					addBillow(new Billow(foot.add(jitter(0.1)), new Vec3(back.x * 0.2, -4, back.z * 0.2).add(jitter(1)), 0.25, 0.08, 0.2, 1, 0.4));
 				}
 			}
 			FireLight.request(feet, 12);
@@ -729,7 +749,7 @@ public final class FireEffects {
 				double f = b / TRAIL;
 				colors[f < 0.25 ? CORE : f < 0.55 ? YELLOW : f < 0.8 ? ORANGE : RED].addAt(p.x, p.y, p.z);
 			}
-			if (RANDOM.nextDouble() < 0.6) FLAMES.add(new Flame(at.add(jitter(0.15)), dir.scale(-1.5).add(jitter(1.2)), 0.2, 0.9, 0));
+			if (RANDOM.nextDouble() < 0.6) addFlame(new Flame(at.add(jitter(0.15)), dir.scale(-1.5).add(jitter(1.2)), 0.2, 0.9, 0));
 			FireLight.request(at, 9);
 			return true;
 		}
@@ -761,7 +781,7 @@ public final class FireEffects {
 	 * back, cooling from white-yellow through orange and red to smoke.
 	 */
 	private static final class Billow {
-		double x, y, z, vx, vy, vz, age;
+		double x, y, z, vx, vy, vz, age, camDist;
 		final double life, r0, r1, heat, drag, seed;
 		final Vec3 axis, dir;
 
