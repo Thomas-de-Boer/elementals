@@ -34,3 +34,7 @@
 - daggers: i just dont really like how these look, the starting animation, the ammo display, the throwing is okay ig, but it needs more.
 - commet: i want this one to actualy go up, and in a big arc onto the location you were looking at. it should move pretty fast but also go decetly high so you still have time to dodge
 - and then the overall looks, it needs more, look at earth how good that one is, this one is just not that good compared. ask questions abbout how i think i want it
+## Fire 
+- dragons: the ability should start above you, so you can see while it starts
+- there should be more smoke.
+- the attacks should go a bit slower, and maybe let them twirl a bit.
