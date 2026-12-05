@@ -49,6 +49,7 @@ final class PerfTests {
 		if (wanted("water")) water(ctx, sp, server);
 		if (wanted("rocks")) rocks(ctx, sp, server);
 		if (wanted("ice")) ice(ctx, sp, server);
+		if (wanted("mobs")) mobs(ctx, sp, server);
 
 		System.out.println("[perf] SUMMARY");
 		for (String line : SUMMARY) System.out.println("[perf] SUMMARY " + line);
@@ -201,6 +202,52 @@ final class PerfTests {
 		server.runOnServer(s -> System.out.println("[perf] ice walls standing: "
 				+ player(s).level().getEntitiesOfClass(WaterWallEntity.class, player(s).getBoundingBox().inflate(30)).size()));
 		clear(server, WaterWallEntity.class);
+	}
+
+	/** Server tick time with 80 cows walking around, without and then among 42 earth walls (their collisions). */
+	private static void mobs(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		style(ctx, sp, server, "earth");
+		server.runOnServer(s -> {
+			var level = player(s).level();
+			java.util.Random random = new java.util.Random(7);
+			for (int i = 0; i < 80; i++) {
+				var cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				if (cow == null) continue;
+				double a = random.nextDouble() * Math.PI * 2, r = 2 + random.nextDouble() * 10;
+				cow.setPos(center.x + Math.cos(a) * r, center.y, center.z + Math.sin(a) * r);
+				level.addFreshEntity(cow);
+			}
+		});
+		ctx.waitTicks(40);
+		tickTime(ctx, server, "mobs: 80 cows, no walls");
+		server.runOnServer(s -> {
+			for (double[] w : wallRing()) raise(s, w);
+		});
+		ctx.waitTicks(40);
+		tickTime(ctx, server, "mobs: 80 cows among 42 walls");
+		clear(server, EarthShapeEntity.class);
+		clear(server, net.minecraft.world.entity.animal.cow.Cow.class);
+	}
+
+	/** Logs the server's average tick time over 5 seconds (and the frame rate). */
+	private static void tickTime(ClientGameTestContext ctx, TestServerContext server, String what) {
+		long[] sum = new long[2];
+		int[] frames = new int[1];
+		ctx.runOnClient(mc -> frames[0] = VoxelStats.frames());
+		long start = System.nanoTime();
+		for (int i = 0; i < 10; i++) {
+			ctx.waitTicks(10);
+			server.runOnServer(s -> {
+				sum[0] += s.getAverageTickTimeNanos();
+				sum[1]++;
+			});
+		}
+		ctx.runOnClient(mc -> {
+			String line = String.format(Locale.ROOT, "%-46s %5.0f fps, server tick %5.2f ms", what,
+					(VoxelStats.frames() - frames[0]) / ((System.nanoTime() - start) / 1.0E9), sum[0] / (double) sum[1] / 1.0E6);
+			System.out.println("[perf] " + line);
+			SUMMARY.add(line);
+		});
 	}
 
 	// ---- helpers ----

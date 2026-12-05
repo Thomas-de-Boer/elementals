@@ -66,6 +66,9 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 	}
 
 	private List<Column> columns;
+	/** {@link #standingBoxes()}, for these columns. */
+	private List<AABB> standingBoxes;
+	private List<Column> standingBoxesFor;
 	/** {@link #materials()}, worked out once (it is asked for every cube). */
 	private EarthMaterials materials;
 	private int crumbleStart = -1;
@@ -280,6 +283,13 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 		if (!solid()) return;
 		double p = progress(0);
 		if (p <= 0) return;
+		// Standing at full height: a few merged boxes (asked for by every entity moving nearby, every tick).
+		if (p == 1) {
+			for (AABB box : standingBoxes()) {
+				if (box.intersects(area)) out.add(Shapes.create(box));
+			}
+			return;
+		}
 		for (Column c : columns()) {
 			double x0 = c.x() * S, z0 = c.z() * S;
 			if (area.maxX <= x0 || area.minX >= x0 + S || area.maxZ <= z0 || area.minZ >= z0 + S) continue;
@@ -287,6 +297,42 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 			AABB box = new AABB(x0, bottom(c) * S, z0, x0 + S, (top + 1) * S, z0 + S);
 			if (top >= bottom(c) && box.intersects(area)) out.add(Shapes.create(box));
 		}
+	}
+
+	/** The shape at full height as boxes: neighbouring columns with the same bottom and top merged into rectangles. */
+	private List<AABB> standingBoxes() {
+		List<Column> cols = columns();
+		if (standingBoxes != null && standingBoxesFor == cols) return standingBoxes;
+		// Columns by their (bottom, top), then each group cut into rectangles over x and z.
+		java.util.Map<Long, java.util.Set<Long>> groups = new java.util.HashMap<>();
+		for (Column c : cols) {
+			if (c.top() < bottom(c)) continue;
+			groups.computeIfAbsent(((long) bottom(c) << 32) | (c.top() & 0xFFFFFFFFL), k -> new java.util.HashSet<>()).add(columnKey(c.x(), c.z()));
+		}
+		List<AABB> boxes = new ArrayList<>();
+		for (var group : groups.entrySet()) {
+			int y0 = (int) (group.getKey() >> 32), y1 = (int) (long) group.getKey();
+			java.util.Set<Long> left = new java.util.HashSet<>(group.getValue());
+			List<Long> sorted = new ArrayList<>(left);
+			sorted.sort((a, b) -> WallShape.kx(a) != WallShape.kx(b) ? Integer.compare(WallShape.kx(a), WallShape.kx(b)) : Integer.compare(WallShape.kz(a), WallShape.kz(b)));
+			for (long k : sorted) {
+				if (!left.contains(k)) continue;
+				int x = WallShape.kx(k), z = WallShape.kz(k);
+				int dz = 1;
+				while (left.contains(columnKey(x, z + dz))) dz++;
+				int dx = 1;
+				grow:
+				while (true) {
+					for (int j = 0; j < dz; j++) if (!left.contains(columnKey(x + dx, z + j))) break grow;
+					dx++;
+				}
+				for (int i = 0; i < dx; i++) for (int j = 0; j < dz; j++) left.remove(columnKey(x + i, z + j));
+				boxes.add(new AABB(x * S, y0 * S, z * S, (x + dx) * S, (y1 + 1) * S, (z + dz) * S));
+			}
+		}
+		standingBoxes = boxes;
+		standingBoxesFor = cols;
+		return boxes;
 	}
 
 	@Override
