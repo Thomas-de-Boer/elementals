@@ -175,6 +175,7 @@ public final class WaterRenderer {
 		AirEffects.collect(AIR, WaterRenderer::earth, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
 		FireEffects.collect(FIRE, level, now, partial, level.entitiesForRendering(), cam, ENTITY_RANGE);
 		SHAPES.keySet().retainAll(SHAPES_SEEN);
+		FROZEN.keySet().retainAll(SHAPES_SEEN);
 		VoxelStats.cells(VOXELS.size() + ICE.size(), earthCells(), AIR_ALL.size(), FIRE_FLAME.size() + FIRE_SMOKE.size() + FIRE_HEAT.size());
 
 		if (VOXELS.size() == 0 && ICE.size() == 0 && EARTH_ALL.size() == 0 && EARTH_USED.isEmpty() && SHAPES_DRAWN.isEmpty() && RISING_DRAWN.isEmpty() && AIR_ALL.size() == 0
@@ -640,7 +641,7 @@ public final class WaterRenderer {
 				WALL_SHAPE.squished(pose, halfHeight, rise, now, W, VOXELS::solidCell, VOXELS::addCell);
 			}
 			case RETURNING -> returningWall(wall, halfHeight, age, partial, now);
-			case FROZEN -> frozenWall(wall, pose, halfHeight, age);
+			case FROZEN -> frozenWall(wall, pose, halfHeight, age, partial);
 			case MELTING -> meltingWall(wall, pose, halfHeight, age);
 			case DROPPING -> {
 				// While dropping, the ripples freeze as they were when the drop started.
@@ -741,9 +742,62 @@ public final class WaterRenderer {
 		});
 	}
 
+	/**
+	 * Frozen walls whose ice has finished spreading: their ice cubes, worked out once (the shape takes a flood fill
+	 * against the blocks around, which is costly) and added again every frame. Worked out again when the wall is hit.
+	 */
+	private static final class FrozenIce {
+		java.util.List<org.joml.Vector3fc> hits;
+		double frozenTime;
+		Vec3 center;
+		final it.unimi.dsi.fastutil.ints.IntArrayList cells = new it.unimi.dsi.fastutil.ints.IntArrayList();
+	}
+
+	private static final Map<Integer, FrozenIce> FROZEN = new HashMap<>();
+
 	/** The frozen wall: ice in the shape the water had, cracked where it was hit. */
-	private static void frozenWall(WaterWallEntity wall, WaterWallEntity.Pose pose, double halfHeight, float age) {
+	private static void frozenWall(WaterWallEntity wall, WaterWallEntity.Pose pose, double halfHeight, float age, float partial) {
 		var hits = wall.hits();
+		SHAPES_SEEN.add(wall.getId());
+		// All ice (the freezing has spread past its corners): the stored cubes, if it hasn't been hit since.
+		double reach = age / WaterLook.ICE_FREEZE_TICKS * 2.4;
+		if (reach > Math.hypot(WaterWallEntity.HALF_WIDTH + WaterWallEntity.EDGE + 1, halfHeight + 1)) {
+			FrozenIce stored = FROZEN.get(wall.getId());
+			if (stored == null || !stored.hits.equals(hits) || stored.frozenTime != wall.frozenTime() || !stored.center.equals(pose.center())) {
+				stored = new FrozenIce();
+				stored.hits = hits;
+				stored.frozenTime = wall.frozenTime();
+				stored.center = pose.center();
+				FROZEN.put(wall.getId(), stored);
+				FrozenIce into = stored;
+				Vec3 c = pose.center(), sd = pose.side(), up = pose.up(), fw = pose.forward();
+				WALL_SHAPE.squished(pose, halfHeight, 1, wall.frozenTime(), W, ICE::solidCell, (x, y, z) -> {
+					if (chipped(x, y, z, c, sd, up, fw, hits)) return;
+					into.cells.add(x);
+					into.cells.add(y);
+					into.cells.add(z);
+				});
+			}
+			for (int i = 0; i < stored.cells.size(); i += 3) ICE.addCell(stored.cells.getInt(i), stored.cells.getInt(i + 1), stored.cells.getInt(i + 2));
+			return;
+		}
+		frozenWallSpreading(wall, pose, halfHeight, age, hits);
+	}
+
+	/** True if a cube of a frozen wall was knocked out by one of its hits. */
+	private static boolean chipped(int x, int y, int z, Vec3 c, Vec3 sd, Vec3 up, Vec3 fw, java.util.List<org.joml.Vector3fc> hits) {
+		double rx = WaterVoxels.center(x) - c.x, ry = WaterVoxels.center(y) - c.y, rz = WaterVoxels.center(z) - c.z;
+		double a = rx * sd.x + ry * sd.y + rz * sd.z, v = rx * up.x + ry * up.y + rz * up.z, b = rx * fw.x + ry * fw.y + rz * fw.z;
+		for (var h : hits) {
+			double r = Math.abs(h.z());
+			// Chipped out on the side that was hit, a little ragged.
+			if (b * Math.signum(h.z()) > -0.15 && Math.hypot(a - h.x(), v - h.y()) < r * (0.75 + 0.5 * hash(x, y, z, 11))) return true;
+		}
+		return false;
+	}
+
+	/** The wall while the freezing spreads from the middle out (the rest still water). */
+	private static void frozenWallSpreading(WaterWallEntity wall, WaterWallEntity.Pose pose, double halfHeight, float age, java.util.List<org.joml.Vector3fc> hits) {
 		Vec3 c = pose.center(), sd = pose.side(), up = pose.up(), fw = pose.forward();
 		// Freezing spreads from the middle out over a few ticks; the rest is still water until it gets there.
 		double reach = age / WaterLook.ICE_FREEZE_TICKS * 2.4;

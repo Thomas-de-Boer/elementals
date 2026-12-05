@@ -48,6 +48,7 @@ final class PerfTests {
 		if (wanted("air")) air(ctx, sp, server);
 		if (wanted("water")) water(ctx, sp, server);
 		if (wanted("rocks")) rocks(ctx, sp, server);
+		if (wanted("ice")) ice(ctx, sp, server);
 
 		System.out.println("[perf] SUMMARY");
 		for (String line : SUMMARY) System.out.println("[perf] SUMMARY " + line);
@@ -161,6 +162,45 @@ final class PerfTests {
 		home(server);
 		measure(ctx, "earth: 16 thrown rocks", 3);
 		ctx.waitTicks(40);
+	}
+
+	private static void ice(ClientGameTestContext ctx, TestSingleplayerContext sp, TestServerContext server) {
+		style(ctx, sp, server, "water");
+		server.runCommand("elementals learn ice_wall @a");
+		sp.getConnection().waitForClientboundPackets();
+		// 6 ice walls around you: raised and frozen the way a player does it, each from its own spot.
+		for (int i = 0; i < 6; i++) {
+			double a = 2 * Math.PI * i / 6;
+			double x = center.x + Math.cos(a) * 3, z = center.z + Math.sin(a) * 3;
+			server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f facing %.2f %.2f %.2f", x, center.y, z,
+					center.x + Math.cos(a) * 9, center.y + 1, center.z + Math.sin(a) * 9));
+			bucket(server);
+			sp.getConnection().waitForClientboundPackets();
+			ctx.waitTick();
+			ctx.getInput().pressKey(com.elementals.client.ModKeys.BEND_3);
+			ctx.getInput().pressKey(com.elementals.client.ModKeys.BEND_3);
+			ctx.getInput().pressKey(com.elementals.client.ModKeys.BEND_1);
+			ctx.waitTick();
+			ctx.getInput().holdKey(options -> options.keyAttack);
+			sp.getConnection().waitForServerboundPackets();
+			ctx.waitTicks(14);
+			if (i == 0) {
+				resetWorst(ctx);
+				measure(ctx, "water: 1 held water wall", 2);
+			}
+			ctx.getInput().pressKey(options -> options.keyUse);
+			sp.getConnection().waitForServerboundPackets();
+			ctx.waitTicks(2);
+			ctx.getInput().releaseKey(options -> options.keyAttack);
+			ctx.waitTicks(5);
+		}
+		home(server);
+		ctx.waitTicks(20);
+		resetWorst(ctx);
+		measure(ctx, "ice: 6 frozen ice walls", 3);
+		server.runOnServer(s -> System.out.println("[perf] ice walls standing: "
+				+ player(s).level().getEntitiesOfClass(WaterWallEntity.class, player(s).getBoundingBox().inflate(30)).size()));
+		clear(server, WaterWallEntity.class);
 	}
 
 	// ---- helpers ----

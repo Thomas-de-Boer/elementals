@@ -1,7 +1,7 @@
 package com.elementals.water;
 
 import com.elementals.entity.WaterWallEntity;
-import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -16,7 +16,8 @@ import net.minecraft.world.phys.Vec3;
  *     from the middle without crossing a block stays, and the cut-off water spreads out as a thin layer along the
  *     block's surface.</li>
  * </ul>
- * One instance per user (it keeps work sets), never shared between the server and client threads.
+ * One instance per user (it keeps work arrays), never shared between the server and client threads. The work is done
+ * on a flat array over the panel's box instead of hash sets (it runs every frame for a held wall).
  * See docs/Tech/Water Rendering.md.
  */
 public final class WallShape {
@@ -39,9 +40,15 @@ public final class WallShape {
 		void cell(int x, int y, int z, double a, double v, double b);
 	}
 
-	private final LongOpenHashSet shape = new LongOpenHashSet();
-	private final LongOpenHashSet reached = new LongOpenHashSet();
-	private final LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
+	/** The panel's cells, and a box around them: per cell 0 (not in the panel), {@link #IN_SHAPE} or {@link #REACHED}. */
+	private final LongArrayList cells = new LongArrayList();
+	private static final byte IN_SHAPE = 1, REACHED = 2;
+	private byte[] grid = new byte[4096];
+	private int gx0, gy0, gz0, gsy, gsz, minX, minY, minZ, maxX, maxY, maxZ;
+	/** Grid indices reached from the middle, in the order they were reached (also the flood fill's queue). */
+	private int[] queue = new int[4096];
+	/** Cells of the spread water outside the reached panel. */
+	private final LongOpenHashSet spread = new LongOpenHashSet();
 
 	public static int cell(double world) {
 		return (int) Math.floor(world / S);
@@ -97,27 +104,51 @@ public final class WallShape {
 
 	/** The panel cut off and squished against blocks. Each cell is given once and is never inside a solid block. */
 	public void squished(WaterWallEntity.Pose pose, double halfHeight, double rise, double t, double wobble, Solid solid, Sink out) {
-		shape.clear();
-		panel(pose, halfHeight, rise, t, wobble, (x, y, z, a, v, b) -> shape.add(key(x, y, z)));
-		if (shape.isEmpty()) return;
-		reached.clear();
-		queue.clear();
+		cells.clear();
+		minX = minY = minZ = Integer.MAX_VALUE;
+		maxX = maxY = maxZ = Integer.MIN_VALUE;
+		panel(pose, halfHeight, rise, t, wobble, (x, y, z, a, v, b) -> {
+			cells.add(key(x, y, z));
+			minX = Math.min(minX, x);
+			minY = Math.min(minY, y);
+			minZ = Math.min(minZ, z);
+			maxX = Math.max(maxX, x);
+			maxY = Math.max(maxY, y);
+			maxZ = Math.max(maxZ, z);
+		});
+		if (cells.isEmpty()) return;
+		gx0 = minX;
+		gy0 = minY;
+		gz0 = minZ;
+		gsy = maxY - minY + 1;
+		gsz = maxZ - minZ + 1;
+		int size = (maxX - minX + 1) * gsy * gsz;
+		if (grid.length < size) grid = new byte[size];
+		else java.util.Arrays.fill(grid, 0, size, (byte) 0);
+		if (queue.length < size) queue = new int[size];
+		for (int i = 0; i < cells.size(); i++) {
+			long k = cells.getLong(i);
+			grid[index(kx(k), ky(k), kz(k))] = IN_SHAPE;
+		}
+		int head = 0, tail = 0;
 		// Start in the middle, or the first free spot from the middle back towards the owner.
 		Vec3 c = pose.center(), back = pose.forward().scale(-S);
-		for (int i = 0; i <= 2 * N && queue.isEmpty(); i++) {
+		for (int i = 0; i <= 2 * N && tail == 0; i++) {
 			Vec3 p = c.add(back.scale(i));
-			long k = key(cell(p.x), cell(p.y), cell(p.z));
-			if (shape.contains(k) && !solid.cell(kx(k), ky(k), kz(k))) {
-				reached.add(k);
-				queue.enqueue(k);
+			int x = cell(p.x), y = cell(p.y), z = cell(p.z);
+			if (inShape(x, y, z) && !solid.cell(x, y, z)) {
+				int idx = index(x, y, z);
+				grid[idx] = REACHED;
+				queue[tail++] = idx;
 			}
 		}
-		if (queue.isEmpty()) {
+		if (tail == 0) {
 			// The middle is blocked: start from the free wall cell closest to it instead, so the wall never vanishes.
 			int mx = cell(c.x), my = cell(c.y), mz = cell(c.z);
 			long best = 0;
 			long bestDist = Long.MAX_VALUE;
-			for (long k : shape) {
+			for (int i = 0; i < cells.size(); i++) {
+				long k = cells.getLong(i);
 				int x = kx(k), y = ky(k), z = kz(k);
 				long d = (long) (x - mx) * (x - mx) + (long) (y - my) * (y - my) + (long) (z - mz) * (z - mz);
 				if (d < bestDist && !solid.cell(x, y, z)) {
@@ -126,38 +157,76 @@ public final class WallShape {
 				}
 			}
 			if (bestDist == Long.MAX_VALUE) return;
-			reached.add(best);
-			queue.enqueue(best);
+			int idx = index(kx(best), ky(best), kz(best));
+			grid[idx] = REACHED;
+			queue[tail++] = idx;
 		}
-		while (!queue.isEmpty()) {
-			long k = queue.dequeueLong();
-			int x = kx(k), y = ky(k), z = kz(k);
+		while (head < tail) {
+			int idx = queue[head++];
+			int x = ix(idx), y = iy(idx), z = iz(idx);
 			for (int[] d : DIRS) {
-				long nk = key(x + d[0], y + d[1], z + d[2]);
-				if (!shape.contains(nk) || reached.contains(nk) || solid.cell(x + d[0], y + d[1], z + d[2])) continue;
-				reached.add(nk);
-				queue.enqueue(nk);
+				int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+				if (!inBox(nx, ny, nz)) continue;
+				int n = index(nx, ny, nz);
+				if (grid[n] != IN_SHAPE || solid.cell(nx, ny, nz)) continue;
+				grid[n] = REACHED;
+				queue[tail++] = n;
 			}
 		}
 		// Where reached water touches a block that the wall reaches into, the cut-off water spreads out.
-		// Collected into the same set (spread cells are never in the panel's reach of a block, so no conflict).
-		LongOpenHashSet result = new LongOpenHashSet(reached);
-		for (long k : reached) {
-			int x = kx(k), y = ky(k), z = kz(k);
+		spread.clear();
+		for (int i = 0; i < tail; i++) {
+			int idx = queue[i];
+			int x = ix(idx), y = iy(idx), z = iz(idx);
 			for (int[] d : DIRS) {
 				int sx = x + d[0], sy = y + d[1], sz = z + d[2];
-				if (!shape.contains(key(sx, sy, sz)) || !solid.cell(sx, sy, sz)) continue;
+				if (!inShape(sx, sy, sz) || !solid.cell(sx, sy, sz)) continue;
 				// How much of the wall is cut off beyond this point.
 				int n = 0;
-				while (n < 3 * N && shape.contains(key(sx + d[0] * n, sy + d[1] * n, sz + d[2] * n))) n++;
-				spreadAlong(x, y, z, d, n, t, wobble, solid, result);
+				while (n < 3 * N && inShape(sx + d[0] * n, sy + d[1] * n, sz + d[2] * n)) n++;
+				spreadAlong(x, y, z, d, n, t, wobble, solid);
 			}
 		}
-		for (long k : result) out.cell(kx(k), ky(k), kz(k));
+		for (int i = 0; i < tail; i++) {
+			int idx = queue[i];
+			out.cell(ix(idx), iy(idx), iz(idx));
+		}
+		for (long k : spread) out.cell(kx(k), ky(k), kz(k));
+	}
+
+	private boolean inBox(int x, int y, int z) {
+		return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+	}
+
+	/** True if the cell is one of the panel's (reached or not). */
+	private boolean inShape(int x, int y, int z) {
+		return inBox(x, y, z) && grid[index(x, y, z)] != 0;
+	}
+
+	private int index(int x, int y, int z) {
+		return ((x - gx0) * gsy + (y - gy0)) * gsz + (z - gz0);
+	}
+
+	private int ix(int idx) {
+		return idx / (gsy * gsz) + gx0;
+	}
+
+	private int iy(int idx) {
+		return idx / gsz % gsy + gy0;
+	}
+
+	private int iz(int idx) {
+		return idx % gsz + gz0;
+	}
+
+	/** A cell of spread water, unless it is already a reached panel cell. */
+	private void addSpread(int x, int y, int z) {
+		if (inBox(x, y, z) && grid[index(x, y, z)] == REACHED) return;
+		spread.add(key(x, y, z));
 	}
 
 	/** A thin layer of water on the surface of the block in direction {@code d}, wider when more is pushed in. */
-	private static void spreadAlong(int x, int y, int z, int[] d, int n, double t, double wobble, Solid solid, LongOpenHashSet out) {
+	private void spreadAlong(int x, int y, int z, int[] d, int n, double t, double wobble, Solid solid) {
 		int reach = Math.min(5, 1 + n / 3);
 		// The two axes along the surface.
 		int[] p = d[0] != 0 ? new int[]{0, 1, 0} : new int[]{1, 0, 0};
@@ -173,9 +242,9 @@ public final class WallShape {
 				int cx = x + p[0] * i + q[0] * j, cy = y + p[1] * i + q[1] * j, cz = z + p[2] * i + q[2] * j;
 				// Only against the surface: no layer hanging in the air past an edge.
 				if (!solid.cell(cx + d[0], cy + d[1], cz + d[2])) continue;
-				if (!solid.cell(cx, cy, cz)) out.add(key(cx, cy, cz));
+				if (!solid.cell(cx, cy, cz)) addSpread(cx, cy, cz);
 				int bx = cx - d[0], by = cy - d[1], bz = cz - d[2];
-				if (n > 6 && dist < 0.5 && !solid.cell(bx, by, bz)) out.add(key(bx, by, bz));
+				if (n > 6 && dist < 0.5 && !solid.cell(bx, by, bz)) addSpread(bx, by, bz);
 			}
 		}
 	}
