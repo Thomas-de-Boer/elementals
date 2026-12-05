@@ -36,7 +36,15 @@ public final class FireEffects {
 	public static final int[] COLORS = {0xFFF4C0, 0xFFC93A, 0xFF7A1C, 0xD02A14, 0x4A4646, 0xE0E0E0, 0xFFF0DC};
 	public static final int[] ALPHA = {235, 225, 215, 200, 120, 110, 26};
 	public static final boolean[] GLOWS = {true, true, true, true, false, false, true};
-	private static final int CORE = 0, YELLOW = 1, ORANGE = 2, RED = 3, SMOKE = 4, STEAM = 5, HEAT = 6;
+	private static final int CORE = 0, YELLOW = 1, ORANGE = 2, RED = 3, SMOKE = 4, STEAM = 5;
+	static final int HEAT = 6;
+	/**
+	 * Loose flames and billows are left out of a frame once this many cubes are on screen (all bending together), so a
+	 * lot of fire at once costs frame rate gently instead of sharply. They keep moving; they just aren't drawn.
+	 */
+	private static final int LOOSE_BUDGET = 90_000;
+	/** Billows farther than this from the camera: only every other one is drawn (they look much the same from there). */
+	private static final double FAR = 40;
 	private static final double CUBE = WaterLook.CUBE;
 
 	private static final RandomSource RANDOM = RandomSource.create();
@@ -153,6 +161,9 @@ public final class FireEffects {
 				bi.remove();
 				continue;
 			}
+			if (WaterVoxels.frameCells() >= LOOSE_BUDGET) continue;
+			double far = (b.x - cam.x) * (b.x - cam.x) + (b.y - cam.y) * (b.y - cam.y) + (b.z - cam.z) * (b.z - cam.z);
+			if (far > FAR * FAR && b.seed < 50) continue;
 			b.draw(colors);
 		}
 		Iterator<Flame> it = FLAMES.iterator();
@@ -162,8 +173,9 @@ public final class FireEffects {
 				it.remove();
 				continue;
 			}
-			f.draw(colors);
+			if (WaterVoxels.frameCells() < LOOSE_BUDGET) f.draw(colors);
 		}
+		VoxelStats.fire(BILLOWS.size(), FLAMES.size());
 		SEEN.clear();
 		for (Entity e : entities) {
 			if (e.position().distanceToSqr(cam) > range * range) continue;
@@ -244,6 +256,10 @@ public final class FireEffects {
 		double curl = moving ? r * 0.35 : 0;
 		double reach = r * (1 + churn) + CUBE + curl;
 		double inner = Math.max(0, r * (1 - churn) - thick - curl);
+		// The surface lies between these (the lumps swell it by at most churn), after curling back: cells outside are
+		// left out before the costly roll and lump math.
+		double shellMin = Math.max(0, r * (1 - churn) - thick), shellMax = r * (1 + churn);
+		double shellMin2 = shellMin * shellMin, shellMax2 = shellMax * shellMax;
 		double cr = Math.cos(-roll), sr = Math.sin(-roll);
 		int x0 = WaterVoxels.cell(c.x - reach), x1 = WaterVoxels.cell(c.x + reach);
 		int y0 = WaterVoxels.cell(c.y - reach), y1 = WaterVoxels.cell(c.y + reach);
@@ -267,7 +283,9 @@ public final class FireEffects {
 						qy += dir.y * back;
 						qz += dir.z * back;
 					}
-					double d = Math.sqrt(qx * qx + qy * qy + qz * qz);
+					double dq2 = qx * qx + qy * qy + qz * qz;
+					if (dq2 > shellMax2 || dq2 < shellMin2) continue;
+					double d = Math.sqrt(dq2);
 					if (d < 1.0E-6) continue;
 					double ux = qx / d, uy = qy / d, uz = qz / d;
 					// Turn back by the roll, so the lumps roll with the surface (Rodrigues).

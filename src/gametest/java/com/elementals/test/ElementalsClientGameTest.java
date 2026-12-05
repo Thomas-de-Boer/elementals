@@ -83,6 +83,10 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 
 			// ELEMENTALS_TEST runs only one part (much quicker): water, earth, air, fire, held or push_pull. Unset: everything.
 			String only = System.getenv("ELEMENTALS_TEST");
+			if ("perf".equals(only)) {
+				PerfTests.run(ctx, sp, server);
+				return;
+			}
 			if ("fire".equals(only)) {
 				FireTests.run(ctx, sp, server);
 				return;

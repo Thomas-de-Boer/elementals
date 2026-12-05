@@ -66,6 +66,8 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 	}
 
 	private List<Column> columns;
+	/** {@link #materials()}, worked out once (it is asked for every cube). */
+	private EarthMaterials materials;
 	private int crumbleStart = -1;
 	/** Client side: the crumbling pieces were already thrown off. */
 	public boolean clientCrumbled;
@@ -92,7 +94,8 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 
 	/** What it is made of. */
 	public EarthMaterials materials() {
-		return EarthMaterials.fromIds(entityData.get(DATA_TOP), entityData.get(DATA_SURFACE), entityData.get(DATA_SURFACE2),
+		if (materials != null) return materials;
+		return materials = EarthMaterials.fromIds(entityData.get(DATA_TOP), entityData.get(DATA_SURFACE), entityData.get(DATA_SURFACE2),
 				entityData.get(DATA_STONE), entityData.get(DATA_STONE2));
 	}
 
@@ -290,7 +293,10 @@ public abstract class EarthShapeEntity extends Entity implements SolidShape {
 	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
 		super.onSyncedDataUpdated(accessor);
 		// The shape depends on the synced values (also a subclass's), so it is worked out again.
-		if (!accessor.equals(DATA_CRUMBLING)) columns = null;
+		if (!accessor.equals(DATA_CRUMBLING)) {
+			columns = null;
+			materials = null;
+		}
 		if (accessor.equals(DATA_CRUMBLING) && isCrumbling() && crumbleStart < 0) crumbleStart = tickCount;
 	}
 

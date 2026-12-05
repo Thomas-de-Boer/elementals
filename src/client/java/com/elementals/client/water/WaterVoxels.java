@@ -1,5 +1,6 @@
 package com.elementals.client.water;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -10,6 +11,10 @@ import net.minecraft.world.level.Level;
  * The water cubes to draw this frame, on one shared world grid of {@link WaterLook#CUBE}-sized cells, so shapes that
  * touch merge into one body. Cells inside solid blocks are left out. Coordinates in the shape helpers are world
  * coordinates in blocks; cells are kept relative to an origin near the camera.
+ * <p>
+ * Each cell carries a small tag (for fire its colour, for air its fade step), so cubes of different colours can share
+ * one set and the faces between them are left out. A {@link #view} adds to another set with a fixed tag, so code that
+ * picks a set per colour ({@code colors[i].addAt(..)}) still works. The first cube added to a cell keeps it.
  */
 public final class WaterVoxels {
 	private static final int BITS = 21;
@@ -26,16 +31,52 @@ public final class WaterVoxels {
 
 	final LongOpenHashSet set = new LongOpenHashSet();
 	final LongArrayList order = new LongArrayList();
-	private final Long2BooleanOpenHashMap solidCache = new Long2BooleanOpenHashMap();
-	private Level level;
+	/** The tag of each cell in {@link #order}. */
+	final IntArrayList tags = new IntArrayList();
+	/** For a view: the set it adds to, and the tag it adds with. */
+	private final WaterVoxels target;
+	private final int tag;
 	/** Origin in cells. */
 	int ox, oy, oz;
 
+	/** Solid blocks, looked up once per frame for all sets (cleared in {@link #frame}). */
+	private static final Long2BooleanOpenHashMap SOLID = new Long2BooleanOpenHashMap();
+	private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
+	private static Level level;
+	/** Cells added this frame, over all sets. */
+	private static int frameCells;
+
+	public WaterVoxels() {
+		this(null, 0);
+	}
+
+	private WaterVoxels(WaterVoxels target, int tag) {
+		this.target = target;
+		this.tag = tag;
+	}
+
+	/** A set that adds its cubes to {@code target}, tagged {@code tag}. */
+	static WaterVoxels view(WaterVoxels target, int tag) {
+		return new WaterVoxels(target, tag);
+	}
+
+	/** Starts a frame: forgets the solid blocks of the last one. Call before any {@link #begin}. */
+	static void frame(Level frameLevel) {
+		level = frameLevel;
+		SOLID.clear();
+		frameCells = 0;
+	}
+
+	/** Cells added this frame, over all sets. */
+	static int frameCells() {
+		return frameCells;
+	}
+
 	void begin(Level level, BlockPos origin) {
-		this.level = level;
+		if (target != null) return;
 		set.clear();
 		order.clear();
-		solidCache.clear();
+		tags.clear();
 		ox = origin.getX() * N;
 		oy = origin.getY() * N;
 		oz = origin.getZ() * N;
@@ -58,16 +99,23 @@ public final class WaterVoxels {
 	}
 
 	public int size() {
-		return order.size();
+		return target != null ? target.size() : order.size();
 	}
 
 	/** Adds the cell with absolute cell coordinates (x, y, z), unless it is inside a solid block. */
 	public void addCell(int x, int y, int z) {
+		if (target != null) target.addCell(x, y, z, tag);
+		else addCell(x, y, z, 0);
+	}
+
+	private void addCell(int x, int y, int z, int cellTag) {
 		if (order.size() >= MAX_CELLS) return;
 		long k = pack(x - ox, y - oy, z - oz);
 		if (set.contains(k) || solid(Math.floorDiv(x, N), Math.floorDiv(y, N), Math.floorDiv(z, N))) return;
 		set.add(k);
 		order.add(k);
+		tags.add(cellTag);
+		frameCells++;
 	}
 
 	/** True if the cell with absolute cell coordinates (x, y, z) is inside a solid block. */
@@ -75,11 +123,16 @@ public final class WaterVoxels {
 		return solid(Math.floorDiv(x, N), Math.floorDiv(y, N), Math.floorDiv(z, N));
 	}
 
-	private boolean solid(int bx, int by, int bz) {
+	/** True if the cube at absolute cube coordinates (x, y, z) is inside a solid block (looked up once per frame). */
+	static boolean solidAt(int x, int y, int z) {
+		return solid(Math.floorDiv(x, N), Math.floorDiv(y, N), Math.floorDiv(z, N));
+	}
+
+	private static boolean solid(int bx, int by, int bz) {
 		long key = BlockPos.asLong(bx, by, bz);
-		if (solidCache.containsKey(key)) return solidCache.get(key);
-		boolean solid = level.getBlockState(new BlockPos(bx, by, bz)).isSolid();
-		solidCache.put(key, solid);
+		if (SOLID.containsKey(key)) return SOLID.get(key);
+		boolean solid = level.getBlockState(POS.set(bx, by, bz)).isSolid();
+		SOLID.put(key, solid);
 		return solid;
 	}
 

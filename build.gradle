@@ -95,3 +95,10 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+
+// ELEMENTALS_JFR=1: record a Java Flight Recorder profile of the test run (build/perf.jfr).
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	if (System.getenv("ELEMENTALS_JFR") != null) {
+		jvmArgs "-XX:StartFlightRecording=filename=${project.layout.buildDirectory.get().asFile}/perf.jfr,settings=profile"
+	}
+}

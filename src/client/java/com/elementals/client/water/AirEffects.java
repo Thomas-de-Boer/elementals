@@ -24,7 +24,8 @@ import java.util.function.Function;
 /**
  * Air: voxel wisps on the shared 1/8-block grid, bigger and brighter for attacks, fainter (still see-through) for the
  * tornadoes. Plays the short air effects the server sends ({@link com.elementals.air.AirFxKind}) and draws the
- * tornadoes. Each cube goes into one of {@link #LAYERS} sets by how bright it is; each set is drawn with its own alpha.
+ * tornadoes. Each cube goes into one of {@link #LAYERS} fade steps by how bright it is; the steps share one cube set and
+ * each cube is drawn with the alpha of its step.
  * Where air passes low over the ground it kicks up dust and grass bits; tornadoes spin pieces of the ground up with
  * them. See docs/Bending Styles/Air/Air Abilities.md "Shared look".
  */
