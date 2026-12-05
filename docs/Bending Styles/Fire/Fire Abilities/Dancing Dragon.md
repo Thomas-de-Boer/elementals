@@ -10,6 +10,9 @@ A book ability of [[Fire Bending]], from the Sun Warriors' form (Zuko and Aang).
 Decided 2026-12-04:
 - **Click once:** two flame dragons fly out of your hands, **spiraling around each other while going up**.
 - Then they **guard you**: they stay around you and **lash out at anything that comes within 10 blocks** of you.
+- **Smooth transition** (decided 2026-12-05): the dragons fly from the rising spiral into circling you, no jump between the two.
+- **The end** (decided 2026-12-05): when the time is up, they **fly up in a spiral** and **explode into a big ball of fire 20 blocks above you**. No block damage.
+- **Size grows with level** (decided 2026-12-05): level 1 stays as it is, **4 times bigger at level 50**.
 
 Suggested:
 - Each lash: **1.5 hearts** and the mob catches fire. Each dragon lashes at most once every 1.5 seconds.

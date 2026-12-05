@@ -24,9 +24,9 @@ Every firebender knows these from the start, no book needed.
 
 | Ability | Sequence | Chi | Effect |
 |---|---|---|---|
-| **[[Fire Blast]]** | 1, 1 | 15 | A punch throws a fast ball of fire at the crosshair (12 to 18 blocks): 1.5 hearts and sets the mob on fire |
-| **[[Fire Stream]]** | 2, 3, 3 | 20, then 6 per second held | A flamethrower while you hold left click (5 to 8 blocks): burns everything in it |
-| **[[Fire Arc]]** | 3, 1, 3 | 20 | A sweeping kick: an arc of fire, 120 degrees and 4 to 6 blocks: 1.5 hearts and fire to every mob in it |
+| **[[Fire Blast]]** | 1, 1 | 15 | A punch throws a cone of fire at the crosshair (12 to 17 blocks): 1.5 hearts and sets the mob on fire; a small explosion at max range |
+| **[[Fire Stream]]** | 2, 3, 3 | 20, then 6 per second held | A flamethrower while you hold left click (4 to 6 blocks): burns everything in it |
+| **[[Fire Arc]]** | 3, 1, 3 | 20 | A spinning low kick: a ring of fire all around you, 4 to 6 blocks: 1.5 hearts and fire to every mob in it |
 | **[[Fire Jet]]** | 1, 2, 3 | 20 | Fire from your feet pushes you up and forward: 3 high at level 1, 6 high at level 50 (decided). No fall damage on that landing |
 
 ## Book abilities
@@ -34,9 +34,9 @@ Each one is learned from its own [[Skill Books|skill book]]. They are advanced m
 
 | Ability | Sequence | Chi | Effect |
 |---|---|---|---|
-| **[[Dancing Dragon]]** | 3, 1, 3, 2 | 50 | Two voxel flame dragons spiral up out of your hands, then guard you: they lash out at anything that comes within 10 blocks (decided) |
+| **[[Dancing Dragon]]** | 3, 1, 3, 2 | 50 | Two voxel flame dragons spiral up out of your hands, then guard you: they lash out at anything that comes within 10 blocks (decided). At the end they spiral up and explode 20 blocks above you |
 | **[[Fire Daggers]]** | 2, 3, 2, 1 | 30 | Gives 4 fire darts, shown as icons near the crosshair (decided). Every left click throws one: 1 heart and fire |
-| **[[Fire Comet]]** | 1, 1, 3, 2 | 50 | Ozai's move: a huge, slow ball of fire that explodes where it lands |
+| **[[Fire Comet]]** | 1, 1, 3, 2 | 50 | Ozai's move: a huge ball of fire thrown in a high arc onto the spot you look at, explodes where it lands |
 
 ## Growing with level
 Everything grows with the ability level (see [[Ability Levels]]), the same as air: fast at the first levels and slower later. The numbers in the tables are level 1 to level 50. Damage grows from about 37% to 100%; ranges and sizes as written per ability.
@@ -48,6 +48,13 @@ On top of that, every fire ability is stronger or weaker with the time and place
 Decided 2026-12-04: **everything is voxels**, on the same 1/8-block grid as water, earth and air (see [[Water Rendering]]). That includes the [[Fire Bending#Ground flames|ground flames]] and the dragons.
 - Suggested: flickering cubes, a white-yellow core, orange and red on the outside, turning into a few grey smoke cubes as they fade.
 - Like air: nothing shows at your hands while typing. The fire comes out of your hands (or feet) when you click.
+
+### Look remake
+The first look isn't good enough next to [[Earth Look|earth]] (2026-12-05). Decided to add:
+- **Flame shapes:** flames shaped like tongues that flicker and lick upward, not round blobs of cubes.
+- **Real light:** fire lights up the area around it, like a torch moving with it.
+- **Weight and sound:** whoosh and roar sounds, a camera shake on big moves (like [[Fire Comet]] and the explosions), and heat shimmer.
+- The details are not decided yet.
 
 ## Wrong sequences
 The [[Wrong Sequences|failure outcomes]] for fire abilities (suggested, the same idea as the other elements):

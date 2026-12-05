@@ -7,13 +7,14 @@ A starter ability of [[Fire Bending]]. Overview: [[Fire Abilities]].
 | 3, 1, 3 (**C Z C**) | 20 | known from the start |
 
 ## What it does
-- A sweeping kick: a flat **arc of fire** in front of you, **120 degrees**, reaching **4 blocks at level 1, 6 at level 50**.
+- **A spinning low kick** (decided 2026-12-05), like Zuko's: a **full ring of fire (360 degrees)** sweeps out around you at foot height. It makes the arc different from the [[Air Swipe]] and is good when you're surrounded.
+- Reach: **4 blocks at level 1, 6 at level 50** (suggested).
 - Every mob in it takes **1.5 hearts** and **catches fire**.
-- Leaves a line of [[Fire Bending#Ground flames|ground flames]] along the arc.
-- The part of the arc that hits a wall stops, the rest goes on (see [[Fire Abilities#Fire and walls]]).
+- Leaves a ring of [[Fire Bending#Ground flames|ground flames]].
+- The part of the ring that hits a wall stops, the rest goes on (see [[Fire Abilities#Fire and walls]]).
 
 ## How it looks
-- A thin, curved sheet of fire voxels sweeping from one side to the other at about knee to chest height.
+- A low, flat ring of fire voxels spreading out from your feet as you spin.
 
 ## Failures
 - **Weak version:** half the damage and a smaller arc.

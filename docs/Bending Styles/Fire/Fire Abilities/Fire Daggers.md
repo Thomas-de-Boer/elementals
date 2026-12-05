@@ -19,8 +19,12 @@ Suggested:
 - At higher levels the darts do more damage (see [[Fire Abilities#Growing with level]]); the number of darts stays 4.
 
 ## How it looks
-- A dart: a thin streak of fire voxels with a few sparks.
-- The HUD icons: 4 small flames in a row under the crosshair, one goes out per throw.
+The first look wasn't good enough: it needs more (2026-12-05). Decided:
+- **Ignition start:** a flick of the hand and a burst of sparks as the flames light up one after the other.
+- **The dart:** a **spinning blade** of fire with a **bright trail** and a small burst of flames on hit.
+
+Not decided yet:
+- **The ammo display:** the HUD icons (4 small flames under the crosshair) need to look better. How, not decided yet.
 
 ## Failures
 - **Weak version:** 2 darts instead of 4.

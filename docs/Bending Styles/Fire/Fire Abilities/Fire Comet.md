@@ -10,8 +10,10 @@ A book ability of [[Fire Bending]], from Fire Lord Ozai's attacks during Sozin's
 - A **huge, slow ball of fire** thrown from your hands towards the crosshair (decided 2026-12-04).
 - It **explodes where it lands** (decided).
 
+- **A high arc** (decided 2026-12-05): it goes **up** and comes down in a **big arc** onto the spot you were looking at. It moves **pretty fast**, but goes **high enough** that people have time to dodge.
+
 Suggested:
-- Flies at about 8 blocks per second, up to 30 blocks.
+- Lands up to 30 blocks away.
 - The explosion: **3 blocks around at level 1, 6 at level 50**. **4 hearts** in the middle, less towards the edge, a knockback, and everyone in it catches fire.
 - **No block damage**: it fills the area with [[Fire Bending#Ground flames|ground flames]] instead.
 - Water and Earth Walls stop it; on an Ice Wall it is a big hit (see [[Fire Abilities#Fire and walls]]).

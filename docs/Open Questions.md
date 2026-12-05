@@ -1,7 +1,9 @@
 # Open Questions
 
 - **Fire numbers:** all fire numbers, the key sequences, the fire failure outcomes, how long ground flames stay (3 s) and the fire book loot places are suggested starting values (2026-12-04). See [[Fire Abilities]].
-- **Fire Daggers:** the 15-second ammo limit is suggested. See [[Fire Daggers]].
+- **Fire Daggers:** the 15-second ammo limit is suggested. How the ammo display should look is not decided yet. See [[Fire Daggers]].
+- **Fire look remake:** flame shapes, real light, and weight and sound are decided; the details are not. See [[Fire Abilities#Look remake]].
+- **Fire Blast cone and explosion:** the size at level 1 and the explosion damage are not decided yet. See [[Fire Blast]].
 - **Air numbers:** all air numbers, the sequences and the air failure outcomes are suggested starting values (2026-12-04). Check them when playing. See [[Air Abilities]].
 - **Glider Staff numbers:** the boost (10 chi, 3 s), the weapon numbers and the recipe shape are suggested. See [[Glider Staff]].
 - **Earth numbers:** all earth numbers and the earth failure outcomes are suggested starting values (2026-11-29). Check them when playing. See [[Earth Abilities]].
