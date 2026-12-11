@@ -382,7 +382,7 @@ public final class FireEffects {
 
 	/**
 	 * Dancing Dragon: long snaking bodies of fire following their heads (one red-orange, one yellow-gold), spiraling up
-	 * out of the owner's hands, gliding into the circle around them, and at the end spiraling up to explode high above.
+	 * from above the owner's head, gliding into the circle around them, and at the end spiraling up to explode high above.
 	 * Small tongues of fire lick up off their backs. A lash darts the head out to the target and back.
 	 */
 	private static void dragons(WaterVoxels[] colors, DancingDragonEntity d, float partial, double now) {
@@ -398,7 +398,16 @@ public final class FireEffects {
 			if (target >= 0 && age < d.life()) {
 				Entity prey = level.getEntity(target);
 				double k = (age - d.lashStart(i)) / DancingDragonEntity.LASH_TICKS;
-				if (prey != null && k >= 0 && k <= 1) head = head.lerp(prey.getBoundingBox().getCenter(), Math.sin(Math.PI * k));
+				if (prey != null && k >= 0 && k <= 1) {
+					// The head darts out and back, twirling round the straight line on the way (a corkscrew).
+					Vec3 aim = prey.getBoundingBox().getCenter();
+					Vec3 line = aim.subtract(head);
+					Vec3 across = line.cross(new Vec3(0, 1, 0));
+					across = across.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : across.normalize();
+					Vec3 up = across.cross(line).normalize();
+					double out = Math.sin(Math.PI * k), twirl = 4 * Math.PI * k, wide = 0.7 * size * out;
+					head = head.lerp(aim, out).add(across.scale(Math.cos(twirl) * wide)).add(up.scale(Math.sin(twirl) * wide));
+				}
 			}
 			int key = d.getId() * 2 + i;
 			SEEN.add(key);
@@ -455,6 +464,12 @@ public final class FireEffects {
 			if (RANDOM.nextDouble() < 0.5 * size && body.size() > 3) {
 				Vec3 p = body.stream().skip(RANDOM.nextInt(body.size())).findFirst().get();
 				addFlame(new Flame(p.add(jitter(0.2 * size)), new Vec3(0, 0.8, 0).add(jitter(0.8)), 0.3, 0.8, 0));
+			}
+			// Much more smoke than other fire (2026-12-11): it rolls off the whole body.
+			int puffs = (int) (1.5 * size + RANDOM.nextDouble());
+			for (int s = 0; s < puffs && body.size() > 3; s++) {
+				Vec3 p = body.stream().skip(RANDOM.nextInt(body.size())).findFirst().get();
+				addFlame(new Flame(p.add(jitter(0.25 * size)), new Vec3(0, 0.9, 0).add(jitter(0.6)), 1.2 + RANDOM.nextDouble() * 0.8, 0.3, -1));
 			}
 			FireLight.request(head, 13);
 		}

@@ -50,7 +50,10 @@ public class DancingDragonEntity extends Entity {
 	 * The spiral up out of the hands, gliding into the circle, the spiral up at the end (ticks), lash timing (ticks)
 	 * and how long a lash takes.
 	 */
-	public static final int RISE_TICKS = 30, SETTLE_TICKS = 25, END_TICKS = 45, LASH_COOLDOWN = 30, LASH_TICKS = 10;
+	public static final int RISE_TICKS = 30, SETTLE_TICKS = 25, END_TICKS = 45, LASH_COOLDOWN = 30, LASH_TICKS = 15;
+	/** Where the rise starts: above your head, so you can see them start (2026-12-11, was 1.2: at your hands). */
+	private static final double START_HEIGHT = 3.8;
+	/** Lashes are slower (15 ticks, was 10) and the head twirls on the way (drawn by the client, 2026-12-11). */
 	/** The guard range, and how high above the owner they explode at the end. */
 	public static final double GUARD_RANGE = 10, END_HEIGHT = 20;
 	/** Turning speed (radians per tick): rising, circling, and how much faster it gets per tick at the end. */
@@ -181,12 +184,12 @@ public class DancingDragonEntity extends Entity {
 	}
 
 	private static double height(double side, double age, double size) {
-		double top = circleHeight(size) + 1.4;
-		if (age < RISE_TICKS) return 1.2 + (top - 1.2) * age / RISE_TICKS;
+		double top = Math.max(circleHeight(size) + 1.4, START_HEIGHT + 1.5);
+		if (age < RISE_TICKS) return START_HEIGHT + (top - START_HEIGHT) * age / RISE_TICKS;
 		double t = age - RISE_TICKS;
 		double bob = 0.7 * (1 + 0.3 * (size - 1));
 		if (t < SETTLE_TICKS) {
-			return hermite(top, (top - 1.2) / RISE_TICKS * SETTLE_TICKS, circleHeight(size), bob * 0.11 * Math.cos(side) * SETTLE_TICKS, t / SETTLE_TICKS);
+			return hermite(top, (top - START_HEIGHT) / RISE_TICKS * SETTLE_TICKS, circleHeight(size), bob * 0.11 * Math.cos(side) * SETTLE_TICKS, t / SETTLE_TICKS);
 		}
 		return circleHeight(size) + Math.sin((t - SETTLE_TICKS) * 0.11 + side) * bob;
 	}
