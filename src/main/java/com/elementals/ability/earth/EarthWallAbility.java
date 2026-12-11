@@ -34,7 +34,7 @@ public final class EarthWallAbility extends EarthAbility {
 	/** Where the wall stands for a cast in {@code direction}: its spot and the ground block under it. */
 	private static Optional<BlockPos> ground(ServerPlayer player, Vec3 direction) {
 		Vec3 spot = spot(player, direction);
-		return EarthSource.earthBelow(player.level(), new Vec3(spot.x, player.getY() + 1, spot.z), MAX_DOWN + 1);
+		return EarthSource.earthBelow(player.level(), new Vec3(spot.x, player.getY() + 1, spot.z), MAX_DOWN + 1 + EarthSource.airGap(player));
 	}
 
 	private static Vec3 spot(ServerPlayer player, Vec3 direction) {

@@ -41,7 +41,7 @@ public final class RockThrowAbility extends EarthAbility {
 	/** The earth block the boulder pops out of, in front of you (only earth: not sand). */
 	private static Optional<BlockPos> popGround(ServerPlayer player, Vec3 direction) {
 		Vec3 spot = player.position().add(WaterFx.flat(direction, player).scale(POP_DISTANCE));
-		return EarthSource.earthBelow(player.level(), new Vec3(spot.x, player.getY() + 1, spot.z), 4);
+		return EarthSource.earthBelow(player.level(), new Vec3(spot.x, player.getY() + 1, spot.z), 4 + EarthSource.airGap(player));
 	}
 
 	@Override

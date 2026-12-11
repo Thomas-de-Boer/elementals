@@ -57,7 +57,7 @@ public final class EarthPillarAbility extends EarthAbility {
 		Vec3 at = hit.getLocation();
 		// Looking down at your own feet: it rises under you.
 		if (Math.hypot(at.x - player.getX(), at.z - player.getZ()) <= SELF_RADIUS && at.y <= player.getY() + 0.1) {
-			return EarthSource.earthBelow(level, player.position().add(0, 0.1, 0), 3).map(g -> new Target(null, g));
+			return EarthSource.earthBelow(level, player.position().add(0, 0.1, 0), 3 + EarthSource.airGap(player)).map(g -> new Target(null, g));
 		}
 		return EarthSource.earthBelow(level, at.add(0, 0.1, 0), 3).map(g -> new Target(null, g));
 	}
