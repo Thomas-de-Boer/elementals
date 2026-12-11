@@ -2,6 +2,8 @@
 
 The abilities of [[Air Bending]]. Air needs no source: it is everywhere. The only rule is that you **can't bend underwater** (see [[Air Bending#Where air works]]). Each ability has its own note with the details.
 
+**Less damage** (decided 2026-12-11): all air attack damage is **halved**. Air is mostly about knockback.
+
 **Numbers:** the chi costs, damage, sizes and times below are **suggested starting values** (2026-12-04). Change them here if they feel off when playing, and the mod is updated to match.
 
 The keys of every ability are in [[Sequences]] (one table for all elements).
@@ -11,8 +13,8 @@ Every airbender knows these from the start, no book needed.
 
 | Ability | Chi | Effect |
 |---|---|---|
-| **[[Air Blast]]** | 15 | A fast gust at the crosshair (10 to 16 blocks): 1 heart and a strong knockback |
-| **[[Air Swipe]]** | 20 | A slicing arc, 90 degrees and 3.5 to 6 blocks: 1.5 hearts to every mob in it |
+| **[[Air Blast]]** | 15 | A fast gust at the crosshair (10 to 16 blocks): half a heart and a strong knockback |
+| **[[Air Swipe]]** | 20 | A slicing arc, 90 degrees and 3.5 to 6 blocks: 0.75 hearts to every mob in it |
 | **[[Air Jump]]** | 20 | Leap up and forward (4 up and 5 forward at level 1, 10 up and 9 forward at level 50), no fall damage on that landing |
 
 ## Book abilities
@@ -20,7 +22,7 @@ Each one is learned from its own [[Skill Books|skill book]].
 
 | Ability | Chi | Effect |
 |---|---|---|
-| **[[Tornado]]** | 40 | A tornado that follows your crosshair (no holding), picks up mobs, spins them and flings them out: 1 heart. 6 seconds and 4 high at level 1, 12 seconds and 4 times as big at level 50 |
+| **[[Tornado]]** | 40 | A tornado that follows your crosshair (no holding), picks up mobs, spins them and flings them out: half a heart. Moves 3 blocks per second; players are flung a quarter as hard as mobs. 6 seconds and 4 high at level 1, 12 seconds and 4 times as big at level 50 |
 | **[[Air Suction]]** | 25 | Pulls the mob or item in your crosshair (15 to 23 blocks) to you, taking about 1.5 seconds from its furthest reach |
 | **[[Tornado Shield]]** | 35, then 5 per second held | A tornado around you while you hold left click: at most 8 seconds at level 1, 20 at level 50; twice as big at level 50. Projectiles and mobs spin up to the top and are flung out |
 
