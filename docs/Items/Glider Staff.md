@@ -16,7 +16,7 @@ S
 ## Gliding (airbenders only)
 - With the staff in your hand, **press space while falling** and the wings open: you glide like with an elytra, steered by looking.
 - When you land it folds back into a staff.
-- **Boost:** press space while gliding for a gust that pushes you forward. It costs [[Chi]] and has a cooldown (suggested: **10 chi, 3 seconds**). The cooldown shows on the staff in your hotbar, like an ender pearl's. The space press that opens the wings is not a boost.
+- **Boost:** press space while gliding for a gust that pushes you forward. It costs [[Chi]] and has a cooldown: **40 chi** (decided 2026-12-11: very expensive, was 10) and **3 seconds** (suggested). The cooldown shows on the staff in your hotbar, like an ender pearl's. The space press that opens the wings is not a boost.
   - **Grows with your bender level** (decided 2026-12-04): the strength it had at first is now the strength at bender level 10. It is about 0.8 times that at level 1 and 1.3 times at level 50 (suggested; see [[Ability Levels]]).
 - **No bending while gliding** (decided 2026-12-04): firing a sequence while gliding does nothing (no chi used) and a message says so. Land first.
 - **Main hand only** (decided 2026-12-05): the staff only works in your main hand (gliding, the boost and the hit). In the offhand it's just carried.
