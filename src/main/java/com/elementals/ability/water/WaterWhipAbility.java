@@ -25,7 +25,7 @@ public final class WaterWhipAbility extends WaterAbility {
 	public static final float ICE_BONUS = 2f;
 
 	public WaterWhipAbility() {
-		super("water_whip", 20, 1, List.of(BendKey.FIRST, BendKey.FIRST, BendKey.SECOND), false);
+		super("water_whip", 20, 1, List.of(BendKey.FIRST, BendKey.THIRD), false);
 	}
 
 	@Override

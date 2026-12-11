@@ -21,7 +21,7 @@ public final class TornadoAbility extends AirAbility {
 	private static final double MAX_LIFE = 2, MAX_SCALE = 4;
 
 	public TornadoAbility() {
-		super("tornado", 40, List.of(BendKey.THIRD, BendKey.SECOND, BendKey.FIRST), true);
+		super("tornado", 40, List.of(BendKey.THIRD, BendKey.SECOND, BendKey.FIRST, BendKey.SECOND), true);
 	}
 
 	@Override

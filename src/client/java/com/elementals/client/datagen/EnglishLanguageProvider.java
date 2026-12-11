@@ -57,7 +57,7 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		b.add(page + 2, "1. Type\nType the sequence of the ability you want with the bending keys Z, X and C. No need to choose it first: the sequence decides. Only the order matters.\n\nWaterbenders: the first key pulls water to your hands.");
 		b.add(page + 3, "2. Fire\nLeft click to fire. While a sequence is typed, left click only fires: it won't hit or mine.\n\nYou can type a sequence early and hold it ready for the right moment.");
 		b.add(page + 4, "Burning\nA ready sequence is lost when:\n- 15 seconds pass without a key press\n- you open any screen\n- you take damage\n- you die\n\nBurning costs no chi.");
-		b.add(page + 5, "Typos\nYou can type up to 3 keys. Extra keys make the sequence wrong, and nothing tells you how long it should be.\n\nKeys can be changed in Options > Controls.");
+		b.add(page + 5, "Typos\nYou can type up to 4 keys. Extra keys make the sequence wrong, and nothing tells you how long it should be.\n\nKeys can be changed in Options > Controls.");
 		b.add(page + 6, "Wrong Sequences\nA wrong sequence can go badly:\n20% Backfire\n10% Miss\n10% Random direction\n10% Element spills\n10% Fizzle (chi lost)\n10% Weak\n30% Nothing (no chi used)");
 		b.add(page + 7, "Chi\nAbilities use chi, the bar above your XP bar. It refills slowly over time.\n\nYour max chi grows with your level and is never lost, even when you switch styles.");
 		b.add(page + 8, "Resting\nMeditate: crouch and stand still to refill chi 3x faster.\n\nSleep through the night to refill it fully.\n\nEating gives a small boost: the more filling the food, the more chi.");
@@ -65,19 +65,19 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		// Bending Basics: water tutorial, only for waterbenders (page count: ModItems.BENDING_BASICS_WATER_PAGES)
 		String water = "book.elementals.bending_basics.water.page.";
 		b.add(water + 1, "Water Bending\n\nYou need water close by (5 blocks at first, more at higher levels), a water bucket in your hand, or a worn Water Pouch.\n\nWorld water is never used up. A bucket is emptied by each move.");
-		b.add(water + 2, "Your First Moves\n\nPush & Pull: Z X\nA wave that pushes mobs back.\n\nWater Whip: Z Z X\nLash the target you look at.\n\nWater Ball: X C\nThrow a ball of water. Puts out fire.\n\nWater Wall: C C Z\nA wall that stops arrows.");
+		b.add(water + 2, "Your First Moves\n\nPush & Pull: Z X\nA wave that pushes mobs back.\n\nWater Whip: Z C\nLash the target you look at.\n\nWater Ball: X C\nThrow a ball of water. Puts out fire.\n\nWater Wall: C C Z\nA wall that stops arrows.");
 		b.add(water + 3, "More Moves\n\nFreeze, Ice Wall and Ice Spikes are taught by skill books. Look in igloos, ocean ruins and shipwrecks.\n\nBent water and ice don't last: they go away again after a while.");
 
 		// Bending Basics: earth tutorial, only for earthbenders (page count: ModItems.BENDING_BASICS_EARTH_PAGES)
 		String earth = "book.elementals.bending_basics.earth.page.";
 		b.add(earth + 1, "Earth Bending\n\nYou need earth close by (5 blocks at first, more at higher levels): stone, dirt, gravel and the like. Not sand.\n\nEarth is never used up, and the ground stays as it is.");
-		b.add(earth + 2, "Your First Moves\n\nRock Throw: Z C\nThrow a rock at what you look at.\n\nEarth Wall: C C X\nA wall of rock for 8 seconds.\n\nEarth Pillar: X X Z\nA pillar under a mob, or under you.\n\nShockwave: C X\nStomp: rock knocks mobs back.");
+		b.add(earth + 2, "Your First Moves\n\nRock Throw: Z C\nThrow a rock at what you look at.\n\nEarth Wall: C X C\nA wall of rock for 8 seconds.\n\nEarth Pillar: X Z\nA pillar under a mob, or under you.\n\nShockwave: C X\nStomp: rock knocks mobs back.");
 		b.add(earth + 3, "More Moves\n\nEarth Armor and Earth Trap are taught by skill books. Look in mineshafts, dungeons and strongholds.");
 
 		// Bending Basics: air tutorial, only for airbenders (page count: ModItems.BENDING_BASICS_AIR_PAGES)
 		String air = "book.elementals.bending_basics.air.page.";
 		b.add(air + 1, "Air Bending\n\nAir is everywhere: you need nothing nearby. But you can't bend with your head underwater.\n\nYour Glider Staff: hold it and press space while falling to glide. Space while gliding gives a boost.");
-		b.add(air + 2, "Your First Moves\n\nAir Blast: X Z\nA gust that knocks a mob back.\n\nAir Swipe: C Z\nA slicing arc in front of you.\n\nAir Jump: X X C\nLeap up and forward. No fall damage.");
+		b.add(air + 2, "Your First Moves\n\nAir Blast: X Z\nA gust that knocks a mob back.\n\nAir Swipe: C Z\nA slicing arc in front of you.\n\nAir Jump: X X\nLeap up and forward. No fall damage.");
 		b.add(air + 3, "More Moves\n\nTornado, Air Suction and Tornado Shield are taught by skill books. Look in desert pyramids and jungle temples.\n\nLost your staff? Craft a new one from sticks and wool.");
 
 		// Water abilities. See docs/Bending Styles/Water Abilities.md.
@@ -134,7 +134,7 @@ public class EnglishLanguageProvider extends FabricLanguageProvider {
 		// Bending Basics: fire tutorial, only for firebenders (page count: ModItems.BENDING_BASICS_FIRE_PAGES)
 		String fire = "book.elementals.bending_basics.fire.page.";
 		b.add(fire + 1, "Fire Bending\n\nFire comes from your breath and chi: you need nothing nearby. But you can't make fire underwater.\n\nFire is strongest in the Nether, weaker at night, and weakest in the rain.");
-		b.add(fire + 2, "Your First Moves\n\nFire Blast: Z Z\nA ball of fire.\n\nFire Stream: X C C\nHold left click: a flamethrower.\n\nFire Arc: C Z C\nA sweeping kick of fire.\n\nFire Jet: Z X C\nFire from your feet lifts you.");
+		b.add(fire + 2, "Your First Moves\n\nFire Blast: Z Z\nA ball of fire.\n\nFire Stream: X C C\nHold left click: a flamethrower.\n\nFire Arc: C Z\nA sweeping kick of fire.\n\nFire Jet: Z X C\nFire from your feet lifts you.");
 		b.add(fire + 3, "More Moves\n\nDancing Dragon, Fire Daggers and Fire Comet are taught by skill books. Look in Nether fortresses and bastions.\n\nYour fire leaves flames on the ground for a moment. Don't stand in them.");
 
 		// Water Pouch

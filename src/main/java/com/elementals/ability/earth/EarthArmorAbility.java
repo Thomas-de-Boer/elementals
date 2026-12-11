@@ -22,7 +22,7 @@ public final class EarthArmorAbility extends EarthAbility {
 	private static final int TICKS = 30 * 20;
 
 	public EarthArmorAbility() {
-		super("earth_armor", 40, List.of(BendKey.SECOND, BendKey.THIRD, BendKey.FIRST), true);
+		super("earth_armor", 40, List.of(BendKey.SECOND, BendKey.THIRD, BendKey.FIRST, BendKey.FIRST), true);
 	}
 
 	/** The pieces fly to your middle. */

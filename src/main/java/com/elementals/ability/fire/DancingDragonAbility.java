@@ -16,7 +16,7 @@ public final class DancingDragonAbility extends FireAbility {
 	private static final float DAMAGE = 3;
 
 	public DancingDragonAbility() {
-		super("dancing_dragon", 50, List.of(BendKey.THIRD, BendKey.SECOND, BendKey.THIRD), true);
+		super("dancing_dragon", 50, List.of(BendKey.THIRD, BendKey.SECOND, BendKey.THIRD, BendKey.SECOND), true);
 	}
 
 	@Override

@@ -413,8 +413,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		ctx.getInput().lookAt(0, 12);
 		ctx.waitTick();
 		ctx.getInput().pressKey(ModKeys.BEND_1);
-		ctx.getInput().pressKey(ModKeys.BEND_1);
-		ctx.getInput().pressKey(ModKeys.BEND_2);
+		ctx.getInput().pressKey(ModKeys.BEND_3);
 		sp.getConnection().waitForServerboundPackets();
 		ctx.waitTicks(12);
 		server.runOnServer(s -> {
@@ -488,8 +487,7 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runCommand("elementals chi fill @a");
 		sp.getConnection().waitForClientboundPackets();
 		ctx.getInput().pressKey(ModKeys.BEND_1);
-		ctx.getInput().pressKey(ModKeys.BEND_1);
-		ctx.getInput().pressKey(ModKeys.BEND_2);
+		ctx.getInput().pressKey(ModKeys.BEND_3);
 		ctx.waitTick();
 		ctx.getInput().pressKey(options -> options.keyAttack);
 		sp.getConnection().waitForServerboundPackets();
@@ -712,9 +710,10 @@ public class ElementalsClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			BendingData data = data(p);
-			List<BendKey> typo = List.of(BendKey.FIRST, BendKey.FIRST, BendKey.THIRD);
+			// Z C C: one key off the Water Whip (Z C), and off Ice Spikes (Z C X) if that is learned.
+			List<BendKey> typo = List.of(BendKey.FIRST, BendKey.THIRD, BendKey.THIRD);
 			AbilityHandler.Match m = AbilityHandler.resolve(data, typo, p.getRandom()).orElseThrow();
-			if (m.correct() || m.ability() != Abilities.WATER_WHIP) throw new AssertionError("Typo Z Z C resolved to " + m);
+			if (m.correct() || (m.ability() != Abilities.WATER_WHIP && m.ability() != Abilities.ICE_SPIKES)) throw new AssertionError("Typo Z C C resolved to " + m);
 			AbilityHandler.Match ok = AbilityHandler.resolve(data, Abilities.WATER_BALL.sequence(), p.getRandom()).orElseThrow();
 			if (!ok.correct() || ok.ability() != Abilities.WATER_BALL) throw new AssertionError("Water Ball's sequence resolved to " + ok);
 			if (!data.learnedSkills().contains(Abilities.ICE_SPIKES.id())) {

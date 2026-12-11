@@ -38,7 +38,7 @@ public final class EarthPillarAbility extends EarthAbility {
 	private static final double THROW_ABOVE = 1.5;
 
 	public EarthPillarAbility() {
-		super("earth_pillar", 25, List.of(BendKey.SECOND, BendKey.SECOND, BendKey.FIRST), false);
+		super("earth_pillar", 25, List.of(BendKey.SECOND, BendKey.FIRST), false);
 	}
 
 	/** What the pillar rises under: a mob (or null), and the ground block. */

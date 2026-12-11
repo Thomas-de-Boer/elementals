@@ -28,7 +28,7 @@ public final class EarthWallAbility extends EarthAbility {
 	private static final int MAX_DOWN = 3;
 
 	public EarthWallAbility() {
-		super("earth_wall", 30, List.of(BendKey.THIRD, BendKey.THIRD, BendKey.SECOND), false);
+		super("earth_wall", 30, List.of(BendKey.THIRD, BendKey.SECOND, BendKey.THIRD), false);
 	}
 
 	/** Where the wall stands for a cast in {@code direction}: its spot and the ground block under it. */

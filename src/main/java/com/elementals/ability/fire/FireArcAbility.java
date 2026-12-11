@@ -29,7 +29,7 @@ public final class FireArcAbility extends FireAbility {
 	private static final float DAMAGE = 3, BURN_SECONDS = 3;
 
 	public FireArcAbility() {
-		super("fire_arc", 20, List.of(BendKey.THIRD, BendKey.FIRST, BendKey.THIRD), false);
+		super("fire_arc", 20, List.of(BendKey.THIRD, BendKey.FIRST), false);
 	}
 
 	@Override

@@ -11,11 +11,11 @@ import java.util.List;
 
 /**
  * Shared base for all bending abilities. Abilities run on the server only.
- * The player types its key sequence (max 3 keys); the sequence decides the ability.
+ * The player types its key sequence (max 4 keys); the sequence decides the ability.
  * All sequences are listed in docs/Mechanics/Sequences.md.
  */
 public abstract class Ability {
-	public static final int MAX_SEQUENCE_LENGTH = 3;
+	public static final int MAX_SEQUENCE_LENGTH = 4;
 
 	private final Identifier id;
 	private final BendingStyle style;
@@ -26,7 +26,7 @@ public abstract class Ability {
 	/**
 	 * @param style            the style this ability belongs to
 	 * @param chiCost          chi used when the ability goes off
-	 * @param sequence         the key sequence, 1 to 3 keys
+	 * @param sequence         the key sequence, 1 to 4 keys
 	 * @param requiresLearning false for starter abilities, true for abilities learned from a skill book
 	 */
 	protected Ability(Identifier id, BendingStyle style, float chiCost, List<BendKey> sequence, boolean requiresLearning) {

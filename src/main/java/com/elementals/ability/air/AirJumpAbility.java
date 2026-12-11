@@ -22,7 +22,7 @@ public final class AirJumpAbility extends AirAbility {
 	private static final double GRAVITY = 0.08, DRAG_Y = 0.98, DRAG_XZ = 0.91;
 
 	public AirJumpAbility() {
-		super("air_jump", 20, List.of(BendKey.SECOND, BendKey.SECOND, BendKey.THIRD), false);
+		super("air_jump", 20, List.of(BendKey.SECOND, BendKey.SECOND), false);
 	}
 
 	@Override
