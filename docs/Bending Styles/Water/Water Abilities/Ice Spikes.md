@@ -7,7 +7,7 @@ A book ability of [[Water Bending]], learned from the Ice Spikes [[Skill Books|s
 | 35 | 2 | Ice Spikes book |
 
 ## What it does
-- Shoots 3 ice shards, 2 hearts each. The shards spread a little.
+- Shoots 3 ice shards, **3 hearts** each (was 2, see [[Water Abilities#Water buff]]). The shards spread a little.
 
 ## How it looks
 - Each shard is drawn as a flat ice item for now.

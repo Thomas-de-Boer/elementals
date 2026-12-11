@@ -17,9 +17,11 @@ How close the water has to be depends on your bender level, which comes from you
 
 | Level | Range     |
 | ----- | --------- |
-| 1-20  | 5 blocks  |
-| 21-40 | 7 blocks  |
-| 41-50 | 10 blocks |
+| 1-20  | 7 blocks  |
+| 21-40 | 9 blocks  |
+| 41-50 | 12 blocks |
+
+Raised by 2 blocks on 2026-12-11 (was 5, 7 and 10), see [[Water Abilities#Water buff]].
 
 ## Bent water and ice
 - **Bent water from abilities** is not made of water blocks anymore: it is drawn as water cubes (see [[Water Rendering]]) and never flows. The [[Water Wall]] lasts while you hold it, and a spill is a wave that falls apart (see [[Water Failures]]).

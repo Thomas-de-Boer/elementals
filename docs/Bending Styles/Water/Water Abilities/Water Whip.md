@@ -7,7 +7,8 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 | 20 | 1 | known from the start |
 
 ## What it does
-- Lashes the first mob in your crosshair, up to **12 blocks** away: 2 hearts of damage.
+- Lashes the first mob in your crosshair, up to **16 blocks** away (was 12): **3 hearts** of damage (was 2, see [[Water Abilities#Water buff]]).
+- **Ice whip at level 40+** (decided 2026-12-11): at ability level 40 and up, the whip **turns into ice right before it hits** and does **1 heart more** damage (4 hearts).
 
 ## How it looks
 - The water from the source comes to you first, then the attack starts from there (see [[Water Look]]). The attack happens when the water arrives.

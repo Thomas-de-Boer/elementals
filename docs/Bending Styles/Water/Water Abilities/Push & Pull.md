@@ -9,7 +9,7 @@ A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 ## What it does
 - A wave about **15 blocks** forward (at ability level 50; shorter at lower levels, see [[Ability Levels]]), along the ground in the direction you look. It is **3 wide** at you and **spreads to 5 wide** at the end (suggested). It hits everything inside that widening path.
 - The wave moves forward at about 15 blocks per second. A mob is hit when the wave reaches it, so mobs further away are hit a little later.
-- Knocks mobs back, 1 heart of damage.
+- Knocks mobs back, **1.5 hearts** of damage (was 1, see [[Water Abilities#Water buff]]). The wave is about 1.3 times as fast, long and wide as the numbers above (suggested).
 - **It flows down, not up** (suggested):
   - Going down slopes and steps is no problem.
   - **Every block up makes it a lot smaller** (it loses 60% of its size per block). A smaller wave hits and pushes less hard. Only climbing higher than it has already been costs: if it dips down and comes back up to the same height (like crossing block corners diagonally), that is free.

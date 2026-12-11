@@ -12,7 +12,7 @@ Used as a water source for [[Water Bending]].
 - It **drops on death**, like the rest of your inventory, unless the `keepInventory` game rule is on.
 
 ## Uses
-- Holds **50 uses**. Small abilities take 1 use, bigger abilities take more (see [[Water Abilities]]).
+- Holds **75 uses** (was 50, raised 2026-12-11). Small abilities take 1 use, bigger abilities take more (see [[Water Abilities]]).
 - The uses left show as a blue bar on the item.
 
 ## Refilling

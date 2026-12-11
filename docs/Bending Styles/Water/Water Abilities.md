@@ -9,9 +9,9 @@ Every waterbender knows these from the start, no book needed.
 
 | Ability             | Chi                        | Pouch uses | Effect                                                                         |
 | ------------------- | -------------------------- | ---------- | ------------------------------------------------------------------------------ |
-| **[[Push & Pull]]** | 15                         | 1          | A big wave about 15 blocks forward, 3 wide spreading to 5. Knocks mobs back, 1 heart of damage |
-| **[[Water Whip]]**  | 20                         | 1          | Lashes the target in your crosshair, up to 12 blocks away, 2 hearts            |
-| **[[Water Ball]]**  | 15                         | 1          | A thrown ball of water, 1.5 hearts. Puts out fire and burning mobs             |
+| **[[Push & Pull]]** | 15                         | 1          | A big wave about 15 blocks forward, 3 wide spreading to 5. Knocks mobs back, 1.5 hearts of damage |
+| **[[Water Whip]]**  | 20                         | 1          | Lashes the target in your crosshair, up to 16 blocks away, 3 hearts            |
+| **[[Water Ball]]**  | 15                         | 1          | A thrown ball of water, 2.25 hearts. Puts out fire and burning mobs             |
 | **[[Water Wall]]**  | 30, then 5 per second held | 3          | A 3x3 wall of water you hold up by holding left click. Stops projectiles       |
 
 ## Book abilities
@@ -21,9 +21,16 @@ Each one is learned from its own [[Skill Books|skill book]].
 |---|---|---|---|
 | **[[Freeze]]** | 40 | 3 | Aimed at water: the water within about 3 blocks turns to ice where it is (no source needed). Aimed at a mob: water flies from a source and encases it in ice for 3 seconds |
 | **[[Ice Wall]]** | free | none | Freezes your Water Wall in place. It stays when you let go, blocks from both sides, is solid, breaks after 3 big hits, melts after 30 s. Right click again to call it back |
-| **[[Ice Spikes]]** | 35 | 2 | Shoots 3 ice shards, 2 hearts each |
+| **[[Ice Spikes]]** | 35 | 2 | Shoots 3 ice shards, 3 hearts each |
 
 Starter abilities have 2 or 3 keys, book abilities 3 (see [[Sequences]]). The exception is [[Ice Wall]], which has no sequence: you right click to freeze your Water Wall.
+
+## Water buff
+Decided 2026-12-11: water was too weak, so it got stronger **by about 50%** across the board (the tables above already show the new damage):
+- **Damage x1.5** for every water attack.
+- **Range:** water can be pulled from **2 blocks further** away (see [[Water Bending#Range]]), and the [[Water Pouch]] holds **75 uses** (was 50).
+- **Faster and bigger:** projectiles, waves and walls are about **1.3 times as fast and as big** (suggested).
+- **Turns to ice at level 40+:** at ability level 40 and up, [[Water Whip]] and [[Water Ball]] **freeze into ice right before they hit** and do **1 heart more** damage.
 
 All numbers are a starting point to tune later. The book abilities may change after testing. The numbers are the values at ability level 50; lower levels are weaker (see [[Ability Levels]]).
 
