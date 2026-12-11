@@ -29,7 +29,7 @@ public final class SequenceInput {
 	public static final int BURN_TICKS = 15 * 20;
 
 	public enum BurnReason {
-		TIMEOUT, DAMAGE, DEATH, CLIENT
+		TIMEOUT, DEATH, CLIENT
 	}
 
 	private static final class State {
@@ -45,9 +45,7 @@ public final class SequenceInput {
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(SequenceInput::tick);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> STATES.remove(handler.getPlayer().getUUID()));
-		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
-			if (entity instanceof ServerPlayer player && damageTaken > 0) burn(player, BurnReason.DAMAGE);
-		});
+		// Taking damage doesn't burn the sequence (changed 2026-12-11), only dying does.
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof ServerPlayer player) burn(player, BurnReason.DEATH);
 		});
