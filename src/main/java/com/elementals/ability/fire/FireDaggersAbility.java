@@ -20,7 +20,7 @@ public final class FireDaggersAbility extends FireAbility {
 	public static final int IGNITE_EVERY = 3;
 
 	public FireDaggersAbility() {
-		super("fire_daggers", 30, List.of(BendKey.SECOND, BendKey.THIRD, BendKey.SECOND, BendKey.FIRST), true);
+		super("fire_daggers", 30, List.of(BendKey.SECOND, BendKey.THIRD, BendKey.SECOND), true);
 	}
 
 	@Override

@@ -68,7 +68,7 @@ public class SkillBookItem extends Item {
 		if (!stack.has(ModComponents.BOOK_HINT)) stack.set(ModComponents.BOOK_HINT, rollHint(ability.sequence(), random));
 	}
 
-	/** Half the time 3 of the keys with one hidden (0), otherwise all keys in a wrong order. */
+	/** Half the time the keys with one hidden (0), otherwise all keys in a wrong order. */
 	static List<Integer> rollHint(List<BendKey> sequence, RandomSource random) {
 		if (sequence.isEmpty()) return List.of();
 		List<Integer> keys = new ArrayList<>();

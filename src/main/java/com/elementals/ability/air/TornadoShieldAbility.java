@@ -17,7 +17,7 @@ public final class TornadoShieldAbility extends AirAbility {
 	private static final double MIN_SECONDS = 8, MAX_SECONDS = 20;
 
 	public TornadoShieldAbility() {
-		super("tornado_shield", 35, List.of(BendKey.THIRD, BendKey.FIRST, BendKey.SECOND, BendKey.FIRST), true);
+		super("tornado_shield", 35, List.of(BendKey.THIRD, BendKey.FIRST, BendKey.SECOND), true);
 	}
 
 	@Override

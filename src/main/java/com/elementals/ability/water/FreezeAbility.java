@@ -36,7 +36,7 @@ public final class FreezeAbility extends WaterAbility {
 	private static final double THROW_SPEED = 25;
 
 	public FreezeAbility() {
-		super("freeze", 40, 3, List.of(BendKey.SECOND, BendKey.FIRST, BendKey.THIRD, BendKey.FIRST), true);
+		super("freeze", 40, 3, List.of(BendKey.SECOND, BendKey.FIRST, BendKey.THIRD), true);
 	}
 
 	@Override

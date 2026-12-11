@@ -50,7 +50,7 @@
   "book.elementals.bending_basics.page.2": "1. Type\nType the sequence of the ability you want with the bending keys Z, X and C. No need to choose it first: the sequence decides. Only the order matters.\n\nWaterbenders: the first key pulls water to your hands.",
   "book.elementals.bending_basics.page.3": "2. Fire\nLeft click to fire. While a sequence is typed, left click only fires: it won't hit or mine.\n\nYou can type a sequence early and hold it ready for the right moment.",
   "book.elementals.bending_basics.page.4": "Burning\nA ready sequence is lost when:\n- 15 seconds pass without a key press\n- you open any screen\n- you take damage\n- you die\n\nBurning costs no chi.",
-  "book.elementals.bending_basics.page.5": "Typos\nYou can type up to 5 keys. Extra keys make the sequence wrong, and nothing tells you how long it should be.\n\nKeys can be changed in Options > Controls.",
+  "book.elementals.bending_basics.page.5": "Typos\nYou can type up to 3 keys. Extra keys make the sequence wrong, and nothing tells you how long it should be.\n\nKeys can be changed in Options > Controls.",
   "book.elementals.bending_basics.page.6": "Wrong Sequences\nA wrong sequence can go badly:\n20% Backfire\n10% Miss\n10% Random direction\n10% Element spills\n10% Fizzle (chi lost)\n10% Weak\n30% Nothing (no chi used)",
   "book.elementals.bending_basics.page.7": "Chi\nAbilities use chi, the bar above your XP bar. It refills slowly over time.\n\nYour max chi grows with your level and is never lost, even when you switch styles.",
   "book.elementals.bending_basics.page.8": "Resting\nMeditate: crouch and stand still to refill chi 3x faster.\n\nSleep through the night to refill it fully.\n\nEating gives a small boost: the more filling the food, the more chi.",

@@ -26,7 +26,7 @@ public final class AirSuctionAbility extends AirAbility {
 	private static final int FULL_PULL_TICKS = 30, MAX_PULL_TICKS = 60;
 
 	public AirSuctionAbility() {
-		super("air_suction", 25, List.of(BendKey.FIRST, BendKey.THIRD, BendKey.FIRST, BendKey.SECOND), true);
+		super("air_suction", 25, List.of(BendKey.FIRST, BendKey.THIRD, BendKey.FIRST), true);
 	}
 
 	@Override

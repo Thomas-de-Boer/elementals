@@ -18,7 +18,7 @@ public final class FireCometAbility extends FireAbility {
 	private static final float DAMAGE = 8;
 
 	public FireCometAbility() {
-		super("fire_comet", 50, List.of(BendKey.FIRST, BendKey.FIRST, BendKey.THIRD, BendKey.SECOND), true);
+		super("fire_comet", 50, List.of(BendKey.FIRST, BendKey.FIRST, BendKey.THIRD), true);
 	}
 
 	@Override

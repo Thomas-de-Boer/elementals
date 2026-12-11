@@ -28,7 +28,7 @@ public final class EarthTrapAbility extends EarthAbility {
 	private static final int TICKS = 4 * 20;
 
 	public EarthTrapAbility() {
-		super("earth_trap", 35, List.of(BendKey.FIRST, BendKey.SECOND, BendKey.FIRST, BendKey.THIRD), true);
+		super("earth_trap", 35, List.of(BendKey.FIRST, BendKey.SECOND, BendKey.FIRST), true);
 	}
 
 	/** The mob in your crosshair must stand on earth (not sand), or nothing happens and no chi is used. */

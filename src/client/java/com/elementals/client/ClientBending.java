@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * Client copy of the input state, for the HUD. The server keeps the real state (see {@link SequenceInput}).
  * <ol>
- *     <li>Type the sequence with the bending keys (up to 5 keys). There is no wheel: the sequence decides the ability.</li>
+ *     <li>Type the sequence with the bending keys (up to 3 keys). There is no wheel: the sequence decides the ability.</li>
  *     <li>Left click to fire it. Until then, left click does nothing else.</li>
  * </ol>
  * The typed keys burn after 15 seconds without a key press, when a screen opens (Escape, inventory, chat...),
