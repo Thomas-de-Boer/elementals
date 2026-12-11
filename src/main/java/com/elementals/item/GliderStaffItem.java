@@ -29,7 +29,7 @@ import java.util.UUID;
  */
 public class GliderStaffItem extends Item {
 	/** Boost: chi, cooldown (ticks) and how hard it pushes (suggested). */
-	public static final float BOOST_CHI = 10;
+	public static final float BOOST_CHI = 40; // very expensive (2026-12-11, was 10)
 	public static final int BOOST_COOLDOWN = 3 * 20;
 	/** The boost at bender level 10; it grows with your bender level (about 0.8 times at level 1, 1.3 times at 50). */
 	private static final double BOOST_SPEED = 1.1, MAX_SPEED = 2.6;
