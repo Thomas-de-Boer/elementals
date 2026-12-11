@@ -23,10 +23,11 @@ Key sequences. **There is no ability wheel** (changed 2026-12-04): you can alway
 A typed sequence that hasn't been fired yet is lost ("burned") when:
 - **15 seconds** pass without a new key press (the HUD shows a countdown)
 - you open any screen: Escape, inventory, chests, chat and so on
-- you take damage
 - you die
 
 Burning costs no chi.
+
+**Taking damage doesn't burn it** (decided 2026-12-11): getting hit keeps your typed sequence.
 
 ## Doing it right or wrong
 If you do the sequence correctly, you always do the thing you want to do. If you do it wrong, something can go wrong: see [[Wrong Sequences]] (which ability goes wrong, and the chances).
