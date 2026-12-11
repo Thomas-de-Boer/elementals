@@ -21,7 +21,7 @@ public final class AirBlastAbility extends AirAbility {
 	private static final double RANGE = 16;
 	/** How close to its path it hits: 0.5 blocks at level 1, 1 at level 50. */
 	private static final double MIN_WIDTH = 0.5, MAX_WIDTH = 1.0;
-	private static final float DAMAGE = 2f;
+	private static final float DAMAGE = 1f; // halved 2026-12-11
 	/** Knockback away from you, and a little up (suggested). */
 	private static final double PUSH = 1.6, LIFT = 0.35;
 	/** Blocks per second the gust travels. */

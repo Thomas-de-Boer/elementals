@@ -23,7 +23,7 @@ import java.util.List;
 public final class AirSwipeAbility extends AirAbility {
 	private static final double RANGE = 6;
 	private static final double HALF_ANGLE = Math.toRadians(45);
-	private static final float DAMAGE = 3f;
+	private static final float DAMAGE = 1.5f; // halved 2026-12-11
 	private static final double PUSH = 0.6, LIFT = 0.2;
 	private static final double SPEED = 25;
 

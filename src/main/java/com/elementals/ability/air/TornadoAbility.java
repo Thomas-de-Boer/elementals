@@ -17,11 +17,11 @@ import java.util.List;
 public final class TornadoAbility extends AirAbility {
 	/** At level 1: life (ticks) and height. At level 50: twice the life and 4 times the size. */
 	private static final int LIFE_TICKS = 6 * 20;
-	private static final float HEIGHT = 4, DAMAGE = 2;
+	private static final float HEIGHT = 4, DAMAGE = 1; // damage halved 2026-12-11
 	private static final double MAX_LIFE = 2, MAX_SCALE = 4;
 
 	public TornadoAbility() {
-		super("tornado", 40, List.of(BendKey.THIRD, BendKey.SECOND, BendKey.FIRST, BendKey.SECOND), true);
+		super("tornado", 40, List.of(BendKey.THIRD, BendKey.SECOND, BendKey.FIRST), true);
 	}
 
 	@Override

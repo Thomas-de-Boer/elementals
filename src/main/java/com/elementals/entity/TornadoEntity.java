@@ -38,9 +38,11 @@ public class TornadoEntity extends Entity {
 	private static final EntityDataAccessor<Float> DATA_SCALE = SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.FLOAT);
 
 	/** Blocks per tick (5 per second), how far from the owner it can go, and its radius at the bottom and top at level 1. */
-	public static final double SPEED = 0.25, MAX_DISTANCE = 20, BOTTOM_RADIUS = 0.6, TOP_RADIUS = 1.5;
+	public static final double SPEED = 0.15, MAX_DISTANCE = 20, BOTTOM_RADIUS = 0.6, TOP_RADIUS = 1.5;
 	/** How fast caught things turn and rise, and how hard they are flung out. */
 	private static final double TURN = 0.45, RISE = 0.18, FLING = 1.1;
+	/** Players were flung far too far: they get a quarter of the throw (2026-12-11). Moves 3 blocks/s (was 5). */
+	private static final double PLAYER_FLING = 0.25;
 	/** It grows at the start and dies down at the end (ticks). */
 	public static final int GROW_TICKS = 8;
 
@@ -132,7 +134,7 @@ public class TornadoEntity extends Entity {
 			double r = bottom + (top - bottom) * h + e.getBbWidth() / 2;
 			if (e.position().subtract(base).horizontalDistance() <= r && spin.canCatch(e)) spin.catchEntity(e, base);
 		}
-		spin.step(base, 0.9 * scale(), height, TURN / Math.sqrt(scale()), RISE * Math.sqrt(scale()), FLING * Math.sqrt(scale()), e -> {
+		spin.step(base, 0.9 * scale(), height, TURN / Math.sqrt(scale()), RISE * Math.sqrt(scale()), FLING * Math.sqrt(scale()), PLAYER_FLING, e -> {
 			if (e instanceof LivingEntity living) {
 				living.hurtServer(level, player.damageSources().playerAttack(player), damage);
 				if (ability != null) AbilityLevels.hit(player, ability);

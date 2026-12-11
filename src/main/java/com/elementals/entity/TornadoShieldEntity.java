@@ -138,7 +138,7 @@ public class TornadoShieldEntity extends Entity {
 				spin.catchEntity(e, base);
 			}
 		}
-		spin.step(base, radius, height, TURN / entityData.get(DATA_SCALE), RISE * entityData.get(DATA_SCALE), FLING, e -> {
+		spin.step(base, radius, height, TURN / entityData.get(DATA_SCALE), RISE * entityData.get(DATA_SCALE), FLING, 1, e -> {
 		});
 		if (tickCount % 8 == 0) AirFx.whoosh(level, base.add(0, 1.5, 0), 0.7f);
 	}

@@ -57,9 +57,9 @@ public final class AirSpin {
 	/**
 	 * Moves everything caught one tick: around {@code base} at {@code radius}, up to {@code height}, turning
 	 * {@code turn} radians and rising {@code rise} blocks per tick. At the top they are flung out ({@code flung} is
-	 * called for each one).
+	 * called for each one). Players are flung {@code playerFling} times as hard as mobs.
 	 */
-	public void step(Vec3 base, double radius, double height, double turn, double rise, double flingSpeed, Consumer<Entity> flung) {
+	public void step(Vec3 base, double radius, double height, double turn, double rise, double flingSpeed, double playerFling, Consumer<Entity> flung) {
 		tick++;
 		Iterator<Caught> it = caught.values().iterator();
 		while (it.hasNext()) {
@@ -75,7 +75,8 @@ public final class AirSpin {
 				it.remove();
 				release(c);
 				Vec3 out = new Vec3(Math.cos(c.angle), 0, Math.sin(c.angle));
-				e.setDeltaMovement(out.x * flingSpeed, 0.35, out.z * flingSpeed);
+				double speed = e instanceof net.minecraft.world.entity.player.Player ? flingSpeed * playerFling : flingSpeed;
+				e.setDeltaMovement(out.x * speed, e instanceof net.minecraft.world.entity.player.Player ? 0.35 * playerFling : 0.35, out.z * speed);
 				com.elementals.air.Motion.sync(e);
 				flungAt.put(e.getId(), tick);
 				flung.accept(e);
