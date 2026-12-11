@@ -65,7 +65,7 @@ public class WaterWallEntity extends Entity implements AttackBlocker, SolidShape
 	public static final double DISTANCE = 2.5;
 	/** The closest the wall comes when a block is right in front of you. */
 	public static final double MIN_DISTANCE = 0.8;
-	public static final double HALF_WIDTH = 1.5;
+	public static final double HALF_WIDTH = 2.0; // 4 wide (was 3, water buff 2026-12-11)
 	public static final double HALF_DEPTH = 0.5;
 	/** How far the soft edges run past the 3-block mark. */
 	public static final double EDGE = 0.4;

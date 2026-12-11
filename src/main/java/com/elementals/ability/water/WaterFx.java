@@ -49,14 +49,14 @@ public final class WaterFx {
 		play(level, WaterFxKind.STREAM, from, to, seconds, bender.getId(), anchor);
 	}
 
-	/** The Water Whip lashing from a fixed point (straight from a source, or out of the circling water) to where it hits. */
-	public static void whipFrom(ServerLevel level, Vec3 start, Vec3 end) {
-		play(level, WaterFxKind.WHIP, start, end, 0, -1, WaterFxAnchor.NONE);
+	/** The Water Whip ({@code icy}: it turns to ice before it hits) lashing from a fixed point (straight from a source, or out of the circling water) to where it hits. */
+	public static void whipFrom(ServerLevel level, Vec3 start, Vec3 end, boolean icy) {
+		play(level, WaterFxKind.WHIP, start, end, icy ? 1 : 0, -1, WaterFxAnchor.NONE);
 	}
 
-	/** The Water Whip lashing from the bender's bending point (it follows them) to where it hits. */
-	public static void whip(ServerLevel level, Vec3 hand, Vec3 end, Entity bender) {
-		play(level, WaterFxKind.WHIP, hand, end, 0, bender.getId(), WaterFxAnchor.BENDING_POINT);
+	/** The Water Whip ({@code icy}: it turns to ice before it hits) lashing from the bender's bending point (it follows them) to where it hits. */
+	public static void whip(ServerLevel level, Vec3 hand, Vec3 end, Entity bender, boolean icy) {
+		play(level, WaterFxKind.WHIP, hand, end, icy ? 1 : 0, bender.getId(), WaterFxAnchor.BENDING_POINT);
 	}
 
 	/** The Push &amp; Pull surge along the ground. {@code direction} must be flat and unit length. */

@@ -13,12 +13,12 @@ import java.util.List;
 /** Ice Spikes: shoots 3 ice shards (2 hearts each). Learned from a skill book. */
 public final class IceSpikesAbility extends WaterAbility {
 	private static final int SHARDS = 3;
-	private static final float DAMAGE = 4f;
-	private static final float SPEED = 2f;
+	private static final float DAMAGE = 6f; // water buff 2026-12-11: about x1.5 damage, x1.3 speed and size
+	private static final float SPEED = 2.6f;
 	private static final float SPREAD = 4f;
 
 	public IceSpikesAbility() {
-		super("ice_spikes", 35, 2, List.of(BendKey.FIRST, BendKey.THIRD, BendKey.SECOND, BendKey.THIRD), true);
+		super("ice_spikes", 35, 2, List.of(BendKey.FIRST, BendKey.THIRD, BendKey.SECOND), true);
 	}
 
 	/** How far to look for what the crosshair points at. */

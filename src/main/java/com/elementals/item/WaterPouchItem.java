@@ -19,7 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * Water Pouch: a water source for waterbending, worn in its own inventory slot. Holds 50 uses.
+ * Water Pouch: a water source for waterbending, worn in its own inventory slot. Holds 75 uses.
  * Hold it and right click a water source block to fill it. See docs/Items/Water Pouch.md.
  */
 public class WaterPouchItem extends Item {

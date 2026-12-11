@@ -35,9 +35,10 @@ public final class WaterSource {
 
 	/** How close world water must be: 1-20: 5 blocks, 21-40: 7 blocks, 41-50: 10 blocks. */
 	public static int range(int level) {
-		if (level <= 20) return 5;
-		if (level <= 40) return 7;
-		return 10;
+		// Raised by 2 blocks (2026-12-11, water buff; was 5 / 7 / 10).
+		if (level <= 20) return 7;
+		if (level <= 40) return 9;
+		return 12;
 	}
 
 	/** Finds a water source, or empty if there is none. {@code pouchUses} is what the pouch must still hold. */

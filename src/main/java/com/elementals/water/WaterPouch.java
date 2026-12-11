@@ -21,7 +21,7 @@ import net.minecraft.world.level.gamerules.GameRules;
  * the inventory screen shows it through {@link PouchContainer}. See docs/Items/Water Pouch.md.
  */
 public final class WaterPouch {
-	public static final int MAX_USES = 50;
+	public static final int MAX_USES = 75; // was 50 (water buff 2026-12-11)
 
 	/** The worn pouch. Not synced: the inventory menu sends the slot to the client like any other slot. */
 	public static final AttachmentType<ItemStack> WORN = AttachmentRegistry.create(Elementals.id("worn_pouch"), b -> b

@@ -192,7 +192,7 @@ public final class DebugDummies {
 			case WHIP -> {
 				Vec3 start = WaterSource.bendingPoint(dummy, 1);
 				Vec3 end = WaterWallEntity.strike(level, start, aim, WaterWallEntity.SMALL_HIT).orElse(aim);
-				WaterFx.whip(level, start, end, dummy);
+				WaterFx.whip(level, start, end, dummy, false);
 				if (end == aim) {
 					target.push(dir.x * 0.4, 0.1, dir.z * 0.4);
 					target.needsSync = true;

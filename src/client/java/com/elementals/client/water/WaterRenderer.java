@@ -633,7 +633,20 @@ public final class WaterRenderer {
 	private static void ball(WaterBallEntity ball, float partial, double now) {
 		Vec3 p = ball.getPosition(partial).add(0, ball.getBbHeight() / 2, 0);
 		double grow = ease((ball.tickCount + partial) / 2.0);
-		VOXELS.sphere(p.x, p.y, p.z, WaterBallEntity.RADIUS * grow, W, now);
+		// Ability level 40+: it turns to ice right before it hits (docs: Water Ball).
+		if (ball.isIcy() && aboutToHit(ball)) ICE.sphere(p.x, p.y, p.z, WaterBallEntity.RADIUS * grow, 0, now);
+		else VOXELS.sphere(p.x, p.y, p.z, WaterBallEntity.RADIUS * grow, W, now);
+	}
+
+	/** True if the ball will hit a block or a mob within the next few ticks of flight. */
+	private static boolean aboutToHit(WaterBallEntity ball) {
+		Vec3 motion = ball.getDeltaMovement().scale(5);
+		Vec3 from = ball.position().add(0, ball.getBbHeight() / 2, 0);
+		var hit = ball.level().clip(new net.minecraft.world.level.ClipContext(from, from.add(motion),
+				net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, ball));
+		if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) return true;
+		return !ball.level().getEntities(ball, ball.getBoundingBox().expandTowards(motion).inflate(0.3),
+				e -> e instanceof net.minecraft.world.entity.LivingEntity && e != ball.getOwner()).isEmpty();
 	}
 
 	/** Works out wall shapes on the client thread (the server has its own). */

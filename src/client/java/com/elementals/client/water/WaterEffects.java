@@ -32,6 +32,8 @@ import static com.elementals.client.water.WaterVoxels.ease;
 public final class WaterEffects {
 	private static final double W = WaterLook.WOBBLE;
 	private static final List<Effect> EFFECTS = new ArrayList<>();
+	/** The ice cubes of this frame, for effects that turn to ice (the ice whip). */
+	private static WaterVoxels iceNow;
 	private static final List<Drop> DROPS = new ArrayList<>();
 	/** Ice shells around frozen mobs (Freeze), drawn with the ice look. */
 	private static final List<Encase> ENCASES = new ArrayList<>();
@@ -66,7 +68,7 @@ public final class WaterEffects {
 	private static void play(ModNetworking.PlayWaterFx fx, double now) {
 		switch (fx.kind()) {
 			case STREAM -> EFFECTS.add(new Stream(now, fx.from(), new Anchor(fx.to(), fx.follow(), fx.anchor()), fx.extra()));
-			case WHIP -> EFFECTS.add(new Whip(now, new Anchor(fx.from(), fx.follow(), fx.anchor()), fx.to()));
+			case WHIP -> EFFECTS.add(new Whip(now, new Anchor(fx.from(), fx.follow(), fx.anchor()), fx.to(), fx.extra() > 0));
 			case SURGE -> EFFECTS.add(new Surge(now, fx.from(), fx.to(), fx.extra()));
 			case SPLASH -> splash(fx.from(), Math.max(1, (int) fx.extra()), 2.2);
 			case DRIP -> drip(fx.from());
@@ -124,6 +126,7 @@ public final class WaterEffects {
 	static void collect(WaterVoxels voxels, WaterVoxels ice, Level level, double now, float partial) {
 		WaterEffects.level = level;
 		WaterEffects.partial = partial;
+		WaterEffects.iceNow = ice;
 		double dt = Double.isNaN(lastNow) ? 0 : Math.max(0, Math.min(0.1, now - lastNow));
 		lastNow = now;
 
@@ -234,11 +237,14 @@ public final class WaterEffects {
 	private static final class Whip extends Effect {
 		private final Anchor from;
 		private final double[] b;
+		/** Ability level 40+: the whip turns to ice right before it hits (docs: Water Whip). */
+		private final boolean icy;
 		private boolean hit;
 
-		Whip(double start, Anchor from, Vec3 to) {
+		Whip(double start, Anchor from, Vec3 to, boolean icy) {
 			super(start);
 			this.from = from;
+			this.icy = icy;
 			b = new double[]{to.x, to.y, to.z};
 		}
 
@@ -251,8 +257,11 @@ public final class WaterEffects {
 			else return false;
 			if (tau >= 0.18 && !hit) {
 				hit = true;
-				splash(new Vec3(b[0], b[1], b[2]), 16, 1.8);
+				splash(new Vec3(b[0], b[1], b[2]), icy ? 6 : 16, 1.8);
+				if (icy) iceChips(new Vec3(b[0], b[1], b[2]), 10);
 			}
+			// The ice whip freezes from just before it reaches the target until it pulls back.
+			if (icy && tau >= 0.12 && tau < 0.45 && iceNow != null) v = iceNow;
 			Vec3 start = from.now();
 			double[] a = {start.x, start.y, start.z};
 			double dx = b[0] - a[0], dz = b[2] - a[2], l = Math.max(1e-4, Math.hypot(dx, dz));

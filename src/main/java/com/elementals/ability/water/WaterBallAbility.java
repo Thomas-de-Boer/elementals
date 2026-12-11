@@ -18,8 +18,11 @@ import java.util.List;
  * See docs/Bending Styles/Water Abilities/Water Ball.md.
  */
 public final class WaterBallAbility extends WaterAbility {
-	private static final float DAMAGE = 3f;
-	private static final float SPEED = 1.5f;
+	private static final float DAMAGE = 4.5f; // water buff 2026-12-11: about x1.5 damage, x1.3 speed and size
+	private static final float SPEED = 1.95f;
+	/** From this ability level the ball turns to ice right before it hits, for {@link #ICE_BONUS} more damage. */
+	public static final int ICE_LEVEL = 40;
+	public static final float ICE_BONUS = 2f;
 	/** How far to look for what the crosshair points at. */
 	private static final double AIM_RANGE = 64;
 
@@ -38,7 +41,9 @@ public final class WaterBallAbility extends WaterAbility {
 		Vec3 toAim = aim.subtract(start);
 		Vec3 shot = toAim.lengthSqr() < 1.0E-4 ? direction : toAim.normalize();
 
-		WaterBallEntity ball = new WaterBallEntity(player, level, (float) (DAMAGE * strength * power(player)));
+		boolean icy = level(player) >= ICE_LEVEL;
+		WaterBallEntity ball = new WaterBallEntity(player, level, (float) (DAMAGE * strength * power(player) + (icy ? ICE_BONUS : 0)));
+		ball.setIcy(icy);
 		ball.fromAbility(this);
 		ball.setPos(start.x, start.y - ball.getBbHeight() / 2, start.z);
 		ball.shoot(shot.x, shot.y, shot.z, SPEED, 0.5f);

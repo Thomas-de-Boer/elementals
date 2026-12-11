@@ -19,13 +19,13 @@ import java.util.List;
  * at {@link #SPEED}; each mob is hit when the front reaches it. Starter ability.
  */
 public final class PushPullAbility extends WaterAbility {
-	private static final double RANGE = 15;
+	private static final double RANGE = 19.5; // water buff 2026-12-11: about x1.5 damage, x1.3 speed and size
 	/** Half the width of the wave at you and at the end of its range: it spreads as it goes. */
-	public static final double START_HALF_WIDTH = 1.5, END_HALF_WIDTH = 2.5;
-	private static final float DAMAGE = 2f;
+	public static final double START_HALF_WIDTH = 1.95, END_HALF_WIDTH = 3.25;
+	private static final float DAMAGE = 3f;
 	private static final double PUSH = 1.2;
 	/** How fast the wave front moves, in blocks per second. The client draws it at the same speed. */
-	public static final double SPEED = 15;
+	public static final double SPEED = 19.5;
 
 	public PushPullAbility() {
 		super("push_pull", 15, 1, List.of(BendKey.FIRST, BendKey.SECOND), false);
