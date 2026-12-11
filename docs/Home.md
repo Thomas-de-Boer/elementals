@@ -60,6 +60,7 @@ Short overview: [[Summary]]
 - [[Glider Staff]]
 - [[Skill Books]]
 - [[Bending Basics]]
+- [[Chi Potions]] (idea)
 
 ## Tech
 - [[Water Rendering]]
