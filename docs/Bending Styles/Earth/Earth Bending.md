@@ -13,11 +13,12 @@ You can only bend earth blocks. These count as earth:
 
 ### Where the earth comes from
 - The earth has to be close to you (see Range below). Standing on earth is always enough.
+- **In the air too** (decided 2026-12-11): you don't have to stand on the ground. While jumping or sprint jumping, any earth **within 5 blocks of you** counts, so you can bend mid-jump.
 - The pieces of an attack come from the nearest earth block that is open to the air (suggested). With no earth block in range, nothing happens, no [[Chi]] is used and a message shows.
 - Earth is never used up and there is no pouch for earth.
 
 ### Range
-The same as water (see [[Water Bending#Range]]): the earth has to be close to you, depending on your level.
+The earth has to be close to you, depending on your level. (This was the same as water; water's range grew on 2026-12-11, earth's didn't.)
 
 | Level | Range     |
 | ----- | --------- |
