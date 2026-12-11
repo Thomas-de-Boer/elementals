@@ -1,6 +1,6 @@
 # Open Questions
 
-- **New book sequences:** the 3-key book sequences (2026-12-11) are suggested: the old 4-key ones cut to 3 keys. Change them in [[Sequences]].
+- **Avatar wheel:** the Avatar picks one of the 4 elements with a selector wheel (decided 2026-12-11). Which key opens it, how it looks and whether switching costs anything: not decided yet. See [[Avatar]].
 - **Fire numbers:** all fire numbers, the key sequences, the fire failure outcomes, how long ground flames stay (3 s) and the fire book loot places are suggested starting values (2026-12-04). See [[Fire Abilities]].
 - **Fire Daggers:** the 15-second ammo limit is suggested. See [[Fire Daggers]].
 - **Fire look remake:** built; the sounds, shake strengths, light levels and shapes are suggested. The heat shimmer is see-through wisps (real shimmer needs a shader). See [[Fire Abilities#Look remake]].
