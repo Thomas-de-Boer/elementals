@@ -2,9 +2,9 @@
 
 A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 2, 2, 3 (**X X C**) | 20 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 20 | known from the start |
 
 ## What it does
 - Blast the ground under you to leap: always a **fixed arc, up and forward** in the direction you face (not where you look up or down).

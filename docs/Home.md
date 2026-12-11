@@ -35,7 +35,7 @@ Short overview: [[Summary]]
 - [[Skill Learning]]
 - [[Ability Levels]]
 - [[Bosses]]
-- [[Controls]] ([[Wrong Sequences]])
+- [[Controls]] ([[Sequences]], [[Wrong Sequences]])
 - [[NPCs]]
 - [[Bending Outfits]]
 

@@ -2,9 +2,9 @@
 
 A book ability of [[Air Bending]], learned from its own [[Skill Books|skill book]]. Overview: [[Air Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 1, 3, 1, 2 (**Z C Z X**) | 25 | Air Suction book |
+| Chi | Learned from |
+|---|---|
+| 25 | Air Suction book |
 
 ## What it does
 - Pulls the **mob or dropped item** in your crosshair towards you, from up to **15 blocks** away at level 1 and **23** at level 50, to about **2 blocks in front of you**.

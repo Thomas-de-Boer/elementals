@@ -2,9 +2,9 @@
 
 A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
-| Keys | Chi | Pouch uses | Learned from |
-|---|---|---|---|
-| 1, 1, 2 (**Z Z X**) | 20 | 1 | known from the start |
+| Chi | Pouch uses | Learned from |
+|---|---|---|
+| 20 | 1 | known from the start |
 
 ## What it does
 - Lashes the first mob in your crosshair, up to **12 blocks** away: 2 hearts of damage.

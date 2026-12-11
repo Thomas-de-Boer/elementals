@@ -13,7 +13,7 @@ Books with instructions to learn a new skill. See [[Skill Learning]].
   1. what the ability is
   2. when to use it
   3. a vague explanation of how to do it
-- **The hint is vague on purpose:** it shows either 3 of the 4 keys (the missing one is a `?`), or all 4 keys in the wrong order. So you have to try a couple of times before you can actually do it (see [[Wrong Sequences]]).
+- **The hint is vague on purpose:** it shows either 2 of the 3 keys (the missing one is a `?`), or all 3 keys in the wrong order (changed 2026-12-11, when sequences became max 3 keys, see [[Sequences]]). So you have to try a couple of times before you can actually do it (see [[Wrong Sequences]]).
 - The hint is **random per copy**: two copies of the same book can give a different hint. It is rolled the first time the book is in someone's inventory.
 - You **learn the ability when you open the last page**. From then on you can use it by typing its sequence (see [[Controls]]).
 - You can only learn it with the book's bending style. Otherwise a message says which style it is for, and you can keep the book for later (see [[Progression#Switching styles]]).

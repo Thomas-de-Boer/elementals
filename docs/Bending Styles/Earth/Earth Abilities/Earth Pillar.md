@@ -2,9 +2,9 @@
 
 A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 2, 2, 1 (**X X Z**) | 25 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 25 | known from the start |
 
 ## What it does
 - A column of rock, **4 blocks high** (changed from 3, 2026-12-04; 1.5 across at the base, 1 at the top), shoots up out of the ground in about a quarter of a second.

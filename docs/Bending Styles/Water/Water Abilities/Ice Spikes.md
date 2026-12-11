@@ -2,9 +2,9 @@
 
 A book ability of [[Water Bending]], learned from the Ice Spikes [[Skill Books|skill book]]. Overview: [[Water Abilities]].
 
-| Keys | Chi | Pouch uses | Learned from |
-|---|---|---|---|
-| 1, 3, 2, 3 (**Z C X C**) | 35 | 2 | Ice Spikes book |
+| Chi | Pouch uses | Learned from |
+|---|---|---|
+| 35 | 2 | Ice Spikes book |
 
 ## What it does
 - Shoots 3 ice shards, 2 hearts each. The shards spread a little.

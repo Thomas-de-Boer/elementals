@@ -2,9 +2,9 @@
 
 A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 1, 3 (**Z C**) | 15 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 15 | known from the start |
 
 ## What it does
 - Lift a chunk of rock from the ground and throw it at the target in your crosshair (aimed up to 64 blocks away, like the [[Water Ball]]).

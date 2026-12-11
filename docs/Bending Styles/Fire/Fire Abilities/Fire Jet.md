@@ -2,9 +2,9 @@
 
 A starter ability of [[Fire Bending]]. Overview: [[Fire Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 1, 2, 3 (**Z X C**) | 20 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 20 | known from the start |
 
 ## What it does
 - One **burst of fire from your feet** pushes you up and forward, like a smaller [[Air Jump]].

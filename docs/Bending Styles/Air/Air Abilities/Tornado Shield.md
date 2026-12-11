@@ -2,9 +2,9 @@
 
 A book ability of [[Air Bending]], learned from its own [[Skill Books|skill book]]. Overview: [[Air Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 3, 1, 2, 1 (**C Z X Z**) | 35, then 5 per second held | Tornado Shield book |
+| Chi | Learned from |
+|---|---|
+| 35, then 5 per second held | Tornado Shield book |
 
 ## What it does
 - A tornado spins up **around you** and protects you.

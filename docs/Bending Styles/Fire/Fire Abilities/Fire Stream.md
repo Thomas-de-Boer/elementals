@@ -2,9 +2,9 @@
 
 A starter ability of [[Fire Bending]]. Overview: [[Fire Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 2, 3, 3 (**X C C**) | 20, then 6 per second held | known from the start |
+| Chi | Learned from |
+|---|---|
+| 20, then 6 per second held | known from the start |
 
 ## What it does
 - A flamethrower: fire it with left click and **keep the button held**, like the [[Water Wall]]. The stream goes where you look.

@@ -2,9 +2,9 @@
 
 A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
-| Keys | Chi | Pouch uses | Learned from |
-|---|---|---|---|
-| 1, 2 (**Z X**) | 15 | 1 | known from the start |
+| Chi | Pouch uses | Learned from |
+|---|---|---|
+| 15 | 1 | known from the start |
 
 ## What it does
 - A wave about **15 blocks** forward (at ability level 50; shorter at lower levels, see [[Ability Levels]]), along the ground in the direction you look. It is **3 wide** at you and **spreads to 5 wide** at the end (suggested). It hits everything inside that widening path.

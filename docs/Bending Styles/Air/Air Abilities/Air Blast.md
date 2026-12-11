@@ -2,9 +2,9 @@
 
 A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 2, 1 (**X Z**) | 15 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 15 | known from the start |
 
 ## What it does
 - A fast gust of air from your hands towards your crosshair: **10 blocks at level 1, 16 at level 50** (decided 2026-12-04).

@@ -2,9 +2,9 @@
 
 A book ability of [[Fire Bending]], from Azula's and Zuko's quick fire darts. Overview: [[Fire Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 2, 3, 2, 1 (**X C X Z**) | 30 | Fire Daggers book |
+| Chi | Learned from |
+|---|---|
+| 30 | Fire Daggers book |
 
 ## What it does
 Decided 2026-12-04:

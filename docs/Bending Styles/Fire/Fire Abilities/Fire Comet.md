@@ -2,9 +2,9 @@
 
 A book ability of [[Fire Bending]], from Fire Lord Ozai's attacks during Sozin's Comet. Overview: [[Fire Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 1, 1, 3, 2 (**Z Z C X**) | 50 | Fire Comet book |
+| Chi | Learned from |
+|---|---|
+| 50 | Fire Comet book |
 
 ## What it does
 - A **huge, slow ball of fire** thrown from your hands towards the crosshair (decided 2026-12-04).

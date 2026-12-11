@@ -2,9 +2,9 @@
 
 A book ability of [[Air Bending]], learned from its own [[Skill Books|skill book]]. Overview: [[Air Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 3, 2, 1, 2 (**C X Z X**) | 40 | Tornado book |
+| Chi | Learned from |
+|---|---|
+| 40 | Tornado book |
 
 ## What it does
 - A small tornado forms in front of you and travels along the ground.

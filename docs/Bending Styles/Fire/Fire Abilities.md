@@ -4,39 +4,26 @@ The abilities of [[Fire Bending]]. Fire needs no source, but **can't be bent und
 
 **Numbers:** the chi costs, damage, sizes, times and key sequences below are **suggested starting values** (2026-12-04), unless a note says decided. Change them here if they feel off when playing, and the mod is updated to match.
 
-## Cheat sheet: the correct sequences
-With the default keys. Type the keys in this order, then **left click** to fire (see [[Controls]]). None are the same as the water, earth or air sequences.
-
-| Ability | Keys | Learned from |
-|---|---|---|
-| [[Fire Blast]] | **Z Z** | known from the start |
-| [[Fire Stream]] | **X C C** | known from the start |
-| [[Fire Arc]] | **C Z C** | known from the start |
-| [[Fire Jet]] | **Z X C** | known from the start |
-| [[Dancing Dragon]] | **C Z C X** | Dancing Dragon book |
-| [[Fire Daggers]] | **X C X Z** | Fire Daggers book |
-| [[Fire Comet]] | **Z Z C X** | Fire Comet book |
-
-Z is bending key 1, X is key 2, C is key 3. The sequences are set in the code, in the ability classes under `ability/fire/` (see [[Code Overview]]). Keep this table in sync when they change.
+The keys of every ability are in [[Sequences]] (one table for all elements).
 
 ## Starter abilities
 Every firebender knows these from the start, no book needed.
 
-| Ability | Sequence | Chi | Effect |
-|---|---|---|---|
-| **[[Fire Blast]]** | 1, 1 | 15 | A punch throws a cone of fire at the crosshair (12 to 17 blocks): 1.5 hearts and sets the mob on fire; a small explosion at max range |
-| **[[Fire Stream]]** | 2, 3, 3 | 20, then 6 per second held | A flamethrower while you hold left click (4 to 6 blocks): burns everything in it |
-| **[[Fire Arc]]** | 3, 1, 3 | 20 | A spinning low kick: a ring of fire all around you, 4 to 6 blocks: 1.5 hearts and fire to every mob in it |
-| **[[Fire Jet]]** | 1, 2, 3 | 20 | Fire from your feet pushes you up and forward: 3 high at level 1, 6 high at level 50 (decided). No fall damage on that landing |
+| Ability | Chi | Effect |
+|---|---|---|
+| **[[Fire Blast]]** | 15 | A punch throws a cone of fire at the crosshair (12 to 17 blocks): 1.5 hearts and sets the mob on fire; a small explosion at max range |
+| **[[Fire Stream]]** | 20, then 6 per second held | A flamethrower while you hold left click (4 to 6 blocks): burns everything in it |
+| **[[Fire Arc]]** | 20 | A spinning low kick: a ring of fire all around you, 4 to 6 blocks: 1.5 hearts and fire to every mob in it |
+| **[[Fire Jet]]** | 20 | Fire from your feet pushes you up and forward: 3 high at level 1, 6 high at level 50 (decided). No fall damage on that landing |
 
 ## Book abilities
 Each one is learned from its own [[Skill Books|skill book]]. They are advanced moves from the show.
 
-| Ability | Sequence | Chi | Effect |
-|---|---|---|---|
-| **[[Dancing Dragon]]** | 3, 1, 3, 2 | 50 | Two voxel flame dragons spiral up out of your hands, then guard you: they lash out at anything that comes within 10 blocks (decided). At the end they spiral up and explode 20 blocks above you |
-| **[[Fire Daggers]]** | 2, 3, 2, 1 | 30 | Gives 4 fire darts, shown as icons near the crosshair (decided). Every left click throws one: 1 heart and fire |
-| **[[Fire Comet]]** | 1, 1, 3, 2 | 50 | Ozai's move: a huge ball of fire thrown in a high arc onto the spot you look at, explodes where it lands |
+| Ability | Chi | Effect |
+|---|---|---|
+| **[[Dancing Dragon]]** | 50 | Two voxel flame dragons spiral up out of your hands, then guard you: they lash out at anything that comes within 10 blocks (decided). At the end they spiral up and explode 20 blocks above you |
+| **[[Fire Daggers]]** | 30 | Gives 4 fire darts, shown as icons near the crosshair (decided). Every left click throws one: 1 heart and fire |
+| **[[Fire Comet]]** | 50 | Ozai's move: a huge ball of fire thrown in a high arc onto the spot you look at, explodes where it lands |
 
 ## Growing with level
 Everything grows with the ability level (see [[Ability Levels]]), the same as air: fast at the first levels and slower later. The numbers in the tables are level 1 to level 50. Damage grows from about 37% to 100%; ranges and sizes as written per ability.

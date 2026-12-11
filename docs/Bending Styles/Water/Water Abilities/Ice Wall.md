@@ -2,9 +2,9 @@
 
 A book ability of [[Water Bending]], learned from the Ice Wall [[Skill Books|skill book]]. Overview: [[Water Abilities]].
 
-| Keys | Chi | Pouch uses | Learned from |
-|---|---|---|---|
-| no sequence: **right click** while you have a [[Water Wall]] | free | none (uses the Water Wall's water) | Ice Wall book |
+| Chi | Pouch uses | Learned from |
+|---|---|---|
+| free | none (uses the Water Wall's water) | Ice Wall book |
 
 ## What it does
 You don't cast it on its own: you freeze your [[Water Wall]].

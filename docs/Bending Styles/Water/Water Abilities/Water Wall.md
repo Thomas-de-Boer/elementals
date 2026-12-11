@@ -2,9 +2,9 @@
 
 A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
-| Keys | Chi | Pouch uses | Learned from |
-|---|---|---|---|
-| 3, 3, 1 (**C C Z**) | 30 to raise, then 5 per second while held | 3 | known from the start |
+| Chi | Pouch uses | Learned from |
+|---|---|---|
+| 30 to raise, then 5 per second while held | 3 | known from the start |
 
 ## What it does
 - The water flies straight from its source to where the wall rises. The wall appears when the water arrives.

@@ -2,9 +2,9 @@
 
 A book ability of [[Earth Bending]], learned from the Earth Armor [[Skill Books|skill book]]. Overview: [[Earth Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 2, 2, 3, 1 (**X X C Z**) | 40 | Earth Armor book |
+| Chi | Learned from |
+|---|---|
+| 40 | Earth Armor book |
 
 ## What it does
 - Cover yourself in rock for **30 seconds**: you take less damage but move slower.

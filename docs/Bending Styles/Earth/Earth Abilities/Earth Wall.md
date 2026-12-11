@@ -2,9 +2,9 @@
 
 A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 3, 3, 2 (**C C X**) | 30 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 30 | known from the start |
 
 ## What it does
 - Raise a wall of rock from the ground to block attacks: **3 wide, 3 high, 1 thick**, **2.5 blocks in front of you**, facing you (it faces the way you look when it rises, and isn't snapped to the block grid).

@@ -2,9 +2,9 @@
 
 A starter ability of [[Earth Bending]]. Overview: [[Earth Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 3, 2 (**C X**) | 20 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 20 | known from the start |
 
 ## What it does
 - Stomp to send rock out from you that knocks mobs back.

@@ -2,9 +2,9 @@
 
 A book ability of [[Earth Bending]], learned from the Earth Trap [[Skill Books|skill book]]. Overview: [[Earth Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 1, 2, 1, 3 (**Z X Z C**) | 35 | Earth Trap book |
+| Chi | Learned from |
+|---|---|
+| 35 | Earth Trap book |
 
 ## What it does
 - Trap a mob's feet in rock so it can't move: the first mob in your crosshair, up to **15 blocks** away.

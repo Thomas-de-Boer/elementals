@@ -2,9 +2,9 @@
 
 A book ability of [[Fire Bending]], from the Sun Warriors' form (Zuko and Aang). Overview: [[Fire Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 3, 1, 3, 2 (**C Z C X**) | 50 | Dancing Dragon book |
+| Chi | Learned from |
+|---|---|
+| 50 | Dancing Dragon book |
 
 ## What it does
 Decided 2026-12-04:

@@ -6,8 +6,8 @@ Key sequences. **There is no ability wheel** (changed 2026-12-04): you can alway
 - Type the sequence of moves for the ability you want. There is no need to choose the ability first.
 - The sequences use **3 custom bending keys**, only used for bending. Defaults: **Z, X, C**. You can change them in the Controls settings.
 - **Speed doesn't matter:** only the order counts.
-- **Length:** stronger abilities have longer sequences, but not too long: max 5 keys.
-- You can type up to 5 keys, even when the ability needs fewer. Extra keys make the sequence wrong. The HUD doesn't show how long the sequence should be, so you can't spot a typo by the length.
+- **Length:** stronger abilities have longer sequences, but they stay easy: **max 3 keys** (changed 2026-12-11, was 5). All sequences are in one table: [[Sequences]].
+- You can type up to 3 keys, even when the ability needs fewer. Extra keys make the sequence wrong. The HUD doesn't show how long the sequence should be, so you can't spot a typo by the length.
 - This makes it take a lot more skill to actually do something.
 - **Waterbenders:** the first key also pulls water from a source to your hands, whatever you type (see [[Pulling Water]]).
 

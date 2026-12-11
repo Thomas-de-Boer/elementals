@@ -16,7 +16,7 @@ A book that explains the basics of bending.
 2. Typing the sequence: the sequence decides the ability, there is no wheel ([[Controls]])
 3. Firing with left click, holding a sequence ready
 4. Burning: 15 seconds, opening screens, damage, death
-5. Typos: up to 5 keys, the length isn't shown
+5. Typos: up to 3 keys, the length isn't shown
 6. Wrong sequences and their chances
 7. [[Chi]]: the bar, refilling, growth
 8. Resting: meditating, sleeping, eating

@@ -2,9 +2,9 @@
 
 A starter ability of [[Fire Bending]]. Overview: [[Fire Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 3, 1, 3 (**C Z C**) | 20 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 20 | known from the start |
 
 ## What it does
 - **A spinning low kick** (decided 2026-12-05), like Zuko's: a **full ring of fire (360 degrees)** sweeps out around you at foot height. It makes the arc different from the [[Air Swipe]] and is good when you're surrounded.

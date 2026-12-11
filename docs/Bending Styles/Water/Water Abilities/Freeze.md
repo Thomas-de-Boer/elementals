@@ -2,9 +2,9 @@
 
 A book ability of [[Water Bending]], learned from the Freeze [[Skill Books|skill book]]. Overview: [[Water Abilities]].
 
-| Keys | Chi | Pouch uses | Learned from |
-|---|---|---|---|
-| 2, 1, 3, 1 (**X Z C Z**) | 40 | 3 | Freeze book |
+| Chi | Pouch uses | Learned from |
+|---|---|---|
+| 40 | 3 | Freeze book |
 
 ## What it does
 - Like every water ability, Freeze uses the water you hold (it came to your hands on the first key, see [[Pulling Water]]). **The held water is thrown at what you aim** and freezes there. It needs a water source like the other abilities; a bucket or pouch is used up as usual.

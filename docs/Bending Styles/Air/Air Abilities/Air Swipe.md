@@ -2,9 +2,9 @@
 
 A starter ability of [[Air Bending]]. Overview: [[Air Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 3, 1 (**C Z**) | 20 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 20 | known from the start |
 
 ## What it does
 - A slicing arc of air sweeps sideways in front of you: **90 degrees** wide, **3.5 blocks far at level 1 and 6 at level 50** (decided 2026-12-04).

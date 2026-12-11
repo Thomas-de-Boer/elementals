@@ -2,9 +2,9 @@
 
 A starter ability of [[Water Bending]]. Overview: [[Water Abilities]].
 
-| Keys | Chi | Pouch uses | Learned from |
-|---|---|---|---|
-| 2, 3 (**X C**) | 15 | 1 | known from the start |
+| Chi | Pouch uses | Learned from |
+|---|---|---|
+| 15 | 1 | known from the start |
 
 ## What it does
 - Throws a ball of water: 1.5 hearts of damage. It is thrown from the bending point (a bit below your eyes) towards what your crosshair points at, so it still hits where you look.

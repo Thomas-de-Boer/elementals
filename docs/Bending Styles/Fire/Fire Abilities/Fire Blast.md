@@ -4,9 +4,9 @@
 
 A starter ability of [[Fire Bending]]. Overview: [[Fire Abilities]].
 
-| Keys | Chi | Learned from |
-|---|---|---|
-| 1, 1 (**Z Z**) | 15 | known from the start |
+| Chi | Learned from |
+|---|---|
+| 15 | known from the start |
 
 ## What it does
 - A punch throws a fast blast of fire from your hand towards your crosshair: **12 blocks at level 1, 17 at level 50** (decided 2026-12-05).
