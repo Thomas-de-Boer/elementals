@@ -12,6 +12,9 @@ Decided 2026-12-04:
 - Then they **guard you**: they stay around you and **lash out at anything that comes within 10 blocks** of you.
 - **Smooth transition** (decided 2026-12-05): the dragons fly from the rising spiral into circling you, no jump between the two.
 - **The end** (decided 2026-12-05): when the time is up, they **fly up in a spiral** and **explode into a big ball of fire 20 blocks above you**. No block damage.
+- **Start above you** (decided 2026-12-11): the dragons appear **above your head** and spiral up from there (suggested: 2 blocks above you), so you can see them start instead of having them block your view.
+- **More smoke** (decided 2026-12-11): the dragons give off much more smoke than other fire (suggested: about twice as much, trailing off their bodies).
+- **Slower, twirling lashes** (decided 2026-12-11): a lash goes **a bit slower** (suggested: the head takes about 1.5 times as long to dart out and back) and the head **twirls** on the way (a corkscrew path) instead of darting straight.
 - **Size grows with level** (decided 2026-12-05): level 1 stays as it is, **4 times bigger at level 50**.
 
 **Status:** the transition, the end and the size are built (2026-12-05). Suggested numbers:
